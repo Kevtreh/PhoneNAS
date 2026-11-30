@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Ruff (lint + format)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: mypy (strict)
+        run: mypy
+      - name: Pytest + coverage
+        run: pytest --cov=app --cov-report=term-missing
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Lint + types + format
+        run: npm run lint && npm run typecheck && npm run format:check
+      - name: Tests
+        run: npm test
+      - name: Build (bundle cible < 400 Ko compressés)
+        run: |
+          npm run build
+          du -k dist/assets/*.js | awk '{print $1" Ko JS (non compressé)"}'
+
+  audit:
+    # Informatif : ne bloque pas la CI (dépendances transitives), à traiter en Phase 4 (FR-F07/§14.2)
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pip-audit && cd backend && pip-audit || true
