@@ -1,0 +1,6 @@
+#!/bin/sh
+# runit — PhoneNAS API (port élevé, derrière nginx)
+exec 2>&1
+cd "$HOME/phonenas-backend/backend" || exit 1
+. .venv/bin/activate
+exec uvicorn app.main:app --host 127.0.0.1 --port 8000

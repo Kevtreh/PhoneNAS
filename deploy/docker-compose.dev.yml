@@ -1,0 +1,11 @@
+# Développement PC uniquement (optionnel, cahier §10.3). Le téléphone n'utilise pas Docker.
+services:
+  backend:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ../backend:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: >
+      bash -c "pip install -q -e '.[dev]' && uvicorn app.main:app --host 0.0.0.0 --port 8000"

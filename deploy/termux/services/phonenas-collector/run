@@ -1,0 +1,6 @@
+#!/bin/sh
+# runit — PhoneNAS collecteur de métriques (Phase 1)
+exec 2>&1
+cd "$HOME/phonenas-backend/backend" || exit 1
+. .venv/bin/activate
+exec python -m app.collector
