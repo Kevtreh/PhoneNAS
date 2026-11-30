@@ -8,10 +8,9 @@ license = { text = "MIT" }
 # Chaque dépendance doit être validée sur Termux en Phase 0
 # (voir docs/FAISABILITE_TERMUX.md).
 dependencies = [
-    "fastapi>=0.115,<1.0",
+    "fastapi>=0.99,<0.100",      # ADR-10 : 0.100+ impose Pydantic v2, indisponible sur Termux (pydantic-core sans wheel Android)
     "uvicorn>=0.30,<1.0",        # volontairement PAS uvicorn[standard] (uvloop = lib natives lourdes sur Termux ; SSE n'en a pas besoin)
-    "pydantic>=2.7,<3.0",
-    "pydantic-settings>=2.2,<3.0",
+    "pydantic>=1.10,<2.0",       # ADR-10 : pure Python, aucun pydantic-core/Rust à compiler sur le téléphone
     "SQLAlchemy[asyncio]>=2.0.30,<3.0",
     "aiosqlite>=0.20,<1.0",      # SQLite WAL par défaut (ADR-02)
     "alembic>=1.13,<2.0",
