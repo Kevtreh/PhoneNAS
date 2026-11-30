@@ -1,0 +1,24 @@
+# config.toml — exemple (permissions 600, hors dépôt). Aucune valeur réelle.
+# Reprendre docs/FAISABILITE_TERMUX.md pour les valeurs mesurées.
+
+[server]
+host = "127.0.0.1"
+port = 8000
+
+[collector]
+interval_s = 10
+batch_write_s = 30
+
+[retention]
+raw_hours = 24
+minute_days = 14
+hour_days = 365
+
+[thresholds]
+cpu_temp_warn_c = 42
+cpu_temp_crit_c = 48
+disk_warn_pct = 85
+disk_crit_pct = 95
+
+[notifications]
+quiet_hours = "23:00-07:00"
