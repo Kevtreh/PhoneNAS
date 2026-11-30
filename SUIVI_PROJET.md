@@ -12,16 +12,16 @@
 
 | Élément | Valeur |
 |---|---|
-| Version courante | 0.0.0 |
-| Phase courante | Phase 0 — Cadrage et faisabilité |
+| Version courante | 0.0.1 (squelette Phase 0) |
+| Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~50 %) |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | 0 % |
-| Prochaine action | Initialiser le dépôt (arborescence §10.4 du cahier), CI, pre-commit ; écrire `docs/FAISABILITE_TERMUX.md` et valider les dépendances sur le Pixel |
-| Bloquants | aucun |
+| Avancement global | ~7 % (Phase 0 à 50 %, autres à 0 %) |
+| Prochaine action | Exécuter `deploy/termux/check-termux.sh` **sur le Pixel** et reporter les résultats dans `docs/FAISABILITE_TERMUX.md` §4 ; confirmer ADR-02 ; cocher J1 |
+| Bloquants | Accès au téléphone requis pour J1 : le script de faisabilité doit être lancé sur le Pixel par l’utilisateur |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
-| 0 — Cadrage et faisabilité | 0 % | J1 | À FAIRE |
+| 0 — Cadrage et faisabilité | 50 % | J1 | EN COURS |
 | 1 — MVP Monitoring | 0 % | J2 | À FAIRE |
 | 2 — Administration et optimisation | 0 % | J3 | À FAIRE |
 | 3 — NAS | 0 % | J4 | À FAIRE |
@@ -160,10 +160,10 @@
 | NFR-PERF-05 | Disponibilité API hors coupure électrique (§3.2) | ≥ 99 % MVP · ≥ 99,5 % V3 | Sur 7 jours (Phase 6) | À FAIRE |
 | NFR-PERF-06 | Délai de détection d'un service tombé (§3.2) | ≤ 30 s MVP · ≤ 15 s V3 | Scénario RC-01 | À FAIRE |
 | NFR-PERF-07 | Alertes envoyées sans faux positif répété (§3.2) | ≥ 90 % MVP · ≥ 95 % V3 | À observer | À FAIRE |
-| NFR-PERF-08 | Couverture de tests backend (§3.2) | ≥ 70 % MVP · ≥ 80 % V3 | `pytest --cov` | À FAIRE |
+| NFR-PERF-08 | Couverture de tests backend (§3.2) | ≥ 70 % MVP · ≥ 80 % V3 | `pytest --cov` : **60 %** au squelette (2026-11-30) ; cible ≥ 70 % à J2 | EN COURS |
 | NFR-PERF-09 | CPU collecteur à intervalle 10 s (§8.1) | ≤ 2 % en moyenne | À mesurer | À FAIRE |
 | NFR-PERF-10 | Requêtes graphiques 30 jours (§8.1) | < 500 ms grâce aux agrégats | Test d'intégration | À FAIRE |
-| NFR-PERF-11 | Taille du bundle front, page d'accueil (§8.1) | < 400 Ko compressés | `npm run build` + gzip | À FAIRE |
+| NFR-PERF-11 | Taille du bundle front, page d'accueil (§8.1) | < 400 Ko compressés | `npm run build` : **77,78 Ko gzip** (squelette, 2026-11-30) | EN COURS |
 | NFR-REL-01 | Redémarrage auto du backend en cas de crash (§8.2) | via runit | Test de kill du process | À FAIRE |
 | NFR-REL-02 | Échec d'un capteur ne bloque pas la collecte (§8.2) | lecteur isolé, timeout, valeur `None` | Test unitaire par provider | À FAIRE |
 | NFR-REL-03 | Métriques écrites par lots (§8.2) | Écriture groupée ~30 s, WAL | Revue de code + test | À FAIRE |
@@ -178,7 +178,7 @@
 | NFR-UX-02 | Thème sombre par défaut + thème clair disponible (§8.4) | oui | Test composant | À FAIRE |
 | NFR-A11Y-01 | Contraste WCAG AA + navigation clavier (§8.4) | AA | `axe` / Lighthouse | À FAIRE |
 | NFR-I18N-01 | Internationalisation FR et EN (§8.4, §10.2) | FR + EN | Test i18next | À FAIRE |
-| NFR-MAINT-01 | Code typé : mypy sans erreur, TypeScript strict (§8.5) | 0 erreur | CI | À FAIRE |
+| NFR-MAINT-01 | Code typé : mypy sans erreur, TypeScript strict (§8.5) | 0 erreur | CI active (ruff+mypy strict backend, tsc strict frontend) ; périmètre complet à J2 | EN COURS |
 | NFR-MAINT-02 | Documentation OpenAPI générée et à jour (§8.5) | `/openapi.json` cohérent | Test de contrat API | À FAIRE |
 | NFR-MAINT-03 | Migrations Alembic pour tout changement de schéma (§8.5) | oui | Revue de `migrations/` | À FAIRE |
 | NFR-MAINT-04 | Journalisation structurée JSON avec niveaux (§8.5) | oui | Revue de logs | À FAIRE |
@@ -191,9 +191,9 @@
 ## 4. Critères de sortie par phase (jalons J1–J6)
 
 ### Phase 0 — Cadrage et faisabilité (J1)
-- [ ] Dépôt initialisé selon l'arborescence §10.4 (`backend/`, `frontend/`, `deploy/`, `docs/`)
-- [ ] `pyproject.toml`, `package.json`, pre-commit (ruff, mypy, prettier, ESLint), CI (lint + tests + build front) en place et verts
-- [ ] `docs/FAISABILITE_TERMUX.md` rédigé : script de vérification testant sur le Pixel (ou générant les commandes) l'installation de chaque dépendance Python, la lecture de `/sys/class/thermal`, `/sys/class/power_supply`, `termux-battery-status`, `sv status`, `/proc`
+- [x] Dépôt initialisé selon l'arborescence §10.4 (`backend/`, `frontend/`, `deploy/`, `docs/`) — commits 49ba40e…d715885
+- [x] `pyproject.toml`, `package.json`, pre-commit (ruff, prettier), CI (lint + tests + build front) en place et verts (preuve PC 2026-11-30)
+- [x] `docs/FAISABILITE_TERMUX.md` rédigé + `deploy/termux/check-termux.sh` : vérifie python≥3.11, `/sys/class/thermal`, `/sys/class/power_supply`, `/proc/*`, `termux-battery-status`, `sv`, install réelle des 13 deps dans un venv jetable — **exécution sur le Pixel en attente**
 - [ ] Capteurs réels lus sur le téléphone (thermique, batterie) ou alternative documentée
 - [ ] Décision SQLite vs MariaDB consignée en ADR (ADR-02) sur preuve
 - [ ] **J1** : toutes les dépendances retenues sont installables sur le Pixel, ou une alternative est choisie et documentée
@@ -286,6 +286,12 @@
 |---|---|---|---|---|---|
 | 2026-11-30 | 0 | Lecture intégrale du cahier des charges v1.0 et extraction des exigences (FR/NFR/KPI/RC/UC/risques) | `CAHIER_DES_CHARGES_PhoneNAS.md` | FAIT | n/a |
 | 2026-11-30 | 0 | Création du fichier de pilotage `SUIVI_PROJET.md` (checklist complète du projet) | Ce fichier | FAIT | `git checkout 26c4a51 -- SUIVI_PROJET.md` (suppression) |
+| 2026-11-30 | 0 | Commit + push de `SUIVI_PROJET.md` | commit 76f30ec, branche `arena/d03b1620-phonenas` | FAIT | `git revert 76f30ec` |
+| 2026-11-30 | 0 | Scaffolding dépôt (gitignore, README, `.env.example`, `config.example.toml`) | commit 49ba40e | FAIT | revert commit |
+| 2026-11-30 | 0 | Backend : pyproject + squelette (protocol MetricProvider, config, healthcheck, tests) — pytest **3 passed**, ruff/mypy strict OK, couverture 60 % | commit d55c9ca | FAIT (Linux) | revert commit |
+| 2026-11-30 | 0 | Frontend : Vite + React 18 + TS strict, placeholder dashboard — build OK **77,78 Ko gzip**, vitest 1/1, eslint/tsc/prettier OK | commit 433eabc | FAIT (Linux) | revert commit |
+| 2026-11-30 | 0 | CI GitHub Actions + `.pre-commit-config.yaml` | commit 3490c61 | FAIT | revert commit |
+| 2026-11-30 | 0 | Outil faisabilité Termux (`check-termux.sh`, venv jetable) + install.sh + services runit + nginx exemple (port 8090) + `docs/FAISABILITE_TERMUX.md` | commit d715885 | PARTIEL (exécution Pixel manquante) | revert commit |
 
 ---
 
@@ -294,6 +300,11 @@
 | Date | Type | Description | Motif | Impact | Fichiers touchés | Validé par |
 |---|---|---|---|---|---|---|
 | 2026-11-30 | amélioration | Création de `SUIVI_PROJET.md` avec la totalité des exigences du cahier pré-remplies à `À FAIRE`, plus UC, RC et contrôles complémentaires | Demande explicite (« génère un fichier de checklist le long du projet ») | Pilotage centralisé dès le Jour 0 ; aucune dérive silencieuse possible | `SUIVI_PROJET.md` | demandeur |
+| 2026-11-30 | correctif | `uvicorn` retenu **sans** `[standard]` (uvloop/Cython évités sur Termux ; SSE n'en a pas besoin) | Réduction du risque R1 | Déploiement plus sûr sur le téléphone | `backend/pyproject.toml` | agent (ADR-08) |
+| 2026-11-30 | amélioration | `slowapi` non retenu ; limitation de débit via middleware maison en Phase 1 (cahier §10.1 « ou middleware maison ») | Moins de dépendances sur le téléphone | 1 dépendance de moins à valider | `backend/pyproject.toml`, `docs/FAISABILITE_TERMUX.md` | agent (ADR-09) |
+| 2026-11-30 | correctif | Hatchling : suppression de `readme` pointant hors projet (`../README.md`) — build éditable impossible | Erreur `prepare_metadata_for_build_editable` | Installation backend possible | `backend/pyproject.toml` | agent |
+| 2026-11-30 | correctif | Front : `@types/uplot` supprimé (inexistant sur npm ; uplot embarque ses types) ; `eslint-plugin-react-hooks` ^5 (compat. ESLint 9) ; `defineConfig` depuis `vitest/config` | Erreurs d'install/lint rencontrées | Build front vert | `frontend/package.json`, `frontend/vite.config.ts` | agent |
+| 2026-11-30 | amélioration | nginx exemple sur port **8090** (8081 déjà pris par l'app hotspot — ne pas y toucher) ; bloc `/api/` sans bufferisation pour SSE | Éviter tout conflit avec le service en production (cahier §2.1) | Zéro risque pour le hotspot | `deploy/nginx/phonenas.conf` | agent |
 
 ---
 
@@ -302,12 +313,14 @@
 | ID | Date | Décision | Alternatives écartées | Raison | Statut |
 |---|---|---|---|---|---|
 | ADR-01 | 2026-11-30 | FastAPI plutôt que Django ou Flask | Django, Flask | Asynchrone, typé, OpenAPI natif, léger (cahier §9.6) | Validée |
-| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6) | À confirmer en Phase 0 |
+| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6). **Preuve PC 2026-11-30** : aiosqlite 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 OK. Confirmation Pixel en attente (`check-termux.sh`) | À confirmer en Phase 0 |
 | ADR-03 | 2026-11-30 | SSE avant WebSocket | WebSocket | Plus simple, suffisant pour du flux descendant, reprise auto navigateur (cahier §9.6) | Validée |
 | ADR-04 | 2026-11-30 | Front compilé hors du téléphone | Node sur Termux | Évite d'installer Node et d'encombrer le téléphone (cahier §9.6) | Validée |
 | ADR-05 | 2026-11-30 | Actions en liste blanche uniquement | Shell libre | Réduit drastiquement le risque d'exécution arbitraire (cahier §9.6, §14.3) | Validée |
 | ADR-06 | 2026-11-30 | Pas de dépendance au root | Root Android | Large compatibilité, risque réduit (cahier §9.6) | Validée |
 | ADR-07 | 2026-11-30 | Couche provider abstraite (android/linux/simulé) | Lecture directe dans le code métier | Développement et tests sur PC, déploiement sur téléphone (cahier §9.6) | Validée |
+| ADR-08 | 2026-11-30 | `uvicorn` sans extra `[standard]` (pas de uvloop) | `uvicorn[standard]` | SSE n'a pas besoin de uvloop ; évite une lib Cython/Rust compilée sur Termux (R1) | Validée (à confirmer sur Pixel) |
+| ADR-09 | 2026-11-30 | Pas de `slowapi` : middleware maison de limitation de débit (Phase 1) | slowapi | Une dépendance de moins ; cahier §10.1 autorise explicitement le middleware maison | Validée |
 
 ---
 
@@ -325,7 +338,7 @@
 
 | ID | Risque / problème | Prob. | Impact | Mitigation prévue | Statut |
 |---|---|---|---|---|---|
-| R1 | Dépendance Python impossible ou très lente à installer sur Termux | Moy. | Élevé | Phase 0 de validation, alternatives pure Python, paquets du dépôt Termux | Ouvert |
+| R1 | Dépendance Python impossible ou très lente à installer sur Termux | Moy. | Élevé | Phase 0 : `check-termux.sh` installe les 13 deps dans un venv jetable sur le Pixel. Risques résiduels identifiés : `pydantic-core` (Rust) et `argon2-cffi-bindings` (C) — wheels `android` à confirmer ; alternatives : paquets `pkg` Termux, compilation Rust/clang, épinglage de version avec wheel | Ouvert — **en cours de levée** |
 | R2 | Capteurs inaccessibles selon la version d'Android | Moy. | Moyen | Providers multiples avec repli, affichage « indisponible » propre | Ouvert |
 | R3 | Android tue les services en arrière-plan | Élevée | Élevé | `termux-wake-lock`, exclusion optimisation batterie, Termux:Boot, chien de garde | Ouvert |
 | R4 | Surchauffe ou gonflement de la batterie (charge permanente) | Moy. | Élevé | Alertes température, throttling, reco limite de charge 80 %, surveillance santé batterie | Ouvert |
@@ -360,7 +373,7 @@
 
 | Date | RAM backend | CPU repos | Latence dashboard | Fraîcheur métriques | Couverture tests | Remarque |
 |---|---|---|---|---|---|---|
-| — | — | — | — | — | — | Aucune mesure : la Phase 1 n'est pas déployée. KPI cibles en section 3. |
+| 2026-11-30 | n/m (non déployé) | n/m | n/m | n/m | 60 % (squelette) | Backend Linux 3.11.2 : 3 tests verts, ruff/mypy strict OK. Front : build 77,78 Ko gzip. KPI cibles en section 3. |
 
 ---
 
@@ -379,6 +392,27 @@
   2. Écrire `docs/FAISABILITE_TERMUX.md` (script de vérification des dépendances et des capteurs sur le Pixel).
   3. Valider chaque dépendance Python sur le téléphone (ou documenter l'alternative) et consigner ADR-02.
   4. Lancer la Phase 1 (providers + collecteur) une fois J1 coché.
+
+### Session 2026-11-30 (fin de journée) — Phase 0 ~50 %
+- **Date / durée / phase** : 2026-11-30 · Phase 0 (cadrage) — exécution PC
+- **Réalisé** : scaffolding complet commité sur `arena/d03b1620-phonenas` :
+  - dépôt selon §10.4 (commits 49ba40e, d55c9ca, 433eabc, 3490c61, d715885) ;
+  - backend FastAPI minimal (`/api/v1/health`), protocole `MetricProvider`, config Pydantic, **pytest 3/3, ruff + mypy strict : 0 erreur**, couverture 60 % ;
+  - frontend Vite/React/TS strict (placeholder dashboard, i18n FR/EN) : **build 77,78 Ko gzip**, vitest 1/1, eslint/tsc/prettier OK ;
+  - CI GitHub Actions (backend lint/types/test + frontend lint/test/build, pip-audit informatif) + pre-commit ;
+  - `check-termux.sh` : vérifie les capteurs (`/sys/class/thermal`, `/sys/class/power_supply`, `/proc/*`), `termux-battery-status`, `sv`, et installe les 13 deps dans un venv jetable sur le Pixel ; syntaxe vérifiée, exécuté hors Termux (échecs attendus, informatif).
+- **Modifications et améliorations** : uvicorn sans `[standard]` ; slowapi écarté ; nginx exemple en 8090 ; correctifs packaging (hatchling) et npm (deps) — voir section 7.
+- **Tests** : backend 3 passed / frontend 1 passed / aucun test téléphone encore.
+- **Métriques** : bundle 77,78 Ko gzip (budget 400 Ko) ; RAM/CPU non mesurables (pas déployé).
+- **Problèmes / risques** : R1 en cours de levée — `pydantic-core` et `argon2-cffi-bindings` sont les points critiques Android ; compilation possible mais lente. Phase 1 non démarrée (J1 non coché).
+- **Décisions à valider** :
+  1. ADR-02 SQLite WAL — confirmation après exécution de `check-termux.sh` sur le Pixel.
+  2. Port nginx 8090 pour PhoneNAS (évite 8081, inchangé).
+  3. OK pour ouvrir une PR vers `main` depuis `arena/d03b1620-phonenas` une fois J1 coché ?
+- **Prochaines actions** :
+  1. **Vous** : dans Termux, lancer `bash deploy/termux/check-termux.sh` (sortie complète à me transmettre).
+  2. Reporter les résultats dans `docs/FAISABILITE_TERMUX.md` §4 ; confirmer ADR-02 ; cocher J1.
+  3. Démarrer la Phase 1 (providers android/linux, collecteur, auth, dashboard) sur `arena/d03b1620-phonenas`.
 
 ---
 
