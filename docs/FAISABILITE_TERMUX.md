@@ -108,7 +108,7 @@ python3 -m venv ~/phonenas-feasibility-alt
 
 Résultat : **pydantic 1.10.27 + fastapi 0.99.1 installés et importés avec succès** (`IMPORT_OK pydantic 1.10.27 fastapi 0.99.1`).
 
-**Alternative retenue** (à implémenter avant Phase 1, sous forme d'ADR-10) : épingler `fastapi<0.100` et `pydantic<2`, supprimer `pydantic-settings` (config `Settings` remplacée par un `dataclass` lisant `os.environ`), et écrire les modèles Phase 1 avec la syntaxe Pydantic v1. `pydantic-core` disparaît donc de la chaîne. Le reste de la stack (SQLAlchemy, aiosqlite, alembic, APScheduler, httpx, PyJWT, pyotp, aiofiles) est confirmé installable sur le téléphone.
+**Alternative retenue** (ADR-10, appliquée le 2026-11-30) : épingler `fastapi<0.100` et `pydantic<2`, supprimer `pydantic-settings`, config `Settings` remplacée par un `dataclass` lisant `os.environ`, modèles Phase 1 en syntaxe Pydantic v1. `pydantic-core` disparaît donc de la chaîne. Le reste de la stack est confirmé installable sur le téléphone.
 
 **Non retenu** : compiler Rust/maturin sur le device (paquets `rust` 1.100.0 et `maturin` disponibles) — temps de build et RAM incompatibles avec la cible < 150 Mo / faible CPU, et aucune garantie que la cible Android soit acceptée.
 
@@ -135,7 +135,7 @@ Résultat : **pydantic 1.10.27 + fastapi 0.99.1 installés et importés avec suc
 ## 7. Critère de sortie J1
 
 - [x] Section 4 remplie avec la sortie réelle du Pixel (et tests ciblés complémentaires)
-- [ ] Aucune dépendance bloquante, **ou** alternative choisie et documentée ci-dessus — **PARTIEL** : alternative pydantic v1 choisie et prouvée installable (§4.2), mais **non encore implémentée** dans `pyproject.toml` / `config.py` ; `argon2-cffi` non validé
+- [ ] Aucune dépendance bloquante, **ou** alternative choisie et documentée ci-dessus — **PARTIEL** : alternative pydantic v1 choisie et prouvée installable, puis appliquée en ADR-10 (fastapi<0.100, pydantic<2, dataclass) ; `argon2-cffi` non validé
 - [x] ADR-02 repassée « Validée » (preuves Pixel)
 - [x] `SUIVI_PROJET.md` mis à jour (tableau de bord, journal, rapport de session)
 

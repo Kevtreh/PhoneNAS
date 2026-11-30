@@ -323,7 +323,7 @@
 | ADR-07 | 2026-11-30 | Couche provider abstraite (android/linux/simulé) | Lecture directe dans le code métier | Développement et tests sur PC, déploiement sur téléphone (cahier §9.6) | Validée |
 | ADR-08 | 2026-11-30 | `uvicorn` sans extra `[standard]` (pas de uvloop) | `uvicorn[standard]` | SSE n'a pas besoin de uvloop ; évite une lib Cython/Rust compilée sur Termux (R1) | Validée (à confirmer sur Pixel) |
 | ADR-09 | 2026-11-30 | Pas de `slowapi` : middleware maison de limitation de débit (Phase 1) | slowapi | Une dépendance de moins ; cahier §10.1 autorise explicitement le middleware maison | Validée |
-| ADR-10 | 2026-11-30 | Repli sur `pydantic<2` + `fastapi<0.100`, suppression de `pydantic-settings` (config par `dataclass`/`os.environ`) | Pydantic v2 (compilation Rust sur Termux), MariaDB | Preuve Pixel : pydantic 1.10.27 + fastapi 0.99.1 installés et importés ; aucun wheel Android pour `pydantic-core` (2.0.0→2.50.5). Évite R1 ; modèles Phase 1 à écrire en syntaxe v1 | **Proposée — en attente de validation utilisateur** |
+| ADR-10 | 2026-11-30 | Repli sur `pydantic<2` + `fastapi<0.100`, suppression de `pydantic-settings` (config par `dataclass`/`os.environ`) | Pydantic v2 (compilation Rust sur Termux), MariaDB | Preuve Pixel : pydantic 1.10.27 + fastapi 0.99.1 installés et importés ; aucun wheel Android pour `pydantic-core` (2.0.0→2.50.5). Évite R1 ; modèles Phase 1 à écrire en syntaxe v1 | Validée et appliquée le 2026-11-30 |
 
 ---
 
