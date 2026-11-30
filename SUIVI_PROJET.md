@@ -16,7 +16,7 @@
 | Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~60 %) |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | ~9 % (Phase 0 à 60 %, autres à 0 %) |
-| Prochaine action | **Décision demandeur attendue** sur ADR-10 vs alternatives (§6 FAISABILITE : pkg python-pydantic, build Rust `pkg rust`, fastapi 0.115.x + pydantic v1, rollback argon2) + valider argon2-cffi + installer Termux:API ; puis rejouer `check-termux.sh` et cocher J1 |
+| Prochaine action | Le demandeur exécute sur le Pixel les blocs de commandes (pkg search pydantic/fastapi/argon2 ; `pkg install rust` + `pip install pydantic-core` ; build `argon2-cffi` ; `termux-battery-status` après `pkg install termux-api`) et transmet les sorties ; puis trancher ADR-10, rejouer `check-termux.sh`, cocher J1 |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -453,6 +453,17 @@
   1. Le demandeur tranche ADR-10 (+ argon2, + stratégie Git, + Termux:API).
   2. Rejouer `check-termux.sh` → bilan sans FAIL bloquant → cocher J1.
   3. Démarrer la Phase 1 (providers android/linux + collecteur).
+
+### Session 2026-11-30 (soir) — Option A appliquée, test SSH négatif
+- **Date / durée / phase** : 2026-11-30 · Phase 0 — clôture de la remise en état de l'historique
+- **Réalisé** : push **fast-forward** `4ebc599 → d705fb3` (Option A validée par le demandeur) — aucun commit réécrit, le squash `4ebc599` reste ancêtre ; `main` inchangé. Revérification complète locale : backend 3 passed, ruff/mypy strict OK ; frontend vitest 1/1, build 77,78 Ko gzip, lint/tsc/prettier OK. Test SSH depuis le sandbox : **timeout** — le diag doit être exécuté sur le Pixel par le demandeur.
+- **Modifications et améliorations** : aucune applicative ; `SUIVI_PROJET.md` à jour (journal + action suivante).
+- **Décisions demandeur** : A (push restauration) ✅ ; règle retenue : **tout passe par cette branche + PR ; zéro push direct sur `main`**.
+- **Décisions encore attendues** : ADR-10 (Pydantic v2 build vs fastapi 0.115.x + pydantic v1 vs ADR-10 actuelle) ; argon2-cffi (build vs repli scrypt) ; Termux:API (installer ?).
+- **Prochaines actions** :
+  1. Exécuter les commandes de diag sur le Pixel et transmettre les sorties (§6 `docs/FAISABILITE_TERMUX.md`).
+  2. Trancher ADR-10 (+ argon2, + Termux:API).
+  3. Rejouer `check-termux.sh` sans FAIL bloquant → cocher J1 → démarrer la Phase 1.
 
 ## 14. Cas d'usage (§5.2 du cahier)
 
