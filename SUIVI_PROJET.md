@@ -13,15 +13,15 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.0.1 (squelette Phase 0) |
-| Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~50 %) |
+| Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~60 %) |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | ~7 % (Phase 0 à 50 %, autres à 0 %) |
-| Prochaine action | Exécuter `deploy/termux/check-termux.sh` **sur le Pixel** et reporter les résultats dans `docs/FAISABILITE_TERMUX.md` §4 ; confirmer ADR-02 ; cocher J1 |
-| Bloquants | Accès au téléphone requis pour J1 : le script de faisabilité doit être lancé sur le Pixel par l’utilisateur |
+| Avancement global | ~9 % (Phase 0 à 60 %, autres à 0 %) |
+| Prochaine action | **Décision demandeur attendue** sur ADR-10 vs alternatives (§6 FAISABILITE : pkg python-pydantic, build Rust `pkg rust`, fastapi 0.115.x + pydantic v1, rollback argon2) + valider argon2-cffi + installer Termux:API ; puis rejouer `check-termux.sh` et cocher J1 |
+| Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
-| 0 — Cadrage et faisabilité | 50 % | J1 | EN COURS |
+| 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | 0 % | J2 | À FAIRE |
 | 2 — Administration et optimisation | 0 % | J3 | À FAIRE |
 | 3 — NAS | 0 % | J4 | À FAIRE |
@@ -193,10 +193,13 @@
 ### Phase 0 — Cadrage et faisabilité (J1)
 - [x] Dépôt initialisé selon l'arborescence §10.4 (`backend/`, `frontend/`, `deploy/`, `docs/`) — commits 49ba40e…d715885
 - [x] `pyproject.toml`, `package.json`, pre-commit (ruff, prettier), CI (lint + tests + build front) en place et verts (preuve PC 2026-11-30)
-- [x] `docs/FAISABILITE_TERMUX.md` rédigé + `deploy/termux/check-termux.sh` : vérifie python≥3.11, `/sys/class/thermal`, `/sys/class/power_supply`, `/proc/*`, `termux-battery-status`, `sv`, install réelle des 13 deps dans un venv jetable — **exécution sur le Pixel en attente**
-- [ ] Capteurs réels lus sur le téléphone (thermique, batterie) ou alternative documentée
-- [ ] Décision SQLite vs MariaDB consignée en ADR (ADR-02) sur preuve
-- [ ] **J1** : toutes les dépendances retenues sont installables sur le Pixel, ou une alternative est choisie et documentée
+- [x] `docs/FAISABILITE_TERMUX.md` rédigé + `deploy/termux/check-termux.sh` : vérifie python≥3.11, capteurs, Termux:API, install réelle des deps dans un venv jetable — **exécuté sur le Pixel le 2026-11-30** (rapport : `RAPPORT_J1_2026-11-30.md`, §4 réécrit avec les données réelles)
+- [ ] Capteurs réels lus (thermique, batterie) : **illisibles sans root (R2 confirmé)** ; `/proc/meminfo` lisible ; Termux:API absente → alternative documentée (install Termux:API requise) ou « indisponible » propre — à trancher
+- [x] Décision SQLite vs MariaDB consignée en ADR (ADR-02) sur preuve — **Validée** (module sqlite3 3.54.1 + aiosqlite importé sur le Pixel ; preuves PC)
+- [ ] `argon2-cffi` validé sur le Pixel (ou repli `hashlib.scrypt` validé par le demandeur)
+- [ ] Termux:API installée et `termux-battery-status` fonctionnel (ou R2 assumé et documenté)
+- [ ] ADR-10 tranchée par le demandeur : adoption (déviation cahier, consignée en §9) **ou** Pydantic v2 conservée via alternative build (`pkg rust`/`maturin`, `pkg search pydantic`)
+- [ ] **J1** : toutes les dépendances retenues installables sur le Pixel, ou alternative choisie et documentée
 
 ### Phase 1 — MVP Monitoring (J2)
 - [ ] Interface `MetricProvider` + providers `android/`, `linux/` et provider simulé pour les tests ; chaque lecteur isolé (timeout, `None` si indisponible)
@@ -305,6 +308,9 @@
 | 2026-11-30 | correctif | Hatchling : suppression de `readme` pointant hors projet (`../README.md`) — build éditable impossible | Erreur `prepare_metadata_for_build_editable` | Installation backend possible | `backend/pyproject.toml` | agent |
 | 2026-11-30 | correctif | Front : `@types/uplot` supprimé (inexistant sur npm ; uplot embarque ses types) ; `eslint-plugin-react-hooks` ^5 (compat. ESLint 9) ; `defineConfig` depuis `vitest/config` | Erreurs d'install/lint rencontrées | Build front vert | `frontend/package.json`, `frontend/vite.config.ts` | agent |
 | 2026-11-30 | amélioration | nginx exemple sur port **8090** (8081 déjà pris par l'app hotspot — ne pas y toucher) ; bloc `/api/` sans bufferisation pour SSE | Éviter tout conflit avec le service en production (cahier §2.1) | Zéro risque pour le hotspot | `deploy/nginx/phonenas.conf` | agent |
+| 2026-11-30 | correctif | Historique `origin/main` squashé (commit unique, sans base commune) ; branche re-pointée sur `916619c` puis `merge -s ours origin/main` (2110819) | Le sandbox a été re-cloné cette session ; perte du premier-parent linéaire | PR vers `main` de nouveau possible ; historique des preuves conservé | `.git` (aucun fichier applicatif touché) | agent |
+| 2026-11-30 | amélioration | Import des preuves téléphone dans le dépôt : `RAPPORT_J1_2026-11-30.md` + `docs/FAISABILITE_TERMUX.md` §4 réécrite (données réelles) ; §6 alternatives chiffrées ; §5 ADR-02 validée | J1 exécuté hors branche par le demandeur | Documentation alignée sur le réel ; J1 reste à fermer | `RAPPORT_J1_2026-11-30.md`, `docs/FAISABILITE_TERMUX.md` | agent |
+| 2026-11-30 | modif | ADR-10 (FastAPI 0.99.1 + Pydantic v1, suppression de pydantic-settings) constatée **appliquée sur la lignée `main` uniquement** ; **non adoptée sur cette branche** | Stack imposée Pydantic v2 (cahier §10.1) ; alternative fastapi 0.115.x/pydantic v1 documentée ; build Rust `pkg rust` à retester | Aucun fichier applicatif modifié sur cette branche | `backend/pyproject.toml` (main uniquement, non appliqué ici) | **en attente validation demandeur** |
 
 ---
 
@@ -313,7 +319,7 @@
 | ID | Date | Décision | Alternatives écartées | Raison | Statut |
 |---|---|---|---|---|---|
 | ADR-01 | 2026-11-30 | FastAPI plutôt que Django ou Flask | Django, Flask | Asynchrone, typé, OpenAPI natif, léger (cahier §9.6) | Validée |
-| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6). **Preuve PC 2026-11-30** : aiosqlite 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 OK. Confirmation Pixel en attente (`check-termux.sh`) | À confirmer en Phase 0 |
+| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6). Preuves PC + Pixel 2026-11-30 (module sqlite3 3.54.1 ; aiosqlite importé) | **Validée** |
 | ADR-03 | 2026-11-30 | SSE avant WebSocket | WebSocket | Plus simple, suffisant pour du flux descendant, reprise auto navigateur (cahier §9.6) | Validée |
 | ADR-04 | 2026-11-30 | Front compilé hors du téléphone | Node sur Termux | Évite d'installer Node et d'encombrer le téléphone (cahier §9.6) | Validée |
 | ADR-05 | 2026-11-30 | Actions en liste blanche uniquement | Shell libre | Réduit drastiquement le risque d'exécution arbitraire (cahier §9.6, §14.3) | Validée |
@@ -321,6 +327,8 @@
 | ADR-07 | 2026-11-30 | Couche provider abstraite (android/linux/simulé) | Lecture directe dans le code métier | Développement et tests sur PC, déploiement sur téléphone (cahier §9.6) | Validée |
 | ADR-08 | 2026-11-30 | `uvicorn` sans extra `[standard]` (pas de uvloop) | `uvicorn[standard]` | SSE n'a pas besoin de uvloop ; évite une lib Cython/Rust compilée sur Termux (R1) | Validée (à confirmer sur Pixel) |
 | ADR-09 | 2026-11-30 | Pas de `slowapi` : middleware maison de limitation de débit (Phase 1) | slowapi | Une dépendance de moins ; cahier §10.1 autorise explicitement le middleware maison | Validée |
+| ADR-10 | 2026-11-30 | FastAPI 0.99.1 + Pydantic 1.10.27 ; suppression `pydantic-settings` ; config `Settings` → `dataclass` | Pydantic v2 + build Rust sur device ; fastapi 0.115.x + pydantic v1 ; Termux `pkg` précompilé | `pydantic-core` : aucun wheel `android` (vérifié, 140 fichiers, 2.0.0→2.50.5) ; rustup refuse `aarch64-unknown-linux-android` ; fastapi 0.165 impose `pydantic>=2.9`. Appliquée sur la lignée `main` (import/ Linux vérifié : 6 tests verts) | **NON APPLIQUÉE sur cette branche** — déviation majeure au cahier §10.1 ; validation explicite du demandeur requise (FAISABILITE §4.2, §6) |
+| ADR-11 | 2026-11-30 | fastapi 0.115.x + pydantic v1 (accepte `pydantic>=1.7.4,<3`, vérifié PyPI) comme repli intermédiaire | fastapi 0.99.1 (ADR-10) | FastAPI bien plus récent que 0.99 avec la même contrainte Pydantic v1 ; jamais fastapi ≥ 0.165 sans Pydantic v2 | Proposée — non testée (à valider sur le Pixel) |
 
 ---
 
@@ -328,7 +336,8 @@
 
 | Date | Exigence | Écart (modifiée / reportée / abandonnée) | Justification | Validation requise | Statut |
 |---|---|---|---|---|---|
-| — | — | Aucun écart à ce jour | — | — | — |
+| 2026-11-30 | Stack imposée §10.1 (Pydantic v2, FastAPI récent) | Modifiée (lignée `main`, ADR-10) — non adoptée sur cette branche | `pydantic-core` sans wheel Android ; maturin/rustup refusent la cible ; FastAPI ≥ 0.165 exige Pydantic v2 | **OUI** — déviation de la stack imposée par le cahier | En attente décision demandeur |
+| 2026-11-30 | §8.3 / §14.2 « Mots de passe en Argon2id » | Reportée (bloquée) | `argon2-cffi-bindings` : aucun wheel `android` (0/41 fichiers) ; build interrompu ~10 min sur le Pixel ; `pkg install argon2` existe côté système | Oui — si repli `hashlib.scrypt` (stdlib, mémoire-dur) proposé | En attente décision demandeur |
 
 > Règle : toute déviation du cahier est inscrite ici avec motif et validation du demandeur. Le cahier reste figé ; les changements passent par cette section, pas par une réécriture silencieuse.
 
@@ -338,8 +347,8 @@
 
 | ID | Risque / problème | Prob. | Impact | Mitigation prévue | Statut |
 |---|---|---|---|---|---|
-| R1 | Dépendance Python impossible ou très lente à installer sur Termux | Moy. | Élevé | Phase 0 : `check-termux.sh` installe les 13 deps dans un venv jetable sur le Pixel. Risques résiduels identifiés : `pydantic-core` (Rust) et `argon2-cffi-bindings` (C) — wheels `android` à confirmer ; alternatives : paquets `pkg` Termux, compilation Rust/clang, épinglage de version avec wheel | Ouvert — **en cours de levée** |
-| R2 | Capteurs inaccessibles selon la version d'Android | Moy. | Moyen | Providers multiples avec repli, affichage « indisponible » propre | Ouvert |
+| R1 | Dépendance Python impossible ou très lente à installer sur Termux | **Confirmé** | Élevé | Pixel 2026-11-30 : `pydantic-core` non installable (aucun wheel Android ; rustup refuse la cible) ; `argon2-cffi` non validé. Alternatives : (a) `pkg search pydantic`/`python-pydantic`, (b) `pkg install rust` (triple `aarch64-linux-android` natif, contrairement à rustup) + maturin, (c) ADR-10 (fastapi 0.99 + pydantic v1, appliquée sur `main`), (d) fastapi 0.115.x + pydantic v1 | **Ouvert — décision demandeur requise** |
+| R2 | Capteurs inaccessibles selon la version d'Android | **Confirmé** | Moyen | Pixel 2026-11-30 : `/sys/class/thermal` et `/sys/class/power_supply` illisibles ; `/proc/{stat,loadavg,uptime,net/dev}` refusés ; `/proc/meminfo` lisible ; `uptime(1)` OK ; Termux:API absente → providers sur meminfo + uptime + Termux:API, sinon « indisponible » (cahier §8.2) | Ouvert — mitigation à implémenter en Phase 1 |
 | R3 | Android tue les services en arrière-plan | Élevée | Élevé | `termux-wake-lock`, exclusion optimisation batterie, Termux:Boot, chien de garde | Ouvert |
 | R4 | Surchauffe ou gonflement de la batterie (charge permanente) | Moy. | Élevé | Alertes température, throttling, reco limite de charge 80 %, surveillance santé batterie | Ouvert |
 | R5 | Usure du stockage flash par écritures fréquentes | Moy. | Moyen | Écriture par lots, agrégats, rétention automatique, logs limités | Ouvert |
@@ -349,6 +358,8 @@
 | R9 | Perte de données NAS (téléphone défaillant) | Moy. | Élevé | Sauvegardes hors téléphone, avertissement clair : pas un stockage unique | Ouvert |
 | R10 | Dépassement de planning | Moy. | Moyen | Priorisation MoSCoW, MVP court, livraisons incrémentales par phase | Ouvert |
 | R11 | Perte de session ou du routeur lors des tests réseau | Faible | Moyen | Rollback prêt avant toute modif, compte routeur dédié à droits minimaux | Ouvert |
+| R12 | Historique `main` squashé sans base commune (dépôt re-créé depuis un autre poste) — perte de traçabilité des commits atomiques | Réalisé | Moyen | Réconcilié côté branche (`merge -s ours`, 2110819) ; **règle : tout passe par cette branche + PR, jamais de push direct sur `main`** | Mitigé — vigilance |
+| R13 | Termux:API absente (`termux-battery-status`, SMS) | Réalisé | Moyen | `pkg install termux-api` + app Termux:API + permissions ; sinon capteurs batterie/SMS indisponibles (FR-A04, FR-D02 partiellement) | Ouvert |
 
 ---
 
@@ -358,6 +369,9 @@
 |---|---|---|---|
 | DT-01 | Documenter l'installation complète d'un zéro-état (téléphone vierge → panneau opérationnel) | Haute | 6 |
 | DT-02 | Intégration continue : exécution automatique des tests sur push (GitHub Actions), obligatoire dès le 1er commit de code | Haute | 0 |
+| DT-03 | ~~pre-commit mypy local~~ laissé à la CI (stubs lourds) | Basse | 0 |
+| DT-04 | Stratégie canonique branche ↔ `main` après re-clone : confirmer que `main` accepte le merge-ours (2110819) ou décider d’un rebuild propre de `main` | Haute | 0 |
+| DT-05 | Retester le build Pydantic v2 sur le Pixel avec `pkg install rust` (le triple est natif, contrairement à rustup) avant de valider ADR-10 | Haute | 0 |
 | ID-01 | Multi-appareils : superviser plusieurs téléphones/mini-serveurs (agents + concentrateur) | C | V4 |
 | ID-02 | Application Android compagnon (notifications natives, contrôle de la charge) | C | futur |
 | ID-03 | Prise connectée pour limiter la charge à 80 % automatiquement (domotique) | C | futur |
@@ -373,7 +387,8 @@
 
 | Date | RAM backend | CPU repos | Latence dashboard | Fraîcheur métriques | Couverture tests | Remarque |
 |---|---|---|---|---|---|---|
-| 2026-11-30 | n/m (non déployé) | n/m | n/m | n/m | 60 % (squelette) | Backend Linux 3.11.2 : 3 tests verts, ruff/mypy strict OK. Front : build 77,78 Ko gzip. KPI cibles en section 3. |
+| 2026-11-30 | n/m (non déployé) | n/m | n/m | n/m | 60 % (squelette) | Backend Linux : 3 tests verts (Phase 0) ; front 77,78 Ko gzip. KPI cibles en section 3. |
+| 2026-11-30 | n/m | n/m | n/m | n/m | 100 % (6 passed, venv ADR-10) | Venv `origin/main` (fastapi 0.99.1 + pydantic 1.10.27) : 6 tests verts, ruff/mypy OK. Pixel : Python 3.14.10, pip 26.3, nginx 1.31.10, module sqlite3 3.54.1. |
 
 ---
 
@@ -415,6 +430,29 @@
   3. Démarrer la Phase 1 (providers android/linux, collecteur, auth, dashboard) sur `arena/d03b1620-phonenas`.
 
 ---
+
+### Session 2026-11-30 (après-midi) — Revue du travail J1 exécuté hors branche
+- **Date / durée / phase** : 2026-11-30 · Phase 0 (cadrage) — revue post-exécution Pixel
+- **Réalisé** :
+  - Lecture de `RAPPORT_J1_2026-11-30.md` (transmis par le demandeur) ; le travail y décrit : push d’un dépôt recréé sur `main` (squash `4ebc599`, sans base commune avec cette branche), ADR-10 appliquée sur `main` uniquement (fastapi 0.99.1 + pydantic 1.10.27), `docs/FAISABILITE_TERMUX.md` §4 remplie avec les données réelles du Pixel, J1 déclaré PARTIEL.
+  - **Vérification croisée côté PC** : venv sur copie exacte de l’arbre `origin/main` → `pytest` **6 passed**, `ruff check` OK, `ruff format --check` OK, `mypy --strict` OK (fastapi 0.99.1 / pydantic 1.10.27). La lignée `main` fonctionne telle que livrée.
+  - **Vérification PyPI** : aucun wheel `android` pour `pydantic-core` (2.0.0 → 2.50.5, 140 fichiers inspectés) ni pour `argon2-cffi-bindings` (41 fichiers) ; `fastapi ≥ 0.165` exige `pydantic>=2.9` ; `fastapi ≤ 0.115` accepte `pydantic>=1.7.4,<3`. Les faits du rapport sont exacts ; ADR-10's prefix « 0.100+ impose Pydantic v2 » est toutefois imprécis (fastapi 0.115.x reste compatible pydantic v1) — voir ADR-11.
+  - **Réconciliation des historiques** : le sandbox a été re-cloné cette session (HEAD 26c4a51) puis re-pointé sur `916619c` (disque vérifié **byte-identique** à `origin/arena/d03b1620-phonenas` avant le reset) ; `merge -s ours origin/main` (commit **2110819**) — l’arbre canonique de cette branche reste conforme au cahier ; le squash `4ebc599` devient ancêtre, une PR vers `main` est de nouveau possible. Aucun fichier applicatif modifié par le merge.
+  - Import de `RAPPORT_J1_2026-11-30.md` dans le dépôt ; `docs/FAISABILITE_TERMUX.md` §4 réécrite avec les données réelles (Python 3.14.10, uid u0_a190, thermal/power_supply illisibles, `/proc/meminfo` OK, Termux:API absente, sqlite3 module 3.54.1, nginx 1.31.10, rsync/restic absents) ; §5 ADR-02 **Validée** ; §6 alternatives chiffrées (pkg python-pydantic, `pkg rust` + maturin natif, fastapi 0.115.x + pydantic v1, repli scrypt) ; §7 J1 : resté décoché.
+- **Modifications et améliorations** : historique Git réconcilié ; import des preuves J1 ; ADR-10 explicitement **non adoptée sur cette branche** (stack imposée Pydantic v2, §10.1) — voir sections 7, 8, 9.
+- **Tests** : PC — squelette 3 passed (Linux) ; vérification croisée ADR-10 : 6 passed ; front inchangé (1 passed, build 77,78 Ko gzip). Téléphone — aucun test automatisé exécuté à ce jour (seulement le script de faisabilité).
+- **Métriques** : aucune nouvelle mesure déployée (Phase 1 non démarrée). Couverture : 60 % (squelette). Venv ADR-10 : 6 passed.
+- **Problèmes / risques** : R1 confirmé (pydantic-core non installable sur le Pixel) ; R2 confirmé (capteurs illisibles) ; R12 (historique squashé — mitigé, commit 2110819) ; R13 (Termux:API absente) ; `argon2-cffi` non validé (build interrompu ~10 min).
+- **Décisions à valider par le demandeur** :
+  1. **ADR-10** : l’adopter (déviation §10.1 actée) **ou** rester sur Pydantic v2 via build on-device (`pkg install rust`, maturin) / paquet `pkg search pydantic` — sachant que fastapi 0.115.x + pydantic v1 est un repli intermédiaire plus sain que fastapi 0.99.1.
+  2. **argon2-cffi** : reprendre le build avec toolchain Termux complète, **ou** repli `hashlib.scrypt` (stdlib, RFC 7914) — écart au §8.3/§14.2 « Argon2id », validation requise.
+  3. **Stratégie Git** : confirmer que `main` accepte le merge `ours` 2110819 (recommandé) **ou** demander un rebuild propre de `main` depuis cette branche (force-push à votre main).
+  4. **Termux:API** : confirmer l’installation (`pkg install termux-api` + app + permissions) pour batterie/SMS/wake-lock.
+  5. **Process** : ne plus pousser sur `main` en direct — tout passe par cette branche + PR.
+- **Prochaines actions** :
+  1. Le demandeur tranche ADR-10 (+ argon2, + stratégie Git, + Termux:API).
+  2. Rejouer `check-termux.sh` → bilan sans FAIL bloquant → cocher J1.
+  3. Démarrer la Phase 1 (providers android/linux + collecteur).
 
 ## 14. Cas d'usage (§5.2 du cahier)
 
@@ -458,3 +496,5 @@
 5. Chaque dépendance ajoutée doit être vérifiée comme installable sur Termux.
 6. Écritures disque limitées (lots, rétention) pour préserver la flash.
 7. Ne cocher une ligne de ce fichier que si la preuve existe.
+8. Ne jamais pousser sur `main` en direct : tout passe par cette branche + PR vers `main` (R12).
+9. Stack imposée Pydantic v2 : toute déviation (ADR-10) doit être explicitement validée par le demandeur et consignée en section 9 avant d’être codée ici.
