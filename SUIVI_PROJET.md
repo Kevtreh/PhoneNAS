@@ -16,12 +16,12 @@
 | Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~50 %) |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | ~7 % (Phase 0 à 50 %, autres à 0 %) |
-| Prochaine action | Exécuter `deploy/termux/check-termux.sh` **sur le Pixel** et reporter les résultats dans `docs/FAISABILITE_TERMUX.md` §4 ; confirmer ADR-02 ; cocher J1 |
-| Bloquants | Accès au téléphone requis pour J1 : le script de faisabilité doit être lancé sur le Pixel par l’utilisateur |
+| Prochaine action | Appliquer l’alternative ADR-10 (Pydantic v1 / FastAPI < 0.100, suppression `pydantic-settings`) et valider `argon2-cffi` sur le Pixel, puis rejouer `check-termux.sh` et cocher J1 |
+| Bloquants | J1 PARTIEL : `pydantic-core` n’a aucun wheel Android et ne compile pas (Rust) ; `argon2-cffi` non validé (build CMake interrompu) ; capteurs sysfs/Proc illisibles (R2) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
-| 0 — Cadrage et faisabilité | 50 % | J1 | EN COURS |
+| 0 — Cadrage et faisabilité | 75 % (PARTIEL) | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | 0 % | J2 | À FAIRE |
 | 2 — Administration et optimisation | 0 % | J3 | À FAIRE |
 | 3 — NAS | 0 % | J4 | À FAIRE |
@@ -193,10 +193,10 @@
 ### Phase 0 — Cadrage et faisabilité (J1)
 - [x] Dépôt initialisé selon l'arborescence §10.4 (`backend/`, `frontend/`, `deploy/`, `docs/`) — commits 49ba40e…d715885
 - [x] `pyproject.toml`, `package.json`, pre-commit (ruff, prettier), CI (lint + tests + build front) en place et verts (preuve PC 2026-11-30)
-- [x] `docs/FAISABILITE_TERMUX.md` rédigé + `deploy/termux/check-termux.sh` : vérifie python≥3.11, `/sys/class/thermal`, `/sys/class/power_supply`, `/proc/*`, `termux-battery-status`, `sv`, install réelle des 13 deps dans un venv jetable — **exécution sur le Pixel en attente**
-- [ ] Capteurs réels lus sur le téléphone (thermique, batterie) ou alternative documentée
-- [ ] Décision SQLite vs MariaDB consignée en ADR (ADR-02) sur preuve
-- [ ] **J1** : toutes les dépendances retenues sont installables sur le Pixel, ou une alternative est choisie et documentée
+- [x] `docs/FAISABILITE_TERMUX.md` rédigé + `deploy/termux/check-termux.sh` : vérifie python≥3.11, `/sys/class/thermal`, `/sys/class/power_supply`, `/proc/*`, `termux-battery-status`, `sv`, install réelle des 13 deps dans un venv jetable — **exécuté sur le Pixel le 2026-11-30** (SSH 8022, `u0_a190`), résultats en §4 du doc de faisabilité
+- [ ] Capteurs réels lus sur le téléphone (thermique, batterie) ou alternative documentée — PARTIEL : sysfs thermal/batterie illisibles, `dumpsys` absent, Termux:API non installée ; repli « indisponible » à prévoir (R2)
+- [x] Décision SQLite vs MariaDB consignée en ADR (ADR-02) sur preuve — **Validée** : aiosqlite 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 installés/importés sur le Pixel, module `sqlite3` 3.54.1
+- [ ] **J1** : toutes les dépendances retenues sont installables sur le Pixel, ou une alternative est choisie et documentée — **PARTIEL** : alternative pydantic v1 prouvée installable (§4.2) mais non implémentée ; `argon2-cffi` non validé
 
 ### Phase 1 — MVP Monitoring (J2)
 - [ ] Interface `MetricProvider` + providers `android/`, `linux/` et provider simulé pour les tests ; chaque lecteur isolé (timeout, `None` si indisponible)
@@ -292,6 +292,7 @@
 | 2026-11-30 | 0 | Frontend : Vite + React 18 + TS strict, placeholder dashboard — build OK **77,78 Ko gzip**, vitest 1/1, eslint/tsc/prettier OK | commit 433eabc | FAIT (Linux) | revert commit |
 | 2026-11-30 | 0 | CI GitHub Actions + `.pre-commit-config.yaml` | commit 3490c61 | FAIT | revert commit |
 | 2026-11-30 | 0 | Outil faisabilité Termux (`check-termux.sh`, venv jetable) + install.sh + services runit + nginx exemple (port 8090) + `docs/FAISABILITE_TERMUX.md` | commit d715885 | PARTIEL (exécution Pixel manquante) | revert commit |
+| 2026-11-30 | 0 | Exécution de `check-termux.sh` sur le Pixel via SSH (8022) + tests ciblés : ADR-02 validée, blocage `pydantic-core` confirmé, alternative pydantic v1 prouvée, capteurs sysfs illisibles | J1 : lever le blocant « accès téléphone » | `docs/FAISABILITE_TERMUX.md` §3-§7, `SUIVI_PROJET.md` | commit à venir |
 
 ---
 
@@ -305,6 +306,7 @@
 | 2026-11-30 | correctif | Hatchling : suppression de `readme` pointant hors projet (`../README.md`) — build éditable impossible | Erreur `prepare_metadata_for_build_editable` | Installation backend possible | `backend/pyproject.toml` | agent |
 | 2026-11-30 | correctif | Front : `@types/uplot` supprimé (inexistant sur npm ; uplot embarque ses types) ; `eslint-plugin-react-hooks` ^5 (compat. ESLint 9) ; `defineConfig` depuis `vitest/config` | Erreurs d'install/lint rencontrées | Build front vert | `frontend/package.json`, `frontend/vite.config.ts` | agent |
 | 2026-11-30 | amélioration | nginx exemple sur port **8090** (8081 déjà pris par l'app hotspot — ne pas y toucher) ; bloc `/api/` sans bufferisation pour SSE | Éviter tout conflit avec le service en production (cahier §2.1) | Zéro risque pour le hotspot | `deploy/nginx/phonenas.conf` | agent |
+| 2026-11-30 | correctif (documenté) | Alternative ADR-10 proposée : `fastapi<0.100` + `pydantic<2`, suppression de `pydantic-settings` au profit d'un `dataclass` + `os.environ` | `pydantic-core` sans wheel Android et compilation Rust impossible sur le Pixel | Évite le blocage R1 ; nécessite adaptation des modèles en Phase 1 | `backend/pyproject.toml`, `backend/app/core/config.py` (à modifier) | agent — **à valider par le demandeur** |
 
 ---
 
@@ -313,7 +315,7 @@
 | ID | Date | Décision | Alternatives écartées | Raison | Statut |
 |---|---|---|---|---|---|
 | ADR-01 | 2026-11-30 | FastAPI plutôt que Django ou Flask | Django, Flask | Asynchrone, typé, OpenAPI natif, léger (cahier §9.6) | Validée |
-| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6). **Preuve PC 2026-11-30** : aiosqlite 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 OK. Confirmation Pixel en attente (`check-termux.sh`) | À confirmer en Phase 0 |
+| ADR-02 | 2026-11-30 | SQLite (WAL) par défaut, MariaDB/PostgreSQL optionnels | MariaDB, PostgreSQL | Zéro service supplémentaire, moins de RAM ; SQLAlchemy permet de changer (cahier §9.6). **Preuve PC** : aiosqlite 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 OK. **Preuve Pixel 2026-11-30** : les trois paquets installés/importés sur le téléphone, module `sqlite3` 3.54.1 (CLI absent mais inutile en async) | **Validée** |
 | ADR-03 | 2026-11-30 | SSE avant WebSocket | WebSocket | Plus simple, suffisant pour du flux descendant, reprise auto navigateur (cahier §9.6) | Validée |
 | ADR-04 | 2026-11-30 | Front compilé hors du téléphone | Node sur Termux | Évite d'installer Node et d'encombrer le téléphone (cahier §9.6) | Validée |
 | ADR-05 | 2026-11-30 | Actions en liste blanche uniquement | Shell libre | Réduit drastiquement le risque d'exécution arbitraire (cahier §9.6, §14.3) | Validée |
@@ -321,6 +323,7 @@
 | ADR-07 | 2026-11-30 | Couche provider abstraite (android/linux/simulé) | Lecture directe dans le code métier | Développement et tests sur PC, déploiement sur téléphone (cahier §9.6) | Validée |
 | ADR-08 | 2026-11-30 | `uvicorn` sans extra `[standard]` (pas de uvloop) | `uvicorn[standard]` | SSE n'a pas besoin de uvloop ; évite une lib Cython/Rust compilée sur Termux (R1) | Validée (à confirmer sur Pixel) |
 | ADR-09 | 2026-11-30 | Pas de `slowapi` : middleware maison de limitation de débit (Phase 1) | slowapi | Une dépendance de moins ; cahier §10.1 autorise explicitement le middleware maison | Validée |
+| ADR-10 | 2026-11-30 | Repli sur `pydantic<2` + `fastapi<0.100`, suppression de `pydantic-settings` (config par `dataclass`/`os.environ`) | Pydantic v2 (compilation Rust sur Termux), MariaDB | Preuve Pixel : pydantic 1.10.27 + fastapi 0.99.1 installés et importés ; aucun wheel Android pour `pydantic-core` (2.0.0→2.50.5). Évite R1 ; modèles Phase 1 à écrire en syntaxe v1 | **Proposée — en attente de validation utilisateur** |
 
 ---
 
@@ -413,6 +416,20 @@
   1. **Vous** : dans Termux, lancer `bash deploy/termux/check-termux.sh` (sortie complète à me transmettre).
   2. Reporter les résultats dans `docs/FAISABILITE_TERMUX.md` §4 ; confirmer ADR-02 ; cocher J1.
   3. Démarrer la Phase 1 (providers android/linux, collecteur, auth, dashboard) sur `arena/d03b1620-phonenas`.
+
+### Session 2026-11-30 — Exécution J1 sur le Pixel (accès SSH Termux)
+- **Date / durée / phase** : 2026-11-30 · ~40 min · Phase 0 (jalon J1)
+- **Réalisé** : connexion SSH au Pixel (`kevtreh@192.168.1.24:8022`, clé `id_ed25519_taimen_client`, uid `u0_a190`) ; transfert de `deploy/termux/check-termux.sh` via `scp -O` ; exécution du script ; complément par deux venv ciblés pour isoler les blocages.
+- **Preuves principales** : Python 3.14.10, pip 26.3, `sv`, nginx et `termux-wake-lock` présents ; SQLAlchemy 2.1.9, aiosqlite 0.22.1, alembic 1.20.1, APScheduler 3.11.3, httpx 0.29.0, uvicorn 0.55.0, PyJWT/pyotp/aiofiles installés et importés ; module Python `sqlite3` 3.54.1. **Échec** : `pydantic-core` (maturin → cible Rust Android non supportée, aucun wheel PyPI Android) ; **`argon2-cffi` non validé** (build CMake interrompu, load ≈ 11). Capteurs thermal/batterie et plusieurs `/proc/*` illisibles (R2 confirmé).
+- **Modifications et améliorations** : rapport détaillé dans `docs/FAISABILITE_TERMUX.md` §3-§7 ; ADR-02 passée « Validée » sur preuve Pixel ; ADR-10 proposée (repli pydantic v1, prouvé installable : pydantic 1.10.27 + fastapi 0.99.1).
+- **Tests** : aucun test applicatif modifié ; tests d'installation/import réels sur le téléphone. Aucune modification du hotspot ni du MikroTik.
+- **Métriques** : load 10–11 pendant la compilation interrompue ; disque 107 Gio libres ; ~2,1 Gio RAM disponible.
+- **Problèmes / risques** : J1 reste **PARTIEL** ; R1 confirmé (pydantic v2 ininstallable en l'état), R2 confirmé (capteurs), `argon2-cffi` à requalifier. Aucun paquet système installé sur le device.
+- **Décisions à valider** : ADR-10 (repli Pydantic v1) — nécessite l'accord utilisateur avant modification de `pyproject.toml` et de `config.py`.
+- **Prochaines actions** :
+  1. Valider ou infirmer ADR-10, puis appliquer les changements de dépendances/config.
+  2. Retenter `argon2-cffi` avec le paquet système `argon2` (ou lunette de temps dédiée) avant de cocher J1.
+  3. Rejouer `check-termux.sh` (idéalement `--keep-venv`) et ne cocher J1 que sur bilan complet.
 
 ---
 
