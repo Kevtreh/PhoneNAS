@@ -195,3 +195,14 @@ Pixel/réception réseau réelle/performance ou stabilité prolongée attestée.
 Derniers contrôles ajoutés au même lot : fichier modifié avec mtime restaurée
 (ctime_ns détecte le changement), et refus d’une occurrence automatique reportée
 entre sélection et exécution. Les chiffres 68/89,26 % ci-dessus incluent ces tests.
+
+## Mise à jour de clôture du développement Phase 2 — 2026-11-30
+
+Les bilans chiffrés et états « Phase 2 non clôturée » ci-dessus sont historiques.
+La recette consolidée v0.2.0, sa matrice de preuves et ses limites sont dans
+[`RECETTE_PHASE2.md`](RECETTE_PHASE2.md) : 216 tests backend, 87,78 % de couverture,
+44 tests frontend, migration 0013 sans dérive, lint/typage/build et audits de
+paquets réussis. Développement Phase 2 **FAIT PC/mock**, pas une validation matérielle.
+J3 sur appareil, compatibilité Android native, canaux réels, RAM/CPU et stabilité
+restent **REPORTÉS** ; Phase 3 prochaine. Cette entrée ne supprime aucune preuve
+historique et n'atteste ni navigateur physique ni commande runit réelle.

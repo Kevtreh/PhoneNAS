@@ -68,3 +68,30 @@ actions, champs/commandes arbitraires refusés, deadline/échec, audit préalabl
 indisponible, annulation, concurrence, budget après recréation du moteur, confirmation
 UI et absence de boutons lecteur. Ces tests ne valident ni runit Android ni
 l'effet d'une commande réelle ni le comportement multi-instance.
+
+## Complément v0.2.0 — déclaration sans code (FR-B08)
+
+Les paragraphes ci-dessus décrivent le premier lot historique. L'auto-réparation
+FR-B05 est désormais implémentée (voir `MAINTENANCE_PHASE2.md`) et reste off sans
+opt-in distinct ; elle ne résulte jamais du seul ajout d'un nom supervisé.
+
+Sur une instance de test, préparer dans l'environnement privé de l'API :
+
+```dotenv
+PHONENAS_SUPERVISED_SERVICES=["nouveau-worker"]
+PHONENAS_MANAGED_SERVICES=[]
+PHONENAS_SERVICE_ACTIONS_ENABLED=false
+```
+
+Après redémarrage de l'API dans un créneau autorisé, `nouveau-worker` apparaît dans
+la supervision et ses transitions sont suivies, sans modification Python/TypeScript.
+Le service runit doit déjà exister ; PhoneNAS ne crée pas de scripts ou de commandes.
+La configuration est validée au démarrage : maximum huit noms uniques, alphabet
+ASCII alphanumérique/tiret, premier caractère alphanumérique. Une erreur refuse le
+démarrage plutôt que d'accepter une cible ambiguë. L'absence de permissions produit
+un état inconnu, pas un état arrêté. Les noms ne sont pas des chemins.
+
+Ajouter un service supervisé n'autorise ni actions, ni auto-réparation, ni logs.
+Chacune de ces capacités a sa propre configuration/whitelist. Retirer le nom puis
+redémarrer l'API annule sa supervision future ; les événements historiques sont
+conservés. Ce dépôt ne modifie aucune configuration de production automatiquement.

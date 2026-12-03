@@ -19,6 +19,7 @@ from app.alert_rules import lock as rules_lock
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import Metric, Session
+from app.custom_checks import HealthChecksProvider
 from app.health_score import score
 from app.metric_store import history, write_samples
 from app.power import load_policy, policy
@@ -31,6 +32,7 @@ from app.services import track_services
 
 collector = Collector(
     [
+        HealthChecksProvider(),
         CpuProvider(),
         CpuFrequencyProvider(),
         NetworkProvider(),

@@ -12,18 +12,18 @@
 
 | Élément | Valeur |
 |---|---|
-| Version courante | 0.0.1 (construction Phase 2) |
-| Phase courante | Phase 2 — Administration (EN COURS) ; recette monitoring PC/mock acquise, J1/J2 matériels REPORTÉS |
+| Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
+| Phase courante | Phase 2 — développement FAIT, recette PC/mock validée ; J3 réel REPORTÉ ; Phase 3 prochaine (À FAIRE) |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phase 1 : recette PC/mock ; Phase 2 : maintenance partielle ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Phase 2 : FR-B07 contrôles de santé fermés, FR-C06 suggestions processus ; traiter B08/C09/C10 et recette globale. Dernier lot validé : FR-B06 (voir bilan en fin de journal). Essais Pixel reportés à la fin du développement. |
+| Avancement global | Phases 1–2 : fonctions validées PC/mock ; matériel REPORTÉ par accord ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
+| Prochaine action | Ouvrir Phase 3 — NAS sécurisé ; maintenir les opt-ins off et garder les essais Pixel/KPI reportés à la fin du développement. Recette Phase 2 : docs/RECETTE_PHASE2.md. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
-| 2 — Administration et optimisation | services/maintenance/alertes/automatisations et ports PC/mock ; B07/C06 et Could restants | J3 | EN COURS |
+| 2 — Administration et optimisation | développement + recette PC/mock complets, y compris Should/Could ; effets matériels REPORTÉS | J3 simulé validé ; réel REPORTÉ | FAIT (périmètre PC/mock autorisé) |
 | 3 — NAS | 0 % | J4 | À FAIRE |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
@@ -57,41 +57,41 @@
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
 | FR-B01 | Lister les services `sv` avec état, PID, durée de fonctionnement | M | 1 | À FAIRE | | |
-| FR-B02 | Démarrer / arrêter / redémarrer un service (liste blanche) | M | 2 | À FAIRE | | |
-| FR-B03 | Logs d'un service en direct (tail) avec filtre | M | 2 | À FAIRE | | |
+| FR-B02 | Démarrer / arrêter / redémarrer un service (liste blanche) | M | 2 | FAIT | PC/mock : test_auth.py + ServicesPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-B03 | Logs d'un service en direct (tail) avec filtre | M | 2 | FAIT | PC/mock : test_service_logs.py + test_log_parsers.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
 | FR-B04 | Détecter un service tombé et le signaler | M | 1 | À FAIRE | | |
-| FR-B05 | Auto-réparation : redémarrage auto avec compteur anti-boucle (max 3 essais/10 min) | S | 2 | À FAIRE | | |
-| FR-B06 | Vérifier les ports en écoute et les rattacher à leur service | S | 2 | FAIT PC/mock ; matériel REPORTÉ | service_ports.py, ServicePortsPanel ; 5 tests backend + 2 frontend ; limites détaillées au bilan | 2026-11-30 |
-| FR-B07 | Vérifications de santé personnalisées (HTTP, TCP, commande) | S | 2 | À FAIRE | | |
-| FR-B08 | Déclarer de nouveaux services sans modifier le code | C | 2 | À FAIRE | | |
+| FR-B05 | Auto-réparation : redémarrage auto avec compteur anti-boucle (max 3 essais/10 min) | S | 2 | FAIT | PC/mock : test_auto_repair.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-B06 | Vérifier les ports en écoute et les rattacher à leur service | S | 2 | FAIT | PC/mock : test_service_ports.py + ServicePortsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-B07 | Vérifications de santé personnalisées (HTTP, TCP, commande) | S | 2 | FAIT | PC/mock : test_custom_checks.py + DiagnosticsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-B08 | Déclarer de nouveaux services sans modifier le code | C | 2 | FAIT | PC/mock : test_advisory.py (déclaration/visibilité) + ADMINISTRATION_SERVICES.md ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
 
 ### 2.3 Module C — Optimisation et maintenance
 
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
-| FR-C01 | Nettoyage caches/temporaires/logs avec aperçu avant suppression (dry-run) | M | 2 | À FAIRE | | |
-| FR-C02 | Rotation et purge automatiques des logs (rétention configurable) | M | 2 | À FAIRE | | |
-| FR-C03 | Profils d'énergie Performance / Équilibré / Éco personnalisables | M | 2 | À FAIRE | | |
-| FR-C04 | Planificateur de tâches de maintenance (cron-like) avec historique | M | 2 | À FAIRE | | |
-| FR-C05 | Maintenance de la base (VACUUM/ANALYZE) et purge des anciennes métriques | M | 2 | À FAIRE | | |
-| FR-C06 | Détection des processus gourmands avec suggestion d'action | S | 2 | À FAIRE | | |
-| FR-C07 | Throttling thermique : pause des tâches lourdes au-dessus d'un seuil | S | 2 | À FAIRE | | |
-| FR-C08 | Mode maintenance : bannière, blocage des opérations lourdes, sauvegarde avant redémarrage | S | 2 | À FAIRE | | |
-| FR-C09 | Prévision « disque plein dans X jours » par régression | C | 2 | À FAIRE | | |
-| FR-C10 | Recommandations automatiques (ex. batterie à 100 % depuis 72 h) | C | 2 | À FAIRE | | |
+| FR-C01 | Nettoyage caches/temporaires/logs avec aperçu avant suppression (dry-run) | M | 2 | FAIT | PC/mock : test_cleanup.py + MaintenancePanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C02 | Rotation et purge automatiques des logs (rétention configurable) | M | 2 | FAIT | PC/mock : test_managed_logs.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C03 | Profils d'énergie Performance / Équilibré / Éco personnalisables | M | 2 | FAIT | PC/mock : test_power.py + MaintenancePanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C04 | Planificateur de tâches de maintenance (cron-like) avec historique | M | 2 | FAIT | PC/mock : test_scheduler.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C05 | Maintenance de la base (VACUUM/ANALYZE) et purge des anciennes métriques | M | 2 | FAIT | PC/mock : test_scheduler.py + test_metric_store.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C06 | Détection des processus gourmands avec suggestion d'action | S | 2 | FAIT | PC/mock : test_advisory.py + DiagnosticsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C07 | Throttling thermique : pause des tâches lourdes au-dessus d'un seuil | S | 2 | FAIT | PC/mock : test_power.py + test_maintenance_mode.py ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C08 | Mode maintenance : bannière, blocage des opérations lourdes, sauvegarde avant redémarrage | S | 2 | FAIT | PC/mock : test_maintenance_mode.py + MaintenanceModePanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C09 | Prévision « disque plein dans X jours » par régression | C | 2 | FAIT | PC/mock : test_advisory.py (régression/intégration SQLite) ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-C10 | Recommandations automatiques (ex. batterie à 100 % depuis 72 h) | C | 2 | FAIT | PC/mock : test_advisory.py (72 h/température/disque/périmé) ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
 
 ### 2.4 Module D — Alertes et automatisation
 
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
-| FR-D01 | Règles d'alerte sur seuils (métrique, opérateur, valeur, durée) | M | 1 | À FAIRE | | |
-| FR-D02 | Notification Telegram, e-mail, ntfy et SMS (`termux-sms-send`) | M | 1→2 | À FAIRE | Phase 1 : Telegram ; e-mail/ntfy/SMS en Phase 2 | |
-| FR-D03 | Sévérité (info/avertissement/critique), accusé de réception, résolution | M | 2 | À FAIRE | | |
-| FR-D04 | Anti-spam : regroupement, délai entre répétitions, hystérésis | M | 1 | À FAIRE | | |
-| FR-D05 | Règles « si… alors… » : condition → action (restart, nettoyage, profil, notification) | S | 2 | À FAIRE | | |
-| FR-D06 | Plages horaires de silence (sauf alerte critique) | S | 2 | À FAIRE | | |
-| FR-D07 | Page d'historique des alertes avec filtres | M | 1 | À FAIRE | | |
-| FR-D08 | Test d'envoi de notification depuis l'interface | S | 2 | À FAIRE | | |
+| FR-D01 | Règles d'alerte sur seuils (métrique, opérateur, valeur, durée) | M | 1 | FAIT | PC/mock : test_alert_rules.py + AlertsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D02 | Notification Telegram, e-mail, ntfy et SMS (`termux-sms-send`) | M | 1→2 | FAIT | PC/mock : test_notification_channels.py (quatre transports mockés) ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D03 | Sévérité (info/avertissement/critique), accusé de réception, résolution | M | 2 | FAIT | PC/mock : test_alert_rules.py + AlertsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D04 | Anti-spam : regroupement, délai entre répétitions, hystérésis | M | 1 | FAIT | PC/mock : test_alert_rules.py (déduplication/cooldown/hystérésis) ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D05 | Règles « si… alors… » : condition → action (restart, nettoyage, profil, notification) | S | 2 | FAIT | PC/mock : test_automations.py + AutomationsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D06 | Plages horaires de silence (sauf alerte critique) | S | 2 | FAIT | PC/mock : test_alert_rules.py (silence UTC/critique) ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D07 | Page d'historique des alertes avec filtres | M | 1 | FAIT | PC/mock : test_alert_rules.py + AlertsPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-D08 | Test d'envoi de notification depuis l'interface | S | 2 | FAIT | PC/mock : test_notification_tests.py + NotificationTestPanel.test.tsx ; matrice docs/RECETTE_PHASE2.md ; matériel REPORTÉ | 2026-11-30 |
 
 > Seuils par défaut proposés (§7.4 du cahier) : CPU ≥ 42 °C / ≥ 48 °C · batterie ≥ 38 °C / ≥ 43 °C · batterie ≤ 30 % / ≤ 15 % (sans charge) · disque ≥ 85 % / ≥ 95 % · RAM dispo ≤ 15 % / ≤ 7 % · service tombé : immédiat · uplink perdu ≥ 1 min / ≥ 5 min.
 
@@ -215,14 +215,17 @@
 **Preuves pour les cases fonctionnelles ci-dessus** : recette PC/mock 2026-11-30, 48 tests backend + 10 tests frontend ; `docs/VALIDATION_PC_PIXEL_MOCK.md`. Les coches ne certifient ni matériel ni performances ni navigateur réel. Les providers partagent un code Linux/Termux plutôt que deux copies ; les S/C processus/SMART et finitions visuelles/accessibilité sont reportés en stabilisation, pas abandonnés. Collecteur intégré à l’API, pas de modules autonomes collector/scheduler.
 
 ### Phase 2 — Administration et optimisation (J3)
-- [ ] Actions de services start/stop/restart via liste blanche (rôle opérateur), auditées
-- [ ] Logs de services en direct (tail + SSE, filtre) ; ports en écoute rattachés aux services (FR-B06)
-- [ ] Auto-réparation avec compteur anti-boucle (FR-B05)
-- [ ] Nettoyage avec dry-run puis exécution (FR-C01) ; rotation/purge des logs (FR-C02) ; maintenance de la base (FR-C05)
-- [ ] Profils d'énergie Performance/Équilibré/Éco + throttling thermique (FR-C03, FR-C07)
-- [ ] Moteur de règles complet + règles « si… alors… » + canaux e-mail/ntfy/SMS + plages horaires de silence (FR-D02→D06)
-- [ ] Planificateur de tâches avec historique d'exécution + journal d'audit complet + mode maintenance (FR-C04, FR-C08, FR-F05)
-- [ ] **J3** : un service peut être redémarré depuis l'interface, avec audit — démontré avec preuve
+- [x] Actions de services start/stop/restart via liste blanche (rôle opérateur), auditées
+- [x] Logs de services en direct (tail + SSE, filtre) ; ports en écoute rattachés aux services (FR-B06)
+- [x] Auto-réparation avec compteur anti-boucle (FR-B05)
+- [x] Nettoyage avec dry-run puis exécution (FR-C01) ; rotation/purge des logs (FR-C02) ; maintenance de la base (FR-C05)
+- [x] Profils d'énergie Performance/Équilibré/Éco + throttling thermique (FR-C03, FR-C07)
+- [x] Moteur de règles complet + règles « si… alors… » + canaux e-mail/ntfy/SMS + plages horaires de silence (FR-D02→D06)
+- [x] Planificateur de tâches avec historique d'exécution + journal d'audit complet + mode maintenance (FR-C04, FR-C08, FR-F05)
+- [x] **J3 PC/mock** : restart confirmé UI (ServicesPanel.test.tsx) + action API avec audit préalable/résultat (test_auth.py), simulation uniquement
+
+**Portée des coches** : réalisation logicielle et tests PC/mock ; voir `docs/RECETTE_PHASE2.md` pour la matrice complète et les écarts. Les anciens états EN COURS sont conservés dans le journal.
+- [ ] **REPORTÉ (accord demandeur)** — J3 sur Pixel/runit, builds natifs, transports réels, RAM/CPU et stabilité longue. Pas de validation réelle inventée.
 
 ### Phase 3 — NAS (J4)
 - [ ] Explorateur de fichiers sécurisé (racines autorisées, normalisation, refus `..`, refus liens symboliques sortants, quotas)
@@ -725,3 +728,18 @@
 - Sécurité/limites : pas de commande ou scan réseau, aucune adresse/ligne de commande/inode exposée ; huit PID directs, 256 FD/PID, 256 Kio/table, 512 résultats, deadline coopérative 1 s hors boucle asyncio, cache RAM 10 s. Starttime vérifié pendant lecture mais courses antérieures PID/socket possibles : diagnostic best effort seulement, jamais base d'autorisation d'une action. Pas d'enfants ni d'exhaustivité inter-UID. Android/SELinux et accessibilité LAN réelle REPORTÉS ; mémoire/CPU réels non mesurés.
 - Rollback : retirer route/panneau sans restauration DB ; aucun effet système engagé. Aucun réseau/Termux de production touché, aucun critère matériel validé implicitement. Phase 2 EN COURS, Phase 3 À FAIRE.
 - Prochaines actions (max 5) : FR-B07 checks HTTP/TCP/commande strictement fermés ; FR-C06 suggestions processus ; B08/C09/C10 sans abandon silencieux ; recette globale Phase 2 ; NAS Phase 3.
+
+### Session 2026-11-30 — Finalisation intégrale Phase 2 demandée
+- EN COURS avant code : FR-B07 checks HTTP/TCP/commande nommée configurés côté serveur, off sans opt-in, destinations IP LAN/loopback seulement et aucun appel réel pendant les tests ; FR-C06 diagnostic processus lecture seule sans kill ; FR-B08 déclaration services par configuration sans code ; FR-C09 régression disque avec refus de prévision non fiable ; FR-C10 recommandations explicites sans action implicite. Traitement séquentiel puis recette consolidée, aucun Should/Could abandonné silencieusement. Matériel REPORTÉ selon décision utilisateur, Phase 3 non ouverte avant sortie.
+- EN COURS sécurité avant clôture : audits npm/PyPI exécutés. Ancien lock npm : 10 alertes (2 critiques/3 élevées, dont outillage Vitest/tinypool et React Router/zod) ; environnement Python dev : pip/setuptools anciens et pytest 8 signalés. Mise à niveau des mêmes bibliothèques/outils, sans nouveau service/DB/dépendance lourde ; Vite 6 maintenu plutôt que Vite 8/Rolldown pour limiter le changement. Recette et audits seront rejoués après correction, pas de clôture avec ces alertes connues.
+
+#### Bilan final de session — 2026-11-30, sortie du développement Phase 2 (v0.2.0)
+- Durée non chronométrée. Demande « ne pas s'arrêter avant fin Phase 2 » traitée jusqu'à la recette consolidée : FR-B07/C06 et les Could B08/C09/C10 maintenant FAIT PC/mock, sans abandon de Must/Should/Could. **Développement Phase 2 FAIT et recette PC/mock validée**, J3 simulé UI + API auditée ; **J3 réel et compatibilité/KPI matériels REPORTÉS** selon décision utilisateur. Phase 3 prochaine, pas encore implémentée ; Phase 4 non revendiquée. Les états EN COURS antérieurs restent historiques ; tableaux/checklist actuels actualisés avec preuves.
+- FR-B07 : configuration Pydantic fermée/huit sondes uniques, HTTP GET sans corps/redirection/proxy/DNS/secrets, TCP IP LAN/loopback et commande nommée sv status ; provider isolé/deadlines/concurrence deux/off par défaut, catalogue API sans cible et métriques `custom_health.<nom>` réutilisables en alertes. Aucune sonde réelle activée. FR-B08 : noms runit déclarés par environnement privé sans code, validation au démarrage, catalogue visible après redémarrage approuvé ; aucune installation, permission de mutation distincte.
+- FR-C06 : lecture processus même UID, CPU par delta/starttime + RSS, top 20, scans et cache bornés, absence de noms/arguments sensibles, suggestions sans kill. FR-C09 : régression de l'espace libre horaire sept jours, seuils R²/fraîcheur/couverture et refus de prévision non fiable. FR-C10 : conseils fraîcheur/thermique/disque et batterie pleine sur 72 heures complètes observées (minimum, 60 mesures/h, actuel frais), sans écriture sysfs/limite de charge ni mutation implicite. Panneau Diagnostics accessible avec états inconnus/partiels explicites.
+- Fichiers principaux : check_config.py, custom_checks.py, process_advice.py, advisory.py ; intégration config/main/monitoring ; tests nouveaux test_custom_checks.py/test_advisory.py et DiagnosticsPanel.test.tsx ; DiagnosticsPanel/Dashboard ; pyproject/package/lock/version ; README et guides services/maintenance ; nouveau docs/RECETTE_PHASE2.md avec matrice complète et écarts. Aucune nouvelle migration (head 0013), aucun moteur/service permanent supplémentaire.
+- **Preuve finale après corrections sécurité** : `python3 scripts/validate.py` OK ; Ruff 81 fichiers, mypy strict 41 modules, **216 tests backend** (36,00 s), couverture **87,78 %** (3576 instructions/437 manquantes), Alembic upgrade 0001→0013 + check sans dérive sur SQLite temporaire ; ESLint/TypeScript/Prettier/build OK ; **44 tests frontend/13 fichiers**. Bundle après React Router corrigé : JS **103,05 kB gzip**, CSS **2,49 kB gzip**, HTML 0,35 kB (budget <400 Ko respecté). Pas de mesure RAM/CPU téléphone prétendue.
+- Sécurité dépendances : audits initiaux non ignorés ; mises à niveau mêmes outils/bibliothèques Vite 6.4.6, Vitest 4.1.12, React Router 7.18.7, i18next 26.7.2, zod 4.6.7 ; pytest >=9.0.3/pytest-asyncio >=1.3 et pip/setuptools venv actualisés. React 18 conservé, pas de nouvelle dépendance lourde/Vite 8/Rolldown. npm 10 échouait sur résolution peers (edgesOut) ; lock régénéré via npm 11, puis **npm ci sous npm 10 validé**. Node >=22.12 requis pour build, CI déjà Node 22. `npm audit` final : **0 alerte** ; `pip-audit --vulnerability-service pypi` final : **0 vulnérabilité connue signalée**, seul paquet local phonenas-backend 0.2.0 non publié exclu ; `pip check` OK. Ces scans ne constituent pas une preuve d'absence de faille ni la Phase 4 complète.
+- **Écarts au cahier et risques** : détails exhaustifs dans docs/RECETTE_PHASE2.md : routes actuelles et UI intégrée ; checks configurés serveur/pas de shell libre ; logs tiers normalisés seulement/rotation logs propres ; profils/services appliqués séparément ; cleanup toujours confirmé ; mono-worker, pas d'atomicité DB/effet ou garantie exactly-once, rétention physique de certains historiques non automatisée ; limites même UID/montages/PID et diagnostics échantillonnés ; copie SQLite maintenance NON CHIFFRÉE (FR-F09 Phase 4). Aucune de ces limites n'est présentée comme preuve matérielle ; aucun réseau/hotspot/MikroTik/NAT/DNS/firewall/Termux production touché. Recommandations purement informatives.
+- Rollback : flags off et application arrêtée ; restauration de la copie pré-migration si retour schéma nécessaire, pas de downgrade destructif automatique. Nouveaux diagnostics sans mutation/schéma ; rétrograder outils/lock nécessite reconsidérer les avis de sécurité, pas réintroduire silencieusement les versions vulnérables.
+- Décision de sortie : passage au développement Phase 3 autorisé par les consignes permanentes, **sans** prétendre que J1/J2/J3 matériels ou l'acceptation globale 1.0 sont acquis. Prochaines actions (max 5) : cadrer racines NAS/quotas et migrations Phase 3 ; explorateur sécurisé ; transferts/corbeille ; partage/WebDAV/sauvegardes ; recette sécurité NAS avant Phase 4. Les essais matériels reportés restent inscrits jusqu'à la fin du développement.

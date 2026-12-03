@@ -1,3 +1,4 @@
+import DiagnosticsPanel from '../components/DiagnosticsPanel'
 import ServicePortsPanel from '../components/ServicePortsPanel'
 import AutomationsPanel from '../components/AutomationsPanel'
 import NotificationTestPanel from '../components/NotificationTestPanel'
@@ -277,6 +278,7 @@ export default function Dashboard() {
           <MaintenanceModePanel token={token} />
           <ServicesPanel token={token} />
           <ServicePortsPanel token={token} />
+          <DiagnosticsPanel token={token} />
           <AutoRepairPanel token={token} />
           <LogsPanel token={token} />
           <MaintenancePanel token={token} />

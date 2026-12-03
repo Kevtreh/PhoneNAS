@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.advisory import router as advisory_router
 from app.alert_rules import router as alert_rules_router
 from app.audit import router as audit_router
 from app.auto_repair import router as auto_repair_router
@@ -12,11 +13,13 @@ from app.automations import router as automations_router
 from app.cleanup import router as cleanup_router
 from app.core.auth import router
 from app.core.config import settings
+from app.custom_checks import router as checks_router
 from app.maintenance_mode import router as maintenance_mode_router
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
 from app.notification_tests import router as notification_tests_router
 from app.power import router as power_router
+from app.process_advice import router as process_advice_router
 from app.scheduler import router as scheduler_router
 from app.service_actions import router as actions_router
 from app.service_logs import router as logs_router
@@ -27,7 +30,7 @@ from app.users import router as users_router
 if settings.env == "production" and len(settings.secret_key) < 32:
     raise RuntimeError("PHONENAS_SECRET_KEY doit contenir au moins 32 caractères")
 
-__version__ = "0.0.1"
+__version__ = "0.2.0"
 
 app = FastAPI(
     title="PhoneNAS",
@@ -90,3 +93,8 @@ async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse
 
 
 app.include_router(ports_router)
+
+app.include_router(checks_router)
+
+app.include_router(advisory_router)
+app.include_router(process_advice_router)

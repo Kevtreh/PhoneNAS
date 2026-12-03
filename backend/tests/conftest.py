@@ -31,6 +31,7 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr("app.users.Session", factory)
     monkeypatch.setattr("app.audit.Session", factory)
     monkeypatch.setattr("app.services.Session", factory)
+    monkeypatch.setattr("app.advisory.Session", factory)
     monkeypatch.setattr("app.service_actions.Session", factory)
     monkeypatch.setattr("app.cleanup.Session", factory)
     monkeypatch.setattr("app.power.Session", factory)

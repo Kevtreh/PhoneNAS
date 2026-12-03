@@ -701,7 +701,7 @@ externe. Désactiver le flag ou la politique empêche les prochains effets, n'an
 pas ceux engagés. Historique borné en lecture mais rétention physique des actions
 et audits non automatisée (surveiller la taille SQLite).
 
-Pour chaque identifiant `PHONENAS_SERVICE_LOG_FILES`, configurer si nécessaire
+Pour chaque identifiant `PHONENAS_SERVICE_LOG_PATHS`, configurer si nécessaire
 `PHONENAS_SERVICE_LOG_FORMATS={"web":"http-common","ssh":"sshd"}`.
 Formats fermés : common/combined HTTP (méthode/code/taille seulement), authentification
 sshd ISO (résultat fixe sans compte/adresse), statut runit (état/PID/durée). Aucun
@@ -735,3 +735,69 @@ ou limites atteintes donnent `partial`/`unavailable`, jamais un faux résultat c
 L'accès reste authentifié opérateur/admin ; aucune permission root demandée. Il ne
 s'agit ni d'un inventaire exhaustif inter-UID ni d'une preuve d'accessibilité LAN.
 Rollback : retirer le panneau/route ; aucune migration ni modification système.
+
+## Sondes personnalisées (FR-B07)
+
+`PHONENAS_HEALTH_CHECKS_ENABLED=false` et `PHONENAS_HEALTH_CHECKS=[]` par défaut.
+Les définitions sont un tableau JSON dans l'environnement privé serveur, pas des
+instructions shell transmises par le navigateur. Exemple désactivé sans effet :
+
+```dotenv
+PHONENAS_HEALTH_CHECKS_ENABLED=false
+PHONENAS_HEALTH_CHECKS=[{"name":"web-local","kind":"http","host":"127.0.0.1","port":8080,"path":"/health","expected_status":200},{"name":"ssh-port","kind":"tcp","host":"127.0.0.1","port":8022},{"name":"worker-state","kind":"service.status","service":"nouveau-worker"}]
+```
+
+Après revue/autorisation de la cible et de sa fréquence, un opérateur système peut
+activer le flag et redémarrer dans un créneau approuvé. **Cela déclenche du trafic**
+à chaque cycle de collecte : ne pas activer sur production/réseau/hotspot sans
+accord explicite. Aucune sonde réelle n'a été activée pour cette livraison.
+
+Huit sondes uniques maximum, noms fermés (32 caractères), concurrence deux,
+deadline une seconde/sonde et cinq secondes/provider. HTTP GET sans authentification,
+sans lecture du corps, sans redirection/proxy d'environnement ; uniquement chemins
+sans query/fragment/identifiants et IP littérales RFC1918/loopback/ULA. Pas de DNS,
+URL libre, métadonnées link-local, IP publique, TLS ou secret de service. Pour un
+service TLS, préférer une sonde TCP (prouve la connexion, pas la santé applicative).
+La commande autorisée est exclusivement `sv status NOM` avec NOM supervisé, pas une
+commande personnalisée arbitraire. Ces restrictions sont l'application du catalogue
+d'actions nommées, non l'abandon des vérifications « commande » du cahier.
+
+`custom_health.<nom>` : 1 réponse attendue, 0 réponse négative/connexion TCP refusée,
+None inconnu/timeout/permissions ; mêmes historique, export et règles d'alerte que les
+autres mesures. Par exemple règle `custom_health.web-local eq 0` avec durée/cooldown
+et canaux existants. La lecture UI/API ne déclenche aucune sonde et masque les
+cibles ; valeurs périmées/flag off deviennent inconnues. Pas de retry dans un cycle.
+Les probes sont des lectures légères ; la maintenance ne les annule pas. Rollback :
+flag off + redémarrage approuvé, aucun nouveau schéma/service/dependency.
+
+## Processus et recommandations (FR-C06 / FR-C09 / FR-C10)
+
+Le panneau Diagnostics expose des conseils seulement, jamais de kill, baisse de
+charge imposée ou changement réseau/profil implicite.
+
+- Processus : opérateur/admin, deux lectures /proc séparées d'au moins 100 ms,
+  même UID uniquement, 512 processus/4096 entrées maximum, 4096 octets/stat,
+  deadline coopérative 300 ms/scan, cache 10 s et top 20. CPU relatif à un cœur
+  (peut dépasser 100 %), RSS indicative/non exclusive, PID réutilisé → CPU inconnu.
+  Aucun nom de processus/argument/environnement renvoyé. Conseil si CPU ≥50 % d'un
+  cœur ou RSS ≥100 Mio : inspecter le PID/envisager Éco, sans exécuter de mutation.
+  Mesure courte, pas une moyenne longue ; /proc masqué par Android reste partiel.
+- Disque : régression linéaire des moyennes horaires `free_bytes` sur sept jours,
+  neuf sources maximum (racine + huit chemins configurés), requête ≤2000 lignes.
+  Au moins 24 points couvrant 24 h, dernier point ≤2 h, aucun trou >3 h. Pas de
+  prévision si tendance stable/libératrice, R²<0,7 ou horizon >3650 jours. Renvoie
+  une raison et une valeur nulle, jamais « zéro jour » faute de données. Moyennes
+  et extrapolation ne garantissent pas une date réelle ; changements d'usage,
+  montage remplacé ou nettoyage peuvent invalider la tendance. Source affichée
+  par identifiant interne, pas son chemin privé.
+- Conseils : température ≥60 °C et disque ≥90 % sur échantillon frais ≤180 s ;
+  batterie pleine : minimum horaire ≥99,5 % sur **72 heures complètes consécutives**,
+  au moins 60 mesures/heure, et batterie actuelle encore pleine/fraîche. Des trous
+  ou une moyenne seule ne suffisent pas. Il s'agit d'observations échantillonnées,
+  pas de preuve physique continue ni d'autorisation d'appliquer une limite de charge.
+  Ne pas écrire dans sysfs ni installer de mécanisme de charge pour ce conseil.
+
+Aucun fichier du processus cible n'est modifié, aucun historique supplémentaire
+n'est écrit. Pas de nouveau moteur DB/dépendance ; prévisions/conseils dérivés des
+agrégats existants. Limites RAM/CPU sur téléphone restent à mesurer ; ces bornes ne
+constituent pas une attestation des KPI.

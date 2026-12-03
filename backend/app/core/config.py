@@ -3,14 +3,33 @@
 Aucun secret n'est lu depuis le code ; voir ``.env.example``.
 """
 
+import re
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.check_config import Check
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
+
+    health_checks_enabled: bool = False
+    health_checks: tuple[Check, ...] = Field(default=(), max_length=8)
+
+    @model_validator(mode="after")
+    def unique_checks(self) -> "Settings":
+        if len({check.name for check in self.health_checks}) != len(self.health_checks):
+            raise ValueError("Identifiants des sondes dupliqués")
+        for names in (self.supervised_services, self.managed_services):
+            if (
+                len(names) > 8
+                or len(set(names)) != len(names)
+                or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", n) for n in names)
+            ):
+                raise ValueError("Noms services invalides, dupliqués ou plus de huit")
+        return self
 
     env: str = "development"
     secret_key: str = Field(
@@ -58,7 +77,7 @@ class Settings(BaseSettings):
     telegram_bot_token: str = Field(default="", repr=False)
     telegram_chat_id: str = Field(default="", repr=False)
     temperature_duration_s: float = Field(default=0, ge=0, le=3600)
-    storage_paths: tuple[str, ...] = ()
+    storage_paths: tuple[str, ...] = Field(default=(), max_length=8)
     temperature_threshold: float = Field(default=60, ge=20, le=120)
 
 
