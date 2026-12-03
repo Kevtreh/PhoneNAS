@@ -122,3 +122,19 @@ Preuves : côté PC, `aiosqlite` 0.22.1 + SQLAlchemy 2.1.9 + alembic 1.20.1 ; c�
 - [ ] Termux:API installée et `termux-battery-status` fonctionnel (sinon R2 assumé : « indisponible »)
 - [ ] `check-termux.sh` rejoué : bilan sans FAIL bloquant
 - [ ] **J1 coché → Phase 1 peut démarrer**
+
+## 8. Report des essais Pixel (2026-11-30)
+
+Le demandeur autorise le démarrage de l’implémentation et reporte les essais
+sur téléphone à la fin du développement. J1 reste PARTIEL, non validé.
+Pydantic v2 et Argon2id restent les choix cibles. Aucun repli scrypt ni
+Pydantic v1 n’est adopté par ce report. Les permissions Android, la compilation
+des dépendances et les budgets RAM/CPU devront être revérifiés avant déploiement.
+
+Premier lot : `providers/system.py` (CPU différentiel, RAM, stockage, uptime),
+`providers/collector.py` (isolation par timeout et tampon borné). Les lecteurs
+utilisent `asyncio.to_thread` pour les accès fichiers locaux. L’expiration cesse
+d’attendre un lecteur, mais ne peut pas tuer un thread déjà en cours : ces
+providers sont réservés aux fichiers locaux, jamais à des montages réseau.
+Pas encore de tâche périodique ni d’API de métriques publique : le branchement
+attend l’authentification, les migrations et la collecte persistante.

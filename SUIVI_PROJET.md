@@ -13,16 +13,16 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.0.1 (squelette Phase 0) |
-| Phase courante | Phase 0 — Cadrage et faisabilité (EN COURS, ~60 %) |
+| Phase courante | Phase 1 — MVP Monitoring (EN COURS) ; J1 PARTIEL, validation Pixel REPORTÉE |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | ~9 % (Phase 0 à 60 %, autres à 0 %) |
-| Prochaine action | Le demandeur exécute sur le Pixel les blocs de commandes (pkg search pydantic/fastapi/argon2 ; `pkg install rust` + `pip install pydantic-core` ; build `argon2-cffi` ; `termux-battery-status` après `pkg install termux-api`) et transmet les sorties ; puis trancher ADR-10, rejouer `check-termux.sh`, cocher J1 |
+| Prochaine action | Phase 1 : schéma ORM et migrations Alembic, authentification/RBAC ; puis branchement du monitoring. Essais Pixel reportés par le demandeur à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
-| 1 — MVP Monitoring | 0 % | J2 | À FAIRE |
+| 1 — MVP Monitoring | démarrée | J2 | EN COURS |
 | 2 — Administration et optimisation | 0 % | J3 | À FAIRE |
 | 3 — NAS | 0 % | J4 | À FAIRE |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
@@ -509,3 +509,17 @@
 7. Ne cocher une ligne de ce fichier que si la preuve existe.
 8. Ne jamais pousser sur `main` en direct : tout passe par cette branche + PR vers `main` (R12).
 9. Stack imposée Pydantic v2 : toute déviation (ADR-10) doit être explicitement validée par le demandeur et consignée en section 9 avant d’être codée ici.
+
+### Session 2026-11-30 — Démarrage du développement autorisé
+- Décision explicite demandeur : commencer l’application, tests téléphone à la fin. Critères Pixel de J1 REPORTÉS (pas validés), exception à la séquence de validation documentée ; phases 2–6 non démarrées.
+- EN COURS : premier lot Phase 1, providers lecture seule CPU/RAM/disque/uptime et isolation du collecteur (FR-A01/A02/A05/A08). Aucun endpoint sensible public ajouté.
+- Pydantic v2 et Argon2id conservés ; aucune installation sur téléphone, exposition réseau ou nouveau service permanent.
+- Environnement restauré sans suppression : fichiers locaux vérifiés identiques au remote puis index/historique réalignés sur f0c802d ; branche inchangée.
+
+#### Bilan du premier lot — 2026-11-30
+- Phase 1 EN COURS ; durée non chronométrée. Providers RAM, CPU différentiel global/par cœur, stockage du volume configuré, uptime implémentés. FR-A01/A02/A05/A08 PARTIELS : fréquences CPU, volumes multiples, charge et intégration API/UI restent à faire.
+- Collecteur : snapshots horodatés UTC, collecte concurrente, timeouts isolés, annulation propagée, tampon borné et sérialisation des échantillonnages. Pas de persistance, agrégation ni boucle périodique à ce stade.
+- Preuves PC : `cd backend && .venv/bin/ruff check app tests` OK ; `ruff format` appliqué ; `mypy` strict OK (8 fichiers) ; `pytest --cov=app --cov-fail-under=70` **10 passed**, couverture **91,85 %**. Tests de sources absentes/malformées, CPU différentiel, stockage, timeout, erreur, annulation, tampon borné.
+- Aucun changement frontend ni nouveau package. Aucun endpoint de monitoring non authentifié ajouté. RAM/CPU cibles et compatibilité Pixel NON mesurés.
+- Risques : threads fichiers non interrompus par timeout (limités aux fichiers locaux), permissions Android inchangées. Aucun critère J1/J2 coché sans preuve.
+- Prochaines actions (ordre) : (1) migrations ORM ; (2) auth Argon2id, jetons révocables, RBAC, limitation et audit ; (3) persistance/agrégats/collecte périodique ; (4) API protégée et interface ; (5) services/alertes et tests Pixel en fin de développement.
