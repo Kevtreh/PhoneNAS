@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app import auto_repair
 from app.core.auth import CurrentUser, require_admin
 from app.core.config import settings
 from app.core.database import Audit, ScheduledTask, Session, TaskRun, User
@@ -226,7 +227,12 @@ async def loop() -> None:
     while True:
         try:
             await tick()
-            scheduler_status = "ok" if settings.maintenance_jobs_enabled else "disabled"
+            await auto_repair.tick()
+            scheduler_status = (
+                "ok"
+                if (settings.maintenance_jobs_enabled or settings.auto_repair_enabled)
+                else "disabled"
+            )
         except Exception:
             if scheduler_status != "unavailable":
                 logging.getLogger(__name__).warning("scheduler_unavailable")

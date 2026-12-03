@@ -187,3 +187,18 @@ class NotificationDelivery(Base):
     attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     result_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class RepairPolicy(Base):
+    __tablename__ = "repair_policies"
+    service: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    down_duration_s: Mapped[int] = mapped_column(Integer, default=30)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    pending_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_sample_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    observed_state: Mapped[str] = mapped_column(String(16), default="unknown")
+    last_result: Mapped[str | None] = mapped_column(String(32), nullable=True)

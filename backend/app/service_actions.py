@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from app.core.auth import CurrentUser
 from app.core.config import settings
-from app.core.database import Audit, Session, User
+from app.core.database import Audit, PowerProfile, RepairPolicy, Session, User
 from app.providers.android import CommandRunner, ServiceProvider, parse_service, run_command
 
 router = APIRouter(prefix="/api/v1/services", tags=["service-actions"])
@@ -47,6 +47,8 @@ class ServiceActions:
         actor_id: int,
         ip: str | None,
         expected_state: Literal["up", "down"] | None = None,
+        admin_only: bool = False,
+        repair_version: int | None = None,
     ) -> dict[str, str]:
         # Contrôle également dans le moteur : pas seulement à la frontière HTTP.
         if action not in COMMANDS:
@@ -83,8 +85,34 @@ class ServiceActions:
                 )
             async with Session() as db:
                 actor = await db.get(User, actor_id)
-                if not actor or not actor.is_active or actor.role not in ("operator", "admin"):
+                if (
+                    not actor
+                    or not actor.is_active
+                    or actor.role not in ("operator", "admin")
+                    or (admin_only and actor.role != "admin")
+                ):
                     raise HTTPException(403, "Droits opérateur requis")
+                if repair_version is not None:
+                    repair = await db.get(RepairPolicy, name)
+                    profiles = list(
+                        await db.scalars(
+                            select(PowerProfile).where(PowerProfile.is_active.is_(True)).limit(2)
+                        )
+                    )
+                    if (
+                        not settings.auto_repair_enabled
+                        or not repair
+                        or not repair.enabled
+                        or repair.version != repair_version
+                        or repair.owner_id != actor_id
+                        or actor.role != "admin"
+                        or name not in settings.supervised_services
+                    ):
+                        raise HTTPException(403, "Politique de réparation révoquée")
+                    if len(profiles) > 1 or any(
+                        profile.service_states.get(name) == "down" for profile in profiles
+                    ):
+                        raise HTTPException(409, "Service arrêté intentionnellement par le profil")
                 # Budget également durable : un redémarrage de l'API ne le remet pas à zéro.
                 count = await db.scalar(
                     select(func.count())

@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         default_factory=dict
     )
     cleanup_roots: dict[str, str] = Field(default_factory=dict)
+    auto_repair_enabled: bool = False
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()

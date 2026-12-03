@@ -383,3 +383,98 @@ explicite et garde thermique implémentés/testés PC/mock ; effets Android REPO
 FR-B03 reste PARTIEL (pas de texte libre de logs tiers exposé sans schéma sûr).
 Auto-réparation, mode maintenance avec sauvegarde, règles actionnables et test
 d'envoi depuis l'UI restent ouverts. Phase 2 EN COURS, Phase 3 non ouverte.
+
+## Mise à jour — auto-réparation des services FR-B05 (2026-11-30)
+
+Migration additive `0010` : politiques de réparation, aucune politique précréée
+ni commande exécutée. Sauvegarder avant upgrade. Schéma : rollback par restauration
+de la sauvegarde pré-migration, pas de downgrade destructif.
+
+### Activation et droits
+
+Trois autorisations simultanées sont requises :
+1. `PHONENAS_AUTO_REPAIR_ENABLED=true` (false par défaut) ;
+2. `PHONENAS_SERVICE_ACTIONS_ENABLED=true` (false par défaut) ;
+3. une politique `enabled=true` enregistrée par un admin encore actif.
+
+Le service doit rester dans **les deux** listes `MANAGED_SERVICES` et
+`SUPERVISED_SERVICES`. L'UI affiche les deux flags (non modifiables par navigateur),
+le catalogue commun et l'état/résultat des politiques. Admin : création/édition,
+activation avec confirmation, désactivation ; lecteur/opérateur : consultation
+uniquement. Huit politiques maximum. Une politique retirée du catalogue peut
+toujours être désactivée, puis supprimée explicitement avec sa version et
+confirmation ; l'audit est conservé. Cela libère un emplacement sans changer de service.
+
+API authentifiée : GET `/api/v1/auto-repair`, PUT `/{service}` :
+
+```json
+{"enabled":false,"down_duration_s":30}
+```
+
+DELETE `/{service}` exige une politique désactivée et un corps
+`{"version":2,"confirm":true}`. Édition = adoption par l'admin éditeur, version
+incrémentée et durée d'arrêt réinitialisée. Enregistrer une politique ne lance
+aucune commande immédiatement.
+
+### Déclenchement et garde-fous
+
+La boucle scheduler déjà intégrée vérifie les politiques après les tâches cron,
+toutes les 15 secondes plus le temps de traitement. Le flag cron n'est **pas** un
+interrupteur de réparation : les deux flags d'exécution sont indépendants.
+Aucun nouveau daemon/processus permanent, aucune nouvelle dépendance.
+
+Seul le dernier snapshot du collecteur est utilisé : timestamp UTC frais
+(maximum max(30 s, 3 × cadence)), jamais futur/pré-activation/rejoué.
+Il faut observer `services.<nom> = down` pendant 10–3600 s continus (défaut 30).
+Une donnée inconnue/up ou un trou supérieur à max(30 s, 3 × cadence) réinitialise
+la durée ; inconnu ne vaut pas service arrêté. Un succès nécessite aussi un état
+`up` confirmé par `sv status`, puis une nouvelle panne doit attendre une nouvelle
+durée complète.
+
+Un profil actif définissant intentionnellement le service `down` suspend la
+réparation (`profile_suppressed`). Plusieurs profils actifs incohérents la
+suspendent aussi. Un arrêt manuel hors de cette politique peut, lui, déclencher
+la réparation : désactiver celle-ci avant un arrêt volontaire prolongé.
+
+Le redémarrage passe **uniquement** par le moteur ServiceActions existant : commande
+fixe `sv -w 1 restart <nom autorisé>`, aucun shell. État `down` revérifié sous le
+verrou commun aux actions manuelles, puis propriétaire admin, politique/version,
+liste blanche et profil revérifiés avant le pré-audit durable.
+Le compteur **durable** de trois mutations maximum par service en dix minutes est
+partagé entre actions manuelles, profils et réparation. Un échec confirmé compte
+comme tentative ; redémarrer PhoneNAS ne réinitialise pas ce budget. Après refus
+pour budget, attente conservatrice supplémentaire de 600 s avant une nouvelle
+évaluation d'exécution (sans marteler audit/commandes à chaque tick).
+
+Échantillon et intention de réparation sont commités **avant** l'effet. Une annulation
+laisse une issue `unknown`, sans replay de cet échantillon. Le worker suivant peut
+traiter un nouveau snapshot, sous les mêmes limites ; pas de garantie exactly-once.
+Les contrôles et l'effet système ne sont pas une transaction atomique : une mutation
+concurrente après le dernier contrôle ne peut pas être rappelée. Mono-worker requis.
+Les durées/timeouts du moteur existant sont conservés. Un service ne confirmant pas
+`up` produit `failed`, jamais un succès supposé. Aucun message d'exception ou sortie
+de commande brute n'est enregistré/réémis.
+
+### Audit, retour arrière et preuves
+
+Audit de création/édition/suppression, intention/résultat de réparation et audit
+ServiceActions demandé/résultat. Dernier état et résultat visibles dans le panneau ;
+pas encore de rétention automatique supplémentaire de ces audits/politiques.
+L'écriture de suivi d'état se fait au plus à chaque nouveau snapshot traité ;
+flags off = aucune lecture/écriture de réparation et aucune commande.
+
+Retour sécurité : désactiver la politique ou le flag global ; cela arrête les
+**futures** tentatives, pas un redémarrage déjà lancé. Un redémarrage ne restaure
+pas la mémoire/les requêtes du service : pas de rollback de ses effets internes.
+Ne pas activer sur un service de production sans sauvegarde/recette dédiées.
+Aucune activation réelle dans ce lot, tests exécutés avec runner simulé uniquement.
+
+Preuves PC/mock : flags off, durée continue, unknown/gap/stale/future/replay, reprise
+après succès, trois échecs puis budget durable après remplacement du moteur,
+révocation compte/rôle/catalogue/politique en cours de contrôle, profil arrêté
+intentionnellement, annulation et audit indisponible sans commande, limite huit,
+suppression confirmée/versionnée, UI RBAC et confirmation.
+
+**FR-B05 FAIT PC/mock**, validation Android/effets réels REPORTÉE. Phase 2 toujours
+EN COURS : logs tiers sûrs FR-B03 PARTIEL, mode maintenance/sauvegarde FR-C08 et
+règles actionnables/test UI FR-D05/D08 non implémentés. Phase 3 non ouverte.
