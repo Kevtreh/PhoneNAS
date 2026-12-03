@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()
+    notification_tests_enabled: bool = False
     notifications_enabled: bool = False
     smtp_host: str = Field(default="", repr=False, max_length=253)
     smtp_port: int = Field(default=465, ge=1, le=65535)

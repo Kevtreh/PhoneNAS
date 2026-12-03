@@ -40,6 +40,7 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr("app.monitoring.Session", factory)
     monkeypatch.setattr("app.alert_rules.Session", factory)
     monkeypatch.setattr("app.notifications.Session", factory)
+    monkeypatch.setattr("app.notification_tests.Session", factory)
     auth.failures.clear()
     await create_admin("admin", "a-long-test-password")
     async with httpx.AsyncClient(

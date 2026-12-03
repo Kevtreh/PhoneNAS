@@ -214,3 +214,15 @@ class MaintenanceState(Base):
     backup_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     backup_name: Mapped[str | None] = mapped_column(String(96), nullable=True)
     backup_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class NotificationTest(Base):
+    __tablename__ = "notification_tests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    channel: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    result_code: Mapped[str | None] = mapped_column(String(32), nullable=True)

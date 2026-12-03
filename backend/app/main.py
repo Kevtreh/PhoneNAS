@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.maintenance_mode import router as maintenance_mode_router
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
+from app.notification_tests import router as notification_tests_router
 from app.power import router as power_router
 from app.scheduler import router as scheduler_router
 from app.service_actions import router as actions_router
@@ -48,6 +49,7 @@ app.include_router(scheduler_router)
 app.include_router(alert_rules_router)
 app.include_router(auto_repair_router)
 app.include_router(maintenance_mode_router)
+app.include_router(notification_tests_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

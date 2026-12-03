@@ -597,3 +597,84 @@ FR-C08 FAIT PC pour mode/bannière/blocage/copie SQLite préalable et garde rest
 services nommés ; Android/effets réels REPORTÉS. Pas de sauvegarde chiffrée FR-F09 ni
 de restauration production sécurisée déclarées faites. Phase 2 reste EN COURS :
 FR-B03 PARTIEL, FR-D05/D08 À FAIRE ; Phase 3 non ouverte.
+
+## Mise à jour — test de notification depuis l'interface FR-D08 (2026-11-30)
+
+Migration additive `0012` : outbox de diagnostic `notification_tests`, distincte des
+incidents/règles. Aucun envoi au cours de la migration. Sauvegarder avant upgrade ;
+rollback schéma par restauration d'une sauvegarde pré-migration.
+
+### Autorisation explicite
+
+Deux flags serveur sont nécessaires : `PHONENAS_NOTIFICATIONS_ENABLED=true` **et**
+`PHONENAS_NOTIFICATION_TESTS_ENABLED=true` (tous deux false par défaut).
+L'admin choisit un canal **déjà configuré côté serveur** : Telegram, ntfy, e-mail ou
+SMS. Ni destinataire, URL, commande, secret ni texte libre dans le corps API.
+
+GET admin `/api/v1/notification-tests` : flags effectifs, booléens de configuration
+et 50 derniers tests. Opérateur/lecteur refusés 403. Aucun token, adresse e-mail,
+numéro de téléphone, chemin ou ID propriétaire dans cette vue ; lien acteur/effet
+conservé dans l'audit. Le formulaire n'est pas rendu pour opérateur/lecteur.
+
+POST admin avec corps strict `{"channel":"telegram","confirm":true}` : 202
+**pending**, pas une réussite d'envoi. Confirmation UI prévenant envoi externe,
+SMS éventuellement facturable et horaires de silence ignorés pour ce diagnostic
+explicite. Confirmer ne contourne jamais les flags off ; pas de test implicite à
+l'ouverture du panneau, à la configuration ni au démarrage de PhoneNAS.
+
+### Limites et traitement
+
+- Une demande par compte et par minute, trois demandes globales par minute,
+  compteurs persistants (tous résultats inclus). Réponse 429 + Retry-After 60.
+- File limitée à huit intentions pending/sending ; quatre traitées au plus par
+  passage, dans le worker de notifications existant après les alertes. Pas de
+  nouvelle tâche/service permanent ni dépendance.
+- Expiration 120 s après la demande. Propriétaire actif toujours admin, flags et
+  configuration revérifiés avant réservation ; flags revérifiés après réservation.
+- Aucun accès DB/réseau de ce dispatcher quand flags off. Si les flags sont coupés
+  puis réactivés, les anciennes intentions expirées sont skipped, pas envoyées.
+  Une intention encore fraîche peut être traitée après réactivation : inspecter
+  l'historique avant de réactiver dans les deux minutes suivant une demande.
+- Intention et audit commités avant réseau ; pending→sending atomique et durable.
+  Message interne fixe « PhoneNAS : test de notification. Aucun incident déclaré. ».
+  Aucun épisode d'alerte synthétique créé ou état de règle modifié.
+- Adaptateurs de production existants : TLS SMTP, HTTPS Telegram/ntfy sans
+  redirections/proxy d'environnement, SMS commande nommée sans shell. Délais des
+  adaptateurs et plafond de tentative 6 s ; timeouts et annulations = unknown.
+- Sending abandonné depuis plus de 120 s = unknown avec résultat d'audit, jamais
+  rejoué automatiquement. Échec/expiration/révocation = résultat générique, aucune
+  exception/sortie brute ni URL secrète exposée dans l'API/audit applicatif.
+
+Le résultat `sent` signifie **acceptation par le transport**, pas réception/lecture
+par le destinataire (ni preuve de réception du SMS). `unknown` peut correspondre
+à une livraison effective : vérifier le canal avant de demander un autre test.
+La limite d'une minute ne transforme pas un nouvel essai manuel en exactly-once.
+Un SMTP stdlib engagé dans un thread ne peut pas être rappelé par l'annulation du
+worker, et la résolution DNS système n'a pas une garantie hard realtime ; la
+confirmation distante peut arriver après l'issue locale inconnue.
+
+La demande, l'identité/IP initiales et le résultat sont audités par ID de test.
+Mono-worker requis (verrous locaux, pas de quota global multi-processus garanti).
+Une révocation après le dernier contrôle ne peut pas rappeler un paquet déjà
+parti. La rétention automatique de cette table/audit n'est pas encore ajoutée.
+Les diagnostics manuels restent possibles en mode maintenance si l'admin les
+confirme et les deux flags sont activés ; l'auto-réparation reste suspendue.
+
+### Interface et retour sécurité
+
+Panneau admin : catalogue sans secrets, confirmation, état pending explicite puis
+bouton d'actualisation de l'historique ; aucune affirmation de livraison dès 202.
+Flag off/canal absent = bouton désactivé. Couper les flags empêche les envois futurs,
+mais ne rappelle pas une tentative déjà engagée. Conserver les flags off tant que
+la destination et les permissions/coûts Termux:API ne sont pas validés.
+
+Preuves PC/mock : quatre canaux avec message fixe, pas d'envoi lors de POST,
+réservation sending visible avant transport, aucun incident créé, cooldown
+persistant après succès, limites globale et file pleine, confirmation/config/RBAC,
+compte révoqué, expiration, flag coupé, crash/annulation/timeout sans replay,
+échec de commit d'intention sans ligne ni envoi, erreurs/API sans secrets ; UI
+confirmation annulable, off, rôle, erreur et distinction file/livraison.
+Aucun vrai HTTP/SMTP/SMS de notification envoyé dans cette session.
+
+**FR-D08 FAIT PC/mock**, livraison réelle/permissions Android REPORTÉES.
+Phase 2 EN COURS : FR-B03 toujours PARTIEL et FR-D05 À FAIRE. Phase 3 non ouverte.

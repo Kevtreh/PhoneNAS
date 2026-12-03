@@ -34,6 +34,11 @@ async def send(
         + ", ".join(map(str, ids[:8]))
         + " actives. Consulter la console."
     )
+    return await send_text(channel, text, client)
+
+
+async def send_text(channel: str, text: str, client: httpx.AsyncClient) -> tuple[str, str]:
+    """Texte construit en interne exclusivement, jamais issu du navigateur."""
     try:
         if channel == "email":
             return await asyncio.to_thread(email_send, text)
@@ -208,6 +213,9 @@ async def loop() -> None:
         while True:
             try:
                 await dispatch(client)
+                from app.notification_tests import dispatch as dispatch_tests
+
+                await dispatch_tests(client)
                 worker_status = "ok" if settings.notifications_enabled else "disabled"
             except Exception:
                 if worker_status != "unavailable":
