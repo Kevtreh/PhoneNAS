@@ -97,7 +97,9 @@ async def test_monitoring(client: httpx.AsyncClient, monkeypatch) -> None:  # ty
     ] == 25.0
     rows = await client.get("/api/v1/system/metrics?hours=24", headers=headers)
     assert len(rows.json()) == 1
-    assert (await client.get("/api/v1/system/metrics?hours=25", headers=headers)).status_code == 422
+    assert (
+        await client.get("/api/v1/system/metrics?hours=721", headers=headers)
+    ).status_code == 422
     csv = await client.get("/api/v1/system/export.csv", headers=headers)
     assert "usage_percent,25.0" in csv.text
     monitoring.collector.history.clear()

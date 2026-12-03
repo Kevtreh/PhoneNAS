@@ -6,24 +6,27 @@ import io
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
-from sqlalchemy import delete, select
 
 from app.alerts import TemperatureAlert
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import Metric, Session
+from app.metric_store import history, write_samples
 from app.providers.android import BatteryProvider, ServiceProvider, ThermalProvider
 from app.providers.collector import Collector, Snapshot
+from app.providers.network import CpuFrequencyProvider, NetworkProvider
 from app.providers.system import CpuProvider, MemoryProvider, StorageProvider, UptimeProvider
 
 collector = Collector(
     [
         CpuProvider(),
+        CpuFrequencyProvider(),
+        NetworkProvider(),
         MemoryProvider(),
         StorageProvider(),
         UptimeProvider(),
@@ -40,7 +43,7 @@ router = APIRouter(prefix="/api/v1/system", tags=["monitoring"])
 async def flush(samples: list[Snapshot]) -> None:
     async with Session() as db:
         db.add_all([Metric(ts=s.timestamp, payload=s.model_dump(mode="json")) for s in samples])
-        await db.execute(delete(Metric).where(Metric.ts < datetime.now(UTC) - timedelta(hours=24)))
+        await write_samples(db, samples, datetime.now(UTC))
         await db.commit()
 
 
@@ -93,20 +96,14 @@ async def overview(user: CurrentUser) -> Snapshot:
 
 @router.get("/metrics")
 async def metrics(
-    user: CurrentUser, hours: int = Query(24, ge=1, le=24)
+    user: CurrentUser, hours: int = Query(24, ge=1, le=720)
 ) -> list[dict[str, object]]:
     async with Session() as db:
-        rows = await db.scalars(
-            select(Metric)
-            .where(Metric.ts >= datetime.now(UTC) - timedelta(hours=hours))
-            .order_by(Metric.ts)
-            .limit(17280)
-        )
-        return [row.payload for row in rows]
+        return await history(db, hours, datetime.now(UTC))
 
 
 @router.get("/export.csv")
-async def export(user: CurrentUser, hours: int = Query(24, ge=1, le=24)) -> Response:
+async def export(user: CurrentUser, hours: int = Query(24, ge=1, le=720)) -> Response:
     rows = await metrics(user, hours)
     output = io.StringIO()
     writer = csv.writer(output)

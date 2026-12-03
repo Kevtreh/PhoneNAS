@@ -265,6 +265,8 @@ export default function Dashboard() {
                 >
                   <option value="1">1 heure</option>
                   <option value="24">24 heures</option>
+                  <option value="168">7 jours</option>
+                  <option value="720">30 jours</option>
                 </select>
               </label>
               <button

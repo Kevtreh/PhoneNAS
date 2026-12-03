@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, event
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -60,3 +60,34 @@ def sqlite_options(connection: object, record: object) -> None:
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
+
+
+class MetricColumns:
+    """Clé composite commune, timestamps UTC et valeurs numériques uniquement."""
+
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    metric_key: Mapped[str] = mapped_column(String(192), primary_key=True)
+
+
+class MetricSample(MetricColumns, Base):
+    __tablename__ = "metric_samples"
+    value: Mapped[float] = mapped_column(Float)
+
+
+class AggregateColumns(MetricColumns):
+    avg: Mapped[float] = mapped_column(Float)
+    minimum: Mapped[float] = mapped_column(Float)
+    maximum: Mapped[float] = mapped_column(Float)
+    count: Mapped[int] = mapped_column()
+
+
+class MetricMinute(AggregateColumns, Base):
+    __tablename__ = "metric_1m"
+
+
+class MetricHour(AggregateColumns, Base):
+    __tablename__ = "metric_1h"
+
+
+class MetricDay(AggregateColumns, Base):
+    __tablename__ = "metric_1d"
