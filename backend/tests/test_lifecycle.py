@@ -31,7 +31,7 @@ async def test_startup_and_shutdown_flush_no_orphan(
     async with app.router.lifespan_context(app):
         await asyncio.wait_for(sampled.wait(), 2)
     assert not any(
-        task.get_name() in {"phonenas-collector", "phonenas-scheduler"}
+        task.get_name() in {"phonenas-collector", "phonenas-scheduler", "phonenas-notifications"}
         for task in asyncio.all_tasks()
     )
     async with monitoring.Session() as db:

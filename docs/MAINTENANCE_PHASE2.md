@@ -133,3 +133,70 @@ ANALYZE, mode maintenance avec sauvegarde, moteur règles complet et autres cana
 (e-mail/ntfy/SMS) restent à construire. Ces exigences ne sont ni cochées par mock
 vide ni abandonnées. Pas de NAS, WebDAV, liens de partage, 2FA, exposition ou VPN
 implémentés par ce lot. Compatibilité matérielle toujours explicitement reportée.
+
+## Règles et notifications (FR-D01 à FR-D04, lot API)
+
+Migration additive `0007` : sauvegarder la base avant `alembic upgrade head`.
+Retour arrière du schéma : restauration de la sauvegarde, pas de downgrade destructif.
+Aucune nouvelle dépendance ou service permanent.
+
+API authentifiée `/api/v1/alerts` : lecture des épisodes, `/rules`, `/deliveries`
+et `/channels` ; création POST et remplacement PUT `/rules/{id}` réservés
+aux administrateurs (POST de création sur `/rules`). POST `/{id}/ack` et
+`/{id}/resolve` pour opérateur/admin. Catalogue d'opérateurs fermé
+`gt/ge/lt/le/eq/ne`, métrique `provider.key`, seuil fini, durée 0–86400 s,
+cooldown 60–86400 s et silence UTC facultatif, y compris traversée de minuit.
+32 règles maximum ; édition = nouvelle version et clôture de l'épisode précédent.
+Les règles sont désactivées par défaut. Le propriétaire doit rester admin actif.
+
+Exemple de corps JSON de création (ne déclenche pas de notification) :
+
+```json
+{"name":"temperature","metric_key":"battery.temperature_c","operator":"ge","threshold":60,"duration_s":60,"cooldown_s":900,"severity":"critical","channels":[],"enabled":false}
+```
+
+Vérifier la clé réellement publiée par `/api/v1/monitoring/overview` avant activation.
+Les anciens paramètres d'alerte température ne déclenchent plus d'envoi direct :
+créer explicitement une règle. `/monitoring/alert-status` indique cette transition.
+Les métriques absentes/non finies et les trous de collecte réinitialisent la durée,
+mais ne résolvent pas artificiellement une alerte active. Le retour à la normale
+clôture aussi un épisode acquitté ; acquitter suspend les envois de cet épisode.
+
+Telegram et ntfy : destinations exclusivement en environnement, jamais par API.
+`PHONENAS_NOTIFICATIONS_ENABLED=false` reste la valeur de sécurité. Activer ce
+flag et une règle constitue un opt-in réseau, **non effectué dans cette session**.
+ntfy exige une URL HTTPS avec topic sans credentials/query/fragment ; aucun suivi
+de redirection, aucun proxy d'environnement. Les messages n'incluent que l'ID de
+l'alerte, pas de métriques ni de secrets. Les journaux HTTP détaillés sont supprimés
+pour éviter de révéler le token Telegram contenu dans son URL.
+
+Outbox limitée à 128 intentions pending/sending, traitement par 8 toutes les 15 s,
+timeout HTTP 5 s/global 6 s. État `sending` commité avant le réseau, puis résultat
+sanitisé ; après crash un envoi de plus de 120 s devient `unknown`, sans replay
+automatique. Cooldown persistant compté dès la mise en file, y compris si l'envoi
+échoue. Pas de garantie exactly-once : un destinataire peut recevoir un message
+alors que l'issue locale reste inconnue. Compte/règle/épisode/silence/fraîcheur sont
+revérifiés avant réservation ; un acquittement concurrent après réservation ne peut
+pas rappeler un paquet réseau. Déploiement mono-worker requis. Audit des règles et
+transitions manuelles/ouverture ; résultats d'envoi consultables dans l'outbox,
+non dupliqués dans l'audit. Rétention de ces tables et interface graphique dédiée
+restent à implémenter ; FR-D complet reste PARTIEL (autres canaux/escalade notamment).
+
+Preuves : tests de durée, six comparateurs, absence/NaN/gaps/replay, rollback
+transactionnel, acquittement/résolution, changement de propriétaire/version, RBAC,
+silence traversant minuit, cooldown durable, réservation avant HTTP, échec et crash,
+Telegram/ntfy mockés, refus des redirections et absence de secrets dans les logs.
+Aucune validation Android ou livraison externe réelle.
+
+### Écarts au cahier restant ouverts
+
+- FR-D01 : moteur API implémenté/testé, écran de gestion absent ; PARTIEL au niveau produit.
+- FR-D02 : Telegram/ntfy implémentés et mockés ; e-mail et SMS non implémentés,
+  livraison matérielle/externe REPORTÉE. Aucun canal Must abandonné.
+- FR-D03 : sévérité et transitions API implémentées/testées ; UI absente.
+- FR-D04 : cooldown et déduplication par épisode/canal ; pas encore de regroupement
+  multi-alertes ni d'hystérésis configurable. PARTIEL.
+- FR-D06 : silence UTC appliqué aussi aux critiques dans ce lot (option de sécurité
+  conservatrice), exception critique du cahier non implémentée. PARTIEL.
+- FR-D07/08 : historique JSON paginé disponible, mais page avec filtres et bouton
+  test d'envoi absents. Pas de pré-règles activées automatiquement.

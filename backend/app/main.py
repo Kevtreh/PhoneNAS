@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.alert_rules import router as alert_rules_router
 from app.audit import router as audit_router
 from app.cleanup import router as cleanup_router
 from app.core.auth import router
@@ -42,6 +43,7 @@ app.include_router(cleanup_router)
 app.include_router(logs_router)
 app.include_router(power_router)
 app.include_router(scheduler_router)
+app.include_router(alert_rules_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

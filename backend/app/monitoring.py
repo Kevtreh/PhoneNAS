@@ -10,11 +10,12 @@ from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
-import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 
-from app.alerts import TemperatureAlert
+from app import notifications
+from app.alert_rules import evaluate_batch
+from app.alert_rules import lock as rules_lock
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import Metric, Session
@@ -46,23 +47,19 @@ collector = Collector(
         ServiceProvider(settings.supervised_services),
     ]
 )
-temperature_alert = TemperatureAlert(
-    settings.temperature_threshold, duration_s=settings.temperature_duration_s
-)
-alert_status = "unconfigured"
 router = APIRouter(prefix="/api/v1/system", tags=["monitoring"])
 
 
 async def flush(samples: list[Snapshot]) -> None:
-    async with Session() as db:
+    async with rules_lock, Session() as db:
         db.add_all([Metric(ts=s.timestamp, payload=s.model_dump(mode="json")) for s in samples])
         await write_samples(db, samples, datetime.now(UTC))
         await track_services(db, samples)
+        await evaluate_batch(db, samples, datetime.now(UTC))
         await db.commit()
 
 
 async def run() -> None:
-    global alert_status
     pending: list[Snapshot] = []
     last_write = time.monotonic()
     try:
@@ -70,14 +67,6 @@ async def run() -> None:
             sample = await collector.sample()
             sample.metrics["health_score"] = score(sample.metrics)
             pending.append(sample)
-            value = (sample.metrics.get("thermal") or {}).get("max_celsius")
-            async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as client:
-                alert_status = await temperature_alert.evaluate(
-                    float(value) if isinstance(value, (int, float)) else None,
-                    settings.telegram_bot_token,
-                    settings.telegram_chat_id,
-                    client,
-                )
             if len(pending) >= 6 or time.monotonic() - last_write >= 30:
                 try:
                     await flush(pending)
@@ -98,17 +87,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_policy()
     task = asyncio.create_task(run(), name="phonenas-collector")
     scheduled = asyncio.create_task(scheduler_loop(), name="phonenas-scheduler")
+    notifier = asyncio.create_task(notifications.loop(), name="phonenas-notifications")
     try:
         yield
     finally:
         task.cancel()
         scheduled.cancel()
+        notifier.cancel()
         try:
             with suppress(asyncio.CancelledError):
                 await task
         finally:
-            with suppress(asyncio.CancelledError):
-                await scheduled
+            try:
+                with suppress(asyncio.CancelledError):
+                    await scheduled
+            finally:
+                with suppress(asyncio.CancelledError):
+                    await notifier
 
 
 @router.get("/overview", response_model=Snapshot)
@@ -172,7 +167,7 @@ async def stream(user: CurrentUser) -> StreamingResponse:
 
 @router.get("/alert-status")
 async def alert_state(user: CurrentUser) -> dict[str, str]:
-    return {"temperature": alert_status}
+    return {"temperature": "use_alert_rules", "notifications": notifications.worker_status}
 
 
 @router.get("/battery")

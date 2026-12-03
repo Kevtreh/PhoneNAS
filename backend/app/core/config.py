@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()
+    notifications_enabled: bool = False
+    ntfy_url: str = Field(default="", repr=False, max_length=2048)
+    ntfy_token: str = Field(default="", repr=False)
     telegram_bot_token: str = Field(default="", repr=False)
     telegram_chat_id: str = Field(default="", repr=False)
     temperature_duration_s: float = Field(default=0, ge=0, le=3600)
