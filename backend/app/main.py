@@ -20,6 +20,7 @@ from app.power import router as power_router
 from app.scheduler import router as scheduler_router
 from app.service_actions import router as actions_router
 from app.service_logs import router as logs_router
+from app.service_ports import router as ports_router
 from app.services import router as services_router
 from app.users import router as users_router
 
@@ -86,3 +87,6 @@ async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse
     # Les exceptions ORM peuvent contenir SQL et paramètres (hash, jetons hachés).
     # Gestion explicite : aucune trace/exception brute renvoyée ou journalisée ici.
     return JSONResponse(status_code=503, content={"detail": "Stockage temporairement indisponible"})
+
+
+app.include_router(ports_router)

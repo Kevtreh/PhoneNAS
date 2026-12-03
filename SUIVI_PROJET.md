@@ -16,14 +16,14 @@
 | Phase courante | Phase 2 — Administration (EN COURS) ; recette monitoring PC/mock acquise, J1/J2 matériels REPORTÉS |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | Phase 1 : recette PC/mock ; Phase 2 : maintenance partielle ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Phase 2 : rotation des logs, auto-réparation, maintenance DB complète, règles/notifications et mode maintenance. Essais Pixel reportés par le demandeur à la fin du développement. |
+| Prochaine action | Phase 2 : FR-B07 contrôles de santé fermés, FR-C06 suggestions processus ; traiter B08/C09/C10 et recette globale. Dernier lot validé : FR-B06 (voir bilan en fin de journal). Essais Pixel reportés à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
-| 2 — Administration et optimisation | services + maintenance PC/mock ; rotation/règles restantes | J3 | EN COURS |
+| 2 — Administration et optimisation | services/maintenance/alertes/automatisations et ports PC/mock ; B07/C06 et Could restants | J3 | EN COURS |
 | 3 — NAS | 0 % | J4 | À FAIRE |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
@@ -61,7 +61,7 @@
 | FR-B03 | Logs d'un service en direct (tail) avec filtre | M | 2 | À FAIRE | | |
 | FR-B04 | Détecter un service tombé et le signaler | M | 1 | À FAIRE | | |
 | FR-B05 | Auto-réparation : redémarrage auto avec compteur anti-boucle (max 3 essais/10 min) | S | 2 | À FAIRE | | |
-| FR-B06 | Vérifier les ports en écoute et les rattacher à leur service | S | 2 | À FAIRE | | |
+| FR-B06 | Vérifier les ports en écoute et les rattacher à leur service | S | 2 | FAIT PC/mock ; matériel REPORTÉ | service_ports.py, ServicePortsPanel ; 5 tests backend + 2 frontend ; limites détaillées au bilan | 2026-11-30 |
 | FR-B07 | Vérifications de santé personnalisées (HTTP, TCP, commande) | S | 2 | À FAIRE | | |
 | FR-B08 | Déclarer de nouveaux services sans modifier le code | C | 2 | À FAIRE | | |
 
@@ -713,3 +713,15 @@
 - Risques/rollback : mono-worker obligatoire ; pas d'atomicité DB/effet externe ni exactly-once ; inconnus à inspecter sans retry automatique ; rétention physique des historiques non automatisée ; flag off n'annule pas un effet engagé. Migration downgrade volontairement refusé : restaurer copie pré-upgrade application arrêtée. RAM/CPU, Android natif et transports réels REPORTÉS, aucune mesure inventée.
 - **Écarts au cahier / état de sortie** : les deux derniers points identifiés lors des sessions précédentes sont livrés, mais la vérification exhaustive du registre retrouve encore FR-B06/B07/C06 (Should) et FR-B08/C09/C10 (Could) sans preuve de réalisation. Ces fonctions ne sont PAS reclassées en tests matériels et ne sont PAS abandonnées silencieusement. Phase 2 reste EN COURS en attendant leur traitement explicite et la recette globale ; Phase 3 À FAIRE. Le registre initial est conservé comme historique ; ce bilan constitue l'état des deux exigences livrées.
 - Prochaines actions (max 5) : ports/services FR-B06 ; checks fermés FR-B07 ; suggestions processus FR-C06 ; statuer/implémenter Could B08/C09/C10 puis recette de phase ; NAS Phase 3 après sortie effective.
+
+### Session 2026-11-30 — Suite Phase 2, FR-B06
+- EN COURS avant code : inventaire TCP en écoute et sockets UDP liées, lecture bornée /proc sans commande réseau ni résolution DNS ; rattachement uniquement par inode des descripteurs du PID supervisé. Aucun scan de ports distant, aucun changement réseau. Permissions refusées/limites doivent rester visibles comme résultat partiel ou indisponible. Tests simulés puis validation globale ; Phase 2 EN COURS, Phase 3 À FAIRE.
+- Index local restauré après comparaison octet à octet avec le commit distant 33a6427, aucune différence ni remplacement de fichiers.
+
+#### Bilan de session — 2026-11-30, ports locaux FR-B06
+- Durée non chronométrée. FR-B06 FAIT PC/mock : API GET /api/v1/services/ports et panneau lecture volontaire, rôles opérateur/admin côté serveur (lecteur 403), TCP LISTEN + UDP non connectés IPv4/IPv6 ; rattachement inode→PID supervisé frais, aucune attribution par numéro de port. Échantillon absent/périmé désactive le rattachement ; données incomplètes explicitement partial/unavailable. Le tableau courant B06 est actualisé ; l'historique À FAIRE reste conservé dans les sessions précédentes.
+- Fichiers : backend/app/service_ports.py et main.py ; backend/tests/test_service_ports.py ; frontend/src/components/ServicePortsPanel.tsx, pages/Dashboard.tsx, test/ServicePortsPanel.test.tsx ; docs/MAINTENANCE_PHASE2.md et présent suivi. Aucune dépendance ni migration supplémentaire.
+- Preuve : `python3 scripts/validate.py` OK : Ruff 75 fichiers, mypy 37 modules ; 191 tests backend (37,01 s), couverture affichée 87 % (3357 instructions, 423 manquantes), 41 tests frontend/12 fichiers ; Alembic head/check sans dérive ; ESLint/TypeScript/Prettier/build OK. JS gzip 92,04 kB, CSS 2,49 kB. Cinq tests backend nouveaux : inode vs port, TCP établi exclu, UDP/IPv6, absence/erreurs/limites, cache/échantillon absent, authentification et RBAC ; deux tests UI : demande explicite/diagnostic partiel et refus sans faux succès.
+- Sécurité/limites : pas de commande ou scan réseau, aucune adresse/ligne de commande/inode exposée ; huit PID directs, 256 FD/PID, 256 Kio/table, 512 résultats, deadline coopérative 1 s hors boucle asyncio, cache RAM 10 s. Starttime vérifié pendant lecture mais courses antérieures PID/socket possibles : diagnostic best effort seulement, jamais base d'autorisation d'une action. Pas d'enfants ni d'exhaustivité inter-UID. Android/SELinux et accessibilité LAN réelle REPORTÉS ; mémoire/CPU réels non mesurés.
+- Rollback : retirer route/panneau sans restauration DB ; aucun effet système engagé. Aucun réseau/Termux de production touché, aucun critère matériel validé implicitement. Phase 2 EN COURS, Phase 3 À FAIRE.
+- Prochaines actions (max 5) : FR-B07 checks HTTP/TCP/commande strictement fermés ; FR-C06 suggestions processus ; B08/C09/C10 sans abandon silencieux ; recette globale Phase 2 ; NAS Phase 3.

@@ -710,3 +710,28 @@ est ignoré, jamais affiché brut. `safe-json` reste le défaut. L'interface re�
 ce n'est pas un transport continu octet par octet.
 Pas de rotation/suppression des journaux tiers. Le support exhaustif des formats
 arbitraires est volontairement exclu pour éviter la fuite de secrets.
+
+## Ports locaux (FR-B06)
+
+L'opérateur/admin déclenche `GET /api/v1/services/ports` depuis « Ports locaux ».
+Aucune commande, sonde distante, résolution DNS, écoute supplémentaire ou modification
+réseau : lecture de `/proc/net/{tcp,tcp6,udp,udp6}` et des descripteurs des PID
+supervisés du dernier échantillon frais. TCP LISTEN et UDP non connectés uniquement ;
+UDP n'a pas de notion de LISTEN et ne prouve pas qu'un service répond. IPv4/IPv6
+séparés. Adresses masquées, aucun chemin FD/nom de processus/inode renvoyé.
+
+Attribution par inode socket uniquement au PID direct, pas par port conventionnel,
+ni aux processus enfants. Le starttime du PID est revérifié pendant la lecture ;
+une réutilisation antérieure du PID depuis l'échantillon ou une fermeture/réouverture
+de socket reste une course possible : diagnostic instantané best effort, jamais une
+preuve d'identité pour autoriser une action. Échantillon périmé : aucune attribution.
+Service absent du résultat ≠ service arrêté ; socket non attribuée ≠ socket orpheline.
+
+Cache RAM 10 s sous verrou, invalide si PID/fraîcheur changent, aucun stockage SQLite.
+Limites : huit PID, 256 FD/PID, 256 Kio/table, 512 entrées, budget coopératif 1 s.
+I/O hors boucle asyncio ; le budget ne peut pas interrompre un appel noyau bloqué.
+Lectures refusées (notamment SELinux Android), fichiers absents, données malformées
+ou limites atteintes donnent `partial`/`unavailable`, jamais un faux résultat complet.
+L'accès reste authentifié opérateur/admin ; aucune permission root demandée. Il ne
+s'agit ni d'un inventaire exhaustif inter-UID ni d'une preuve d'accessibilité LAN.
+Rollback : retirer le panneau/route ; aucune migration ni modification système.
