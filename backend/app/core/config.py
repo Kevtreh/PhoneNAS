@@ -3,6 +3,8 @@
 Aucun secret n'est lu depuis le code ; voir ``.env.example``.
 """
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -27,6 +29,9 @@ class Settings(BaseSettings):
     managed_log_retention_days: int = Field(default=30, ge=1, le=365)
     maintenance_jobs_enabled: bool = False
     cleanup_enabled: bool = False
+    cleanup_root_types: dict[str, Literal["selective", "cache", "temporary", "logs"]] = Field(
+        default_factory=dict
+    )
     cleanup_roots: dict[str, str] = Field(default_factory=dict)
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()

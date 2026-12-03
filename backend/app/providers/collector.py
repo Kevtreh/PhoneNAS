@@ -2,7 +2,7 @@
 
 import asyncio
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from pydantic import BaseModel
@@ -26,16 +26,31 @@ async def collect_one(provider: MetricProvider) -> MetricsDict | None:
 
 
 class Collector:
-    def __init__(self, providers: Sequence[MetricProvider], capacity: int = 720) -> None:
+    def __init__(
+        self,
+        providers: Sequence[MetricProvider],
+        capacity: int = 720,
+        workers: Callable[[], int] = lambda: 4,
+    ) -> None:
         if capacity < 1 or len({p.name for p in providers}) != len(providers):
             raise ValueError("Capacité positive et noms de providers uniques requis")
         self.providers = tuple(providers)
+        self.workers = workers
         self.history: deque[Snapshot] = deque(maxlen=capacity)
         self.lock = asyncio.Lock()
 
     async def sample(self) -> Snapshot:
         async with self.lock:
-            results = await asyncio.gather(*(collect_one(p) for p in self.providers))
+            count = self.workers()
+            if not 1 <= count <= 8:
+                raise ValueError("Concurrence entre 1 et 8 requise")
+            semaphore = asyncio.Semaphore(count)
+
+            async def bounded(provider: MetricProvider) -> MetricsDict | None:
+                async with semaphore:
+                    return await collect_one(provider)
+
+            results = await asyncio.gather(*(bounded(p) for p in self.providers))
             snapshot = Snapshot(
                 timestamp=datetime.now(UTC),
                 metrics=dict(zip((p.name for p in self.providers), results, strict=True)),

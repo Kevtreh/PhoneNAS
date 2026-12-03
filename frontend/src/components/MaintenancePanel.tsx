@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 type Profile = {
   name: string
   interval_s: number
+  workers?: number
+  service_states?: Record<string, string>
+  version?: number
   pause_heavy: boolean
   thermal_limit_c: number
   is_active: boolean
@@ -28,13 +31,22 @@ export default function MaintenancePanel({ token }: { token: string }) {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [roots, setRoots] = useState<string[]>([])
   const [root, setRoot] = useState('')
+  const [rootTypes, setRootTypes] = useState<Record<string, string>>({})
   const [age, setAge] = useState(24)
+  const [recursive, setRecursive] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [heavy, setHeavy] = useState(false)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [tasks, setTasks] = useState<Task[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [jobsEnabled, setJobsEnabled] = useState(false)
+  const [managedServices, setManagedServices] = useState<string[]>([])
+  const [servicePlan, setServicePlan] = useState<{
+    profile: string
+    version: number
+    enabled: boolean
+    items: { name: string; current: string | null; desired: string }[]
+  } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const api = useCallback(
@@ -53,16 +65,24 @@ export default function MaintenancePanel({ token }: { token: string }) {
   )
   const load = useCallback(
     async (signal?: AbortSignal) => {
-      const [power, cleanup, schedules, history, status] = await Promise.all([
+      const [power, cleanup, schedules, history, status, catalog] = await Promise.all([
         api('/maintenance/power', { signal }),
         api('/maintenance/cleanup/roots', { signal }),
         api('/maintenance/tasks', { signal }),
         api('/maintenance/tasks/runs/history', { signal }),
         api('/maintenance/tasks/status', { signal }),
+        api('/maintenance/power/catalog', { signal }),
       ])
       setProfiles(power as Profile[])
-      const data = cleanup as { items: string[]; enabled: boolean; heavy_allowed: boolean }
+      setManagedServices((catalog as { items?: string[] }).items ?? [])
+      const data = cleanup as {
+        items: string[]
+        enabled: boolean
+        heavy_allowed: boolean
+        types?: Record<string, string>
+      }
       setRoots(data.items)
+      setRootTypes(data.types ?? {})
       setRoot((current) => (data.items.includes(current) ? current : (data.items[0] ?? '')))
       setEnabled(data.enabled)
       setHeavy(data.heavy_allowed)
@@ -87,6 +107,7 @@ export default function MaintenancePanel({ token }: { token: string }) {
   }, [api, load])
   async function mutate(path: string, body: unknown, method = 'POST') {
     setBusy(true)
+    setServicePlan(null)
     setMessage('')
     try {
       const outcome = (await api(path, { method, body: JSON.stringify(body) })) as {
@@ -104,6 +125,21 @@ export default function MaintenancePanel({ token }: { token: string }) {
       setBusy(false)
     }
   }
+  async function previewServices(name: string) {
+    setBusy(true)
+    setServicePlan(null)
+    try {
+      const plan = await api(`/maintenance/power/${name}/services`)
+      setServicePlan({
+        ...(plan as Omit<NonNullable<typeof servicePlan>, 'profile'>),
+        profile: name,
+      })
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Aperçu services indisponible')
+    } finally {
+      setBusy(false)
+    }
+  }
   async function makePreview() {
     setBusy(true)
     setPreview(null)
@@ -111,7 +147,7 @@ export default function MaintenancePanel({ token }: { token: string }) {
       setPreview(
         (await api('/maintenance/cleanup/preview', {
           method: 'POST',
-          body: JSON.stringify({ root, min_age_hours: age }),
+          body: JSON.stringify({ root, min_age_hours: age, recursive }),
         })) as Preview,
       )
       setMessage('Aperçu uniquement : aucun fichier supprimé. Confirmation valable deux minutes.')
@@ -164,7 +200,7 @@ export default function MaintenancePanel({ token }: { token: string }) {
         <legend className="font-semibold">Profils d’énergie</legend>
         {profiles.map((profile) => (
           <form
-            key={`${profile.name}-${profile.interval_s}-${profile.pause_heavy}-${profile.thermal_limit_c}`}
+            key={`${profile.name}-${profile.version}-${profile.interval_s}-${profile.pause_heavy}-${profile.thermal_limit_c}`}
             className="flex flex-wrap items-end gap-3 border-b border-neutral-800 py-3"
             onSubmit={(event) => {
               event.preventDefault()
@@ -173,6 +209,12 @@ export default function MaintenancePanel({ token }: { token: string }) {
                 `/maintenance/power/${profile.name}`,
                 {
                   interval_s: Number(form.get('interval')),
+                  workers: Number(form.get('workers')),
+                  service_states: Object.fromEntries(
+                    managedServices
+                      .map((name) => [name, form.get(`service:${name}`)])
+                      .filter(([, value]) => value === 'up' || value === 'down'),
+                  ),
                   pause_heavy: form.get('pause') === 'on',
                   thermal_limit_c: Number(form.get('thermal')),
                 },
@@ -196,6 +238,30 @@ export default function MaintenancePanel({ token }: { token: string }) {
                 required
               />
             </label>
+            <label>
+              Workers collecte {profile.name}
+              <input
+                name="workers"
+                type="number"
+                min={1}
+                max={8}
+                required
+                defaultValue={profile.workers ?? 4}
+              />
+            </label>
+            {managedServices.map((name) => (
+              <label key={name}>
+                Service {name} ({profile.name})
+                <select
+                  name={`service:${name}`}
+                  defaultValue={profile.service_states?.[name] ?? ''}
+                >
+                  <option value="">Ne pas gérer</option>
+                  <option value="up">Actif</option>
+                  <option value="down">Arrêté</option>
+                </select>
+              </label>
+            ))}
             <label>
               Seuil thermique {profile.name} (°C)
               <input
@@ -222,14 +288,62 @@ export default function MaintenancePanel({ token }: { token: string }) {
             >
               Activer {profile.name}
             </button>
+            <button
+              type="button"
+              disabled={!profile.is_active}
+              onClick={() => void previewServices(profile.name)}
+            >
+              Aperçu services {profile.name}
+            </button>
           </form>
         ))}
+        <p>
+          Les workers limitent les providers concurrents, pas les processus API. Activer un profil
+          ne modifie aucun service : appliquer séparément chaque changement après aperçu.
+        </p>
+        {servicePlan && (
+          <div>
+            <h3>Services du profil {servicePlan.profile}</h3>
+            {!servicePlan.enabled && <p>Actions services désactivées sur le serveur.</p>}
+            <ul>
+              {servicePlan.items.map((item) => (
+                <li key={item.name}>
+                  {item.name} : {item.current ?? 'inconnu'} → {item.desired}
+                  <button
+                    type="button"
+                    disabled={
+                      !servicePlan.enabled || !item.current || item.current === item.desired
+                    }
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Appliquer ${item.desired} au service ${item.name} ? Retour arrière manuel via le panneau Services.`,
+                        )
+                      )
+                        void mutate(
+                          `/maintenance/power/${servicePlan.profile}/services/${item.name}`,
+                          {
+                            version: servicePlan.version,
+                            expected_state: item.current,
+                            confirm: true,
+                          },
+                        )
+                    }}
+                  >
+                    Appliquer {item.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </fieldset>
       <fieldset disabled={busy} className="space-y-3">
         <legend className="font-semibold">Nettoyage avec aperçu</legend>
         <p className="text-sm text-neutral-400">
-          Fichiers .tmp/.cache/.log anciens uniquement, premier niveau, hors liens. Racines dédiées
-          configurées sur le serveur ; aucune racine par défaut.
+          Racines dédiées configurées côté serveur ; aucune par défaut. Type sélectif :
+          .tmp/.cache/.log ; cache/temp : tous fichiers réguliers anciens ; logs : .log et rotations
+          numériques/gzip. Hors liens et montages ; aucun dossier supprimé.
         </p>
         {!roots.length ? (
           <p>Aucune racine de nettoyage autorisée.</p>
@@ -264,6 +378,17 @@ export default function MaintenancePanel({ token }: { token: string }) {
                 }}
               />
             </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={recursive}
+                onChange={(e) => {
+                  setRecursive(e.target.checked)
+                  setPreview(null)
+                }}
+              />
+              Inclure les sous-dossiers (8 niveaux maximum)
+            </label>
             <button
               onClick={() => {
                 void makePreview()
@@ -273,6 +398,7 @@ export default function MaintenancePanel({ token }: { token: string }) {
             </button>
           </div>
         )}
+        {root && <p>Type de sélection de cette racine : {rootTypes[root] ?? 'selective'}.</p>}
         {!enabled && <p>Suppression désactivée sur le serveur.</p>}
         {!heavy && <p>Tâches lourdes suspendues.</p>}
         {preview && (

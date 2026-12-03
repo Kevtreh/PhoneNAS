@@ -189,3 +189,133 @@ async def test_orm_errors_do_not_echo_parameters(
     assert result.status_code == 503
     assert "private" not in result.text and "credential" not in result.text
     assert auth.pending_logins == {}
+
+
+@pytest.mark.parametrize(
+    "kind,name,selected",
+    [
+        ("cache", "entry.bin", True),
+        ("temporary", "entry", True),
+        ("logs", "service.log.2.gz", True),
+        ("logs", "entry.bin", False),
+        ("selective", "entry.bin", False),
+    ],
+)
+async def test_recursive_policy_preview_execute(
+    client: httpx.AsyncClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+    name: str,
+    selected: bool,
+) -> None:
+    root = tmp_path / "cache"
+    nested = root / "first" / "second"
+    nested.mkdir(parents=True)
+    old_file(nested / name)
+    (nested / "fresh.tmp").write_text("fresh")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    old_file(outside / "outside.tmp")
+    (root / "external").symlink_to(outside, target_is_directory=True)
+    monkeypatch.setattr(settings, "cleanup_roots", {"cache": str(root)})
+    monkeypatch.setattr(settings, "cleanup_root_types", {"cache": kind})
+    monkeypatch.setattr(settings, "cleanup_enabled", True)
+    monkeypatch.setattr(module, "cleanup", Cleanup())
+    auth = await headers(client)
+    flat = await client.post(
+        "/api/v1/maintenance/cleanup/preview", headers=auth, json={"root": "cache"}
+    )
+    assert flat.json()["files"] == []
+    preview = await client.post(
+        "/api/v1/maintenance/cleanup/preview",
+        headers=auth,
+        json={"root": "cache", "recursive": True},
+    )
+    assert preview.status_code == 200
+    assert preview.json()["files"] == (
+        [{"name": "first/second/" + name, "bytes": 10}] if selected else []
+    )
+    assert (nested / name).exists()
+    response = await client.post(
+        "/api/v1/maintenance/cleanup/execute",
+        headers=auth,
+        json={"token": preview.json()["token"], "confirm": True},
+    )
+    assert response.json()["status"] == "ok" and response.json()["deleted"] == int(selected)
+    assert (nested / name).exists() is not selected
+    assert (outside / "outside.tmp").exists() and (nested / "fresh.tmp").exists()
+    assert nested.is_dir()  # jamais de rmdir implicite
+
+
+@pytest.mark.parametrize("change", ["parent", "parent-symlink", "type", "permissions"])
+async def test_recursive_preview_parent_and_policy_changes(
+    client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
+) -> None:
+    root = tmp_path / "cache"
+    nested = root / "nested"
+    nested.mkdir(parents=True)
+    old_file(root / "first.tmp")
+    old_file(nested / "old.tmp")
+    monkeypatch.setattr(settings, "cleanup_roots", {"cache": str(root)})
+    monkeypatch.setattr(settings, "cleanup_enabled", True)
+    monkeypatch.setattr(module, "cleanup", Cleanup())
+    auth = await headers(client)
+    preview = await client.post(
+        "/api/v1/maintenance/cleanup/preview",
+        headers=auth,
+        json={"root": "cache", "recursive": True},
+    )
+    assert preview.status_code == 200
+    if change == "parent":
+        nested.rename(root / "saved")
+        nested.mkdir()
+        (root / "saved" / "old.tmp").rename(nested / "old.tmp")
+    elif change == "parent-symlink":
+        nested.rename(root / "saved")
+        nested.symlink_to(root / "saved", target_is_directory=True)
+    elif change == "type":
+        monkeypatch.setattr(settings, "cleanup_root_types", {"cache": "cache"})
+    else:
+        nested.chmod(0o777)
+    response = await client.post(
+        "/api/v1/maintenance/cleanup/execute",
+        headers=auth,
+        json={"token": preview.json()["token"], "confirm": True},
+    )
+    assert (
+        response.status_code == 409 if change == "type" else response.json()["status"] == "failed"
+    )
+    assert (root / "first.tmp").exists() and (nested / "old.tmp").exists()
+
+
+def test_recursive_depth_and_hardlinks(tmp_path: Path) -> None:
+    root = tmp_path / "cache"
+    root.mkdir()
+    old_file(root / "old.tmp")
+    os.link(root / "old.tmp", root / "hard.tmp")
+    assert module.scan_tree(str(root), 24, time.time(), True, "cache")[2] == ()
+    nested = root
+    for _ in range(9):
+        nested /= "nested"
+        nested.mkdir()
+    with pytest.raises(ValueError):
+        module.scan_tree(str(root), 24, time.time(), True, "cache")
+
+
+def test_recursive_size_and_entry_budgets(tmp_path: Path) -> None:
+    root = tmp_path / "cache"
+    root.mkdir()
+    target = root / "large.tmp"
+    with target.open("wb") as stream:
+        stream.truncate(129 * 1024 * 1024)  # fichier sparse temporaire, aucune donnée réelle
+    old = time.time() - 3 * 86400
+    os.utime(target, (old, old))
+    with pytest.raises(ValueError):
+        module.scan_tree(str(root), 24, time.time(), True, "cache")
+    target.unlink()
+    for index in range(1001):
+        (root / str(index)).touch()
+        os.utime(root / str(index), (old, old))
+    with pytest.raises(ValueError):
+        module.scan_tree(str(root), 24, time.time(), True, "cache")

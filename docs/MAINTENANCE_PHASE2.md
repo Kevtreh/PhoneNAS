@@ -287,3 +287,99 @@ complets sûrs (FR-B03). Auto-réparation, mode maintenance avec sauvegarde, rè
 actionnables et test d'envoi UI restent ouverts également. Ces éléments ne sont
 pas des tests matériels reportés : ce sont des fonctionnalités restant à coder.
 L'ordre imposé interdit de déclarer la Phase 3 commencée avant cette recette.
+
+## Mise à jour — nettoyage récursif et ressources des profils (2026-11-30)
+
+Les limitations FR-C01/FR-C03 du bilan précédent ci-dessus sont historiques.
+Ce lot implémente les extensions suivantes, sans les activer sur une machine réelle.
+
+### Nettoyage général de racines dédiées — FR-C01
+
+La requête `/maintenance/cleanup/preview` accepte `recursive` (false par défaut).
+L'UI expose cette case et invalide l'aperçu lorsqu'elle change. Les noms de racines
+restent configurés uniquement côté serveur, jamais de chemin envoyé par le client.
+
+`PHONENAS_CLEANUP_ROOT_TYPES` est une map JSON des labels vers :
+- `selective` (défaut compatible) : fichiers .tmp/.cache/.log ;
+- `cache` ou `temporary` : **tous les fichiers réguliers anciens** de cette racine ;
+- `logs` : .log, .log.N, .log.gz, .log.N.gz (N numérique).
+
+Les racines cache/temp doivent être des répertoires **jetables dédiés**, jamais HOME,
+le dépôt, un NAS, un répertoire applicatif complet ou des sauvegardes. Le type de
+sélection est affiché dans l'UI ; l'aperçu liste les chemins relatifs et volumes.
+Tout changement de chemin/type après aperçu fait refuser son exécution.
+L'activation du flag cleanup seule n'entraîne aucune suppression automatique.
+
+Parcours récursif openat/O_NOFOLLOW, 8 niveaux/256 dossiers/5000 entrées maximum ;
+aperçu entier refusé au dépassement, pas de sélection partielle cachée. Au plus
+1000 fichiers et 128 Mio ; âge minimum 1–8760 h. Liens symboliques/hardlinks et
+fichiers d'un autre propriétaire exclus. Sous-dossiers non privés ou autres systèmes
+de fichiers refusés. Aucun répertoire supprimé, même vide. Les volumes distants
+ou montages bind ne sont pas pris en charge (même st_dev ne prouve pas l'absence
+d'un bind mount) : n'en configurer aucun.
+
+Les empreintes fichier (inode/device/taille/mtime/ctime) et celles des parents
+(device/inode) sont capturées dans le plan serveur. Tous les candidats sont
+prévalidés avant le premier unlink, puis revérifiés juste avant leur suppression.
+Un parent remplacé ou devenu symlink provoque un refus. Les FDs sont fermés même
+en cas d'erreur. Race résiduelle avec un processus hostile du même UID : une chaîne
+de FDs ne constitue pas un confinement contre le propriétaire capable de renommer
+les répertoires pendant l'opération. Les erreurs après premier unlink donnent
+`partial`, jamais un succès inventé. Suppression définitive, sans restauration.
+
+Capacités 120 s après scan, liées au compte, usage unique et 32 aperçus maximum ;
+RBAC revérifié, garde thermique et audit préalable/final conservés. Tests uniquement
+sur répertoires temporaires. Aucun fichier du téléphone/dépôt/production supprimé.
+
+### Ressources des profils — FR-C03
+
+Migration additive `0009` : `workers`, `service_states`, `version`.
+Workers initiaux performance=8, balanced=4, eco=1 ; états services vides (aucun effet).
+Sauvegarder avant upgrade ; rollback schéma par restauration uniquement.
+
+`workers` (1–8) limite les providers simultanés via un sémaphore par cycle.
+L'intervalle et les timeouts isolés restent applicables ; la cadence réelle inclut
+le temps de collecte, notamment à un worker. Ce ne sont **pas** des processus
+Uvicorn : le déploiement API reste mono-worker. Un cycle déjà commencé termine
+avec sa limite initiale, le suivant utilise le nouveau profil.
+
+`service_states` est une map de noms de la liste blanche serveur vers `up`/`down`.
+Édition via PUT `/maintenance/power/{profil}`, lecture dans les profils.
+L'UI propose uniquement les noms du catalogue authentifié `/power/catalog`.
+Chaque édition/activation incrémente la version. Un retrait de liste blanche
+n'empêche pas de lire le profil ; il interdit d'appliquer sa politique obsolète.
+
+**Activation en deux temps par sécurité :** activer le profil change seulement les
+réglages internes ; ni démarrage de PhoneNAS ni tâche cron de profil ne modifient
+les services. Depuis le profil actif, GET `/power/{profil}/services` fournit un
+aperçu des états actuels/souhaités et de la version. Appliquer ensuite **un seul
+service à la fois** via POST `/power/{profil}/services/{nom}` avec :
+
+```json
+{"version":2,"expected_state":"up","confirm":true}
+```
+
+Le service doit appartenir à la politique et à la liste blanche, le profil rester
+actif/à la même version et l'acteur actif opérateur/admin. État inconnu/changé =
+refus 409, y compris relecture sous le verrou commun aux actions manuelles.
+Flag actions off = 403. L'UI requiert une confirmation par service, puis efface
+l'aperçu pour empêcher sa réutilisation involontaire. La commande et son audit
+passent par ServiceActions existant (argv fermé sv, timeout, compteur durable
+partagé de 3 mutations/10 min). Aucun batch de plusieurs mutations.
+
+Retour arrière : action inverse explicite dans le panneau Services, après
+vérification de l'état ; elle reste soumise aux mêmes permissions/budget et n'est
+pas garantie immédiatement si ce budget est épuisé. Un état final inconnu impose
+une inspection avant retry, pas une compensation automatique aveugle. Les tests
+simulent start/stop et ce retour arrière sans lancer sv ni intervenir sur Termux.
+
+### État actualisé
+
+FR-C01 : nettoyage cache/temp/logs de racines dédiées, aperçu et suppression,
+récursivité bornée et UI implémentés/testés PC. Limites de sécurité ci-dessus,
+pas un nettoyeur universel Android ; essais matériels REPORTÉS.
+FR-C03 : intervalle/concurrence/états services personnalisables, application
+explicite et garde thermique implémentés/testés PC/mock ; effets Android REPORTÉS.
+FR-B03 reste PARTIEL (pas de texte libre de logs tiers exposé sans schéma sûr).
+Auto-réparation, mode maintenance avec sauvegarde, règles actionnables et test
+d'envoi depuis l'UI restent ouverts. Phase 2 EN COURS, Phase 3 non ouverte.

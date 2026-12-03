@@ -41,7 +41,12 @@ class ServiceActions:
         self.locks: dict[str, asyncio.Lock] = {}
 
     async def execute(
-        self, name: str, action: str, actor_id: int, ip: str | None
+        self,
+        name: str,
+        action: str,
+        actor_id: int,
+        ip: str | None,
+        expected_state: Literal["up", "down"] | None = None,
     ) -> dict[str, str]:
         # Contrôle également dans le moteur : pas seulement à la frontière HTTP.
         if action not in COMMANDS:
@@ -58,6 +63,14 @@ class ServiceActions:
         if lock.locked():
             raise HTTPException(409, "Action déjà en cours")
         async with lock:
+            if expected_state is not None:
+                try:
+                    async with asyncio.timeout(3):
+                        current, _, _ = parse_service(await self.runner("sv", "status", name))
+                except (OSError, TimeoutError, UnicodeError):
+                    raise HTTPException(409, "État indisponible ; refaire l'aperçu") from None
+                if current != expected_state:
+                    raise HTTPException(409, "État modifié ; refaire l'aperçu")
             now = self.clock()
             attempts = self.attempts[name]
             while attempts and now - attempts[0] >= 600:

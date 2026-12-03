@@ -45,7 +45,8 @@ collector = Collector(
         BatteryProvider(),
         ThermalProvider(),
         ServiceProvider(settings.supervised_services),
-    ]
+    ],
+    workers=lambda: policy.workers,
 )
 router = APIRouter(prefix="/api/v1/system", tags=["monitoring"])
 

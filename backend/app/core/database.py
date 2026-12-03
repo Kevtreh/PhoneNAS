@@ -107,6 +107,9 @@ class ServiceEvent(Base):
 class PowerProfile(Base):
     __tablename__ = "power_profiles"
     name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    workers: Mapped[int] = mapped_column(Integer, default=4, server_default="4")
+    service_states: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, server_default="{}")
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     interval_s: Mapped[int] = mapped_column(Integer)
     pause_heavy: Mapped[bool] = mapped_column(Boolean)
     thermal_limit_c: Mapped[float] = mapped_column(Float)
