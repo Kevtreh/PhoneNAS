@@ -17,6 +17,7 @@ from app.core.config import settings
 
 router = APIRouter(prefix="/api/v1/service-logs", tags=["logs"])
 ACTIONS = {
+    "app.event",
     "login",
     "logout",
     "bootstrap",
@@ -64,7 +65,7 @@ def tail(path: str, query: str) -> list[dict[str, str]]:
                     or not isinstance(status, str)
                     or status not in STATUSES
                     or not isinstance(level, str)
-                    or level not in {"DEBUG", "INFO", "WARNING", "ERROR"}
+                    or level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
                     or not isinstance(ts, str)
                     or len(ts) > 40
                 ):

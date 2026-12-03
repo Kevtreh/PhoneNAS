@@ -11,6 +11,7 @@ from sqlalchemy import select, update
 from app.alert_rules import quiet, utc
 from app.core.config import settings
 from app.core.database import Alert, AlertRule, NotificationDelivery, Session, User
+from app.notification_channels import email_send, sms_send
 from app.power import policy
 
 # httpx journalise les URLs Telegram (qui contiennent le token) au niveau INFO.
@@ -22,9 +23,22 @@ lock = asyncio.Lock()
 worker_status = "disabled"
 
 
-async def send(channel: str, alert_id: int, client: httpx.AsyncClient) -> tuple[str, str]:
-    text = f"PhoneNAS : alerte {alert_id} active. Consulter la console."
+async def send(
+    channel: str, alert_id: int | list[int], client: httpx.AsyncClient
+) -> tuple[str, str]:
+    ids = alert_id if isinstance(alert_id, list) else [alert_id]
+    text = (
+        f"PhoneNAS : alerte {ids[0]} active. Consulter la console."
+        if len(ids) == 1
+        else "PhoneNAS : alertes "
+        + ", ".join(map(str, ids[:8]))
+        + " actives. Consulter la console."
+    )
     try:
+        if channel == "email":
+            return await asyncio.to_thread(email_send, text)
+        if channel == "sms":
+            return await sms_send(text)
         if channel == "telegram":
             if not settings.telegram_bot_token or not settings.telegram_chat_id:
                 return "failed", "unconfigured"
@@ -67,7 +81,7 @@ async def send(channel: str, alert_id: int, client: httpx.AsyncClient) -> tuple[
             return ("sent", "ok") if 200 <= response.status_code < 300 else ("failed", "http_error")
         return "failed", "unconfigured"
     except httpx.TimeoutException:
-        return "failed", "timeout"
+        return "unknown", "timeout"
     except (httpx.HTTPError, httpx.InvalidURL, ValueError):
         return "failed", "transport_error"
 
@@ -127,6 +141,7 @@ async def dispatch(client: httpx.AsyncClient, now: datetime | None = None) -> No
                 )
             )
             await db.commit()
+        groups: dict[str, list[tuple[int, int]]] = {}
         for delivery_id in ids:
             if not settings.notifications_enabled:
                 break
@@ -164,17 +179,27 @@ async def dispatch(client: httpx.AsyncClient, now: datetime | None = None) -> No
                     continue
                 channel, alert_id = delivery.channel, delivery.alert_id
                 await db.commit()
+            groups.setdefault(channel, []).append((delivery_id, alert_id))
+        for channel, items in groups.items():
+            if not settings.notifications_enabled:
+                for delivery_id, _ in items:
+                    await complete(
+                        delivery_id, "skipped", "disabled_after_claim", datetime.now(UTC)
+                    )
+                continue
             try:
                 async with asyncio.timeout(6):
-                    status, code = await send(channel, alert_id, client)
+                    status, code = await send(channel, [alert_id for _, alert_id in items], client)
             except TimeoutError:
-                status, code = "failed", "timeout"
+                status, code = "unknown", "timeout"
             except asyncio.CancelledError:
-                await asyncio.shield(
-                    complete(delivery_id, "unknown", "cancelled", datetime.now(UTC))
-                )
+                for delivery_id, _ in items:
+                    await asyncio.shield(
+                        complete(delivery_id, "unknown", "cancelled", datetime.now(UTC))
+                    )
                 raise
-            await complete(delivery_id, status, code, datetime.now(UTC))
+            for delivery_id, _ in items:
+                await complete(delivery_id, status, code, datetime.now(UTC))
 
 
 async def loop() -> None:

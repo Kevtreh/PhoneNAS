@@ -1,3 +1,4 @@
+import AlertsPanel from '../components/AlertsPanel'
 import { useEffect, useState } from 'react'
 import MaintenancePanel from '../components/MaintenancePanel'
 import LogsPanel from '../components/LogsPanel'
@@ -271,6 +272,7 @@ export default function Dashboard() {
           <ServicesPanel token={token} />
           <LogsPanel token={token} />
           <MaintenancePanel token={token} />
+          <AlertsPanel token={token} />
           <UsersPanel token={token} />
         </>
       )}

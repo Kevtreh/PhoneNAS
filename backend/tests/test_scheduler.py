@@ -151,3 +151,63 @@ async def test_validation_does_not_echo_unknown_key(client: httpx.AsyncClient) -
     )
     assert response.status_code == 422
     assert secret_key not in response.text and "private-value" not in response.text
+
+
+async def test_sqlite_optimize_audit_and_thermal_guard(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.database import Audit
+
+    headers = await auth(client)
+    body = {"name": "optimize", "action": "database.optimize", "cron": "0 3 * * *", "enabled": True}
+    created = await client.post("/api/v1/maintenance/tasks", headers=headers, json=body)
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+    path = f"/api/v1/maintenance/tasks/{task_id}/run"
+    assert (await client.post(path, headers=headers)).status_code == 403
+    monkeypatch.setattr(settings, "maintenance_jobs_enabled", True)
+    monkeypatch.setattr(scheduler, "heavy_allowed", lambda: False)
+    assert (await client.post(path, headers=headers)).status_code == 423
+    monkeypatch.setattr(scheduler, "heavy_allowed", lambda: True)
+    result = await client.post(path, headers=headers)
+    assert result.status_code == 200 and result.json()["status"] == "ok"
+    async with scheduler.Session() as db:
+        actions = list(await db.scalars(select(Audit).where(Audit.target == f"task:{task_id}")))
+        assert any(row.action == "tasks.run" and row.status == "requested" for row in actions)
+        assert any(row.status == "ok" for row in actions)
+    assert (await client.post(path, headers=headers)).status_code == 429
+
+
+async def test_managed_logs_named_action(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    import logging
+
+    from app import managed_logs
+
+    headers = await auth(client)
+    root = tmp_path / "logs"
+    root.mkdir(mode=0o700)
+    monkeypatch.setattr(settings, "managed_log_directory", str(root))
+    monkeypatch.setattr(settings, "maintenance_jobs_enabled", True)
+    monkeypatch.setattr(scheduler, "heavy_allowed", lambda: True)
+    managed_logs.start()
+    try:
+        assert managed_logs.handler is not None
+        managed_logs.handler.handle(
+            logging.LogRecord("app", logging.WARNING, "", 0, "private-message", (), None)
+        )
+        created = await client.post(
+            "/api/v1/maintenance/tasks",
+            headers=headers,
+            json={"name": "rotate", "action": "logs.rotate", "cron": "0 0 * * *", "enabled": True},
+        )
+        assert created.status_code == 201
+        response = await client.post(
+            f"/api/v1/maintenance/tasks/{created.json()['id']}/run", headers=headers
+        )
+        assert response.json()["status"] == "ok"
+        assert len(list(root.glob("phonenas.*.log"))) == 1
+        assert (root / "phonenas.log").read_text() == ""
+    finally:
+        managed_logs.stop()

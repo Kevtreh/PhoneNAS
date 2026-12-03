@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
     latency_port: int = Field(default=443, ge=1, le=65535)
     service_log_paths: dict[str, str] = Field(default_factory=dict)
+    managed_log_directory: str = Field(default="", repr=False)
+    managed_log_max_bytes: int = Field(default=1048576, ge=1024, le=16777216)
+    managed_log_backups: int = Field(default=7, ge=1, le=30)
+    managed_log_retention_days: int = Field(default=30, ge=1, le=365)
     maintenance_jobs_enabled: bool = False
     cleanup_enabled: bool = False
     cleanup_roots: dict[str, str] = Field(default_factory=dict)
@@ -28,6 +32,13 @@ class Settings(BaseSettings):
     managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()
     notifications_enabled: bool = False
+    smtp_host: str = Field(default="", repr=False, max_length=253)
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str = Field(default="", repr=False)
+    smtp_password: str = Field(default="", repr=False)
+    smtp_from: str = Field(default="", repr=False, max_length=254)
+    smtp_to: str = Field(default="", repr=False, max_length=254)
+    sms_to: str = Field(default="", repr=False, max_length=16)
     ntfy_url: str = Field(default="", repr=False, max_length=2048)
     ntfy_token: str = Field(default="", repr=False)
     telegram_bot_token: str = Field(default="", repr=False)

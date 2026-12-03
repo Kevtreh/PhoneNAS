@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import CurrentUser, require_admin
 from app.core.config import settings
 from app.core.database import Alert, AlertRule, Audit, NotificationDelivery, Session, User
+from app.notification_channels import email_ready, sms_ready
 from app.power import policy
 from app.providers.collector import Snapshot
 from app.service_actions import operator
@@ -38,6 +39,8 @@ def utc(value: datetime) -> datetime:
 
 
 def quiet(rule: AlertRule, now: datetime) -> bool:
+    if rule.severity == "critical":
+        return False
     start, end = rule.quiet_start, rule.quiet_end
     if start is None or end is None:
         return False
@@ -51,10 +54,13 @@ class RuleBody(BaseModel):
     metric_key: str = Field(max_length=192, pattern=r"^[a-z][a-z0-9_]*\.[A-Za-z0-9_.-]+$")
     operator: Literal["gt", "ge", "lt", "le", "eq", "ne"] = "ge"
     threshold: float = Field(allow_inf_nan=False, ge=-1e15, le=1e15)
+    hysteresis: float = Field(default=0, allow_inf_nan=False, ge=0, le=1e15)
     duration_s: int = Field(default=0, ge=0, le=86400)
     cooldown_s: int = Field(default=900, ge=60, le=86400)
     severity: Literal["info", "warning", "critical"] = "warning"
-    channels: list[Literal["telegram", "ntfy"]] = Field(default_factory=list, max_length=2)
+    channels: list[Literal["telegram", "ntfy", "email", "sms"]] = Field(
+        default_factory=list, max_length=4
+    )
     enabled: bool = False
     quiet_start: int | None = Field(default=None, ge=0, le=23)
     quiet_end: int | None = Field(default=None, ge=0, le=23)
@@ -65,6 +71,8 @@ class RuleBody(BaseModel):
             raise ValueError("Renseigner les deux bornes de silence")
         if self.quiet_start is not None and self.quiet_start == self.quiet_end:
             raise ValueError("Bornes de silence identiques interdites")
+        if self.hysteresis and self.operator in {"eq", "ne"}:
+            raise ValueError("Hystérésis réservée aux inégalités")
         if len(set(self.channels)) != len(self.channels):
             raise ValueError("Canaux dupliqués")
         return self
@@ -168,7 +176,13 @@ async def evaluate_batch(db: AsyncSession, samples: list[Snapshot], now: datetim
                 rule.pending_since = None
                 rule.observed_state = "unknown"
                 continue
-            if not OPERATORS[rule.operator](value, rule.threshold):
+            threshold = rule.threshold
+            if active:
+                if rule.operator in {"gt", "ge"}:
+                    threshold -= rule.hysteresis
+                elif rule.operator in {"lt", "le"}:
+                    threshold += rule.hysteresis
+            if not OPERATORS[rule.operator](value, threshold):
                 rule.pending_since = None
                 rule.observed_state = "normal"
                 if active:
@@ -309,11 +323,20 @@ async def edit(rule_id: int, body: RuleBody, user: Admin, request: Request) -> R
 
 
 @router.get("", response_model=list[AlertView])
-async def alerts(user: CurrentUser, before: int | None = Query(None, gt=0)) -> list[AlertView]:
+async def alerts(
+    user: CurrentUser,
+    before: int | None = Query(None, gt=0),
+    status: Literal["open", "acknowledged", "resolved"] | None = None,
+    severity: Literal["info", "warning", "critical"] | None = None,
+) -> list[AlertView]:
     async with Session() as db:
         query = select(Alert).order_by(Alert.id.desc()).limit(100)
         if before is not None:
             query = query.where(Alert.id < before)
+        if status is not None:
+            query = query.where(Alert.status == status)
+        if severity is not None:
+            query = query.where(Alert.severity == severity)
         return [AlertView.model_validate(row) for row in await db.scalars(query)]
 
 
@@ -370,6 +393,8 @@ async def deliveries(
 @router.get("/channels")
 async def channels(user: CurrentUser) -> dict[str, object]:
     return {
+        "email_configured": email_ready(),
+        "sms_configured": sms_ready(),
         "enabled": settings.notifications_enabled,
         "telegram_configured": bool(settings.telegram_bot_token and settings.telegram_chat_id),
         "ntfy_configured": bool(settings.ntfy_url),

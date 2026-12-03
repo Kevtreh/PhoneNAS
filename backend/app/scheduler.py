@@ -14,6 +14,8 @@ from sqlalchemy.exc import IntegrityError
 from app.core.auth import CurrentUser, require_admin
 from app.core.config import settings
 from app.core.database import Audit, ScheduledTask, Session, TaskRun, User
+from app.database_maintenance import optimize
+from app.managed_logs import rotate as rotate_logs
 from app.metric_store import write_samples
 from app.power import heavy_allowed, mutate
 from app.service_actions import operator
@@ -23,7 +25,14 @@ Admin = Annotated[User, Depends(require_admin)]
 Operator = Annotated[User, Depends(operator)]
 lock = asyncio.Lock()
 scheduler_status = "disabled"
-Actions = Literal["metrics.purge", "power.performance", "power.balanced", "power.eco"]
+Actions = Literal[
+    "metrics.purge",
+    "database.optimize",
+    "logs.rotate",
+    "power.performance",
+    "power.balanced",
+    "power.eco",
+]
 
 
 def next_time(cron: str, now: datetime) -> datetime:
@@ -139,7 +148,10 @@ async def run_task(task_id: int, actor_id: int | None, ip: str | None = None) ->
             # Une édition peut reporter une tâche entre le SELECT de tick et le claim.
             if actor_id is None and task.next_run.replace(tzinfo=UTC) > now:
                 raise HTTPException(409, "Occurrence reportée depuis la sélection")
-            if task.action == "metrics.purge" and not heavy_allowed():
+            if (
+                task.action in {"metrics.purge", "database.optimize", "logs.rotate"}
+                and not heavy_allowed()
+            ):
                 raise HTTPException(423, "Maintenance lourde suspendue")
             previous = await db.scalar(
                 select(TaskRun)
@@ -169,6 +181,10 @@ async def run_task(task_id: int, actor_id: int | None, ip: str | None = None) ->
                 async with Session() as db:
                     await write_samples(db, [], now)
                     await db.commit()
+            elif action == "logs.rotate":
+                rotate_logs()
+            elif action == "database.optimize":
+                await optimize()
             elif action in {"power.performance", "power.balanced", "power.eco"}:
                 await mutate(action.split(".")[1], executor_id, ip)
             else:

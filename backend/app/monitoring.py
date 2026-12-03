@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 
-from app import notifications
+from app import managed_logs, notifications
 from app.alert_rules import evaluate_batch
 from app.alert_rules import lock as rules_lock
 from app.core.auth import CurrentUser
@@ -85,6 +85,7 @@ async def run() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await load_policy()
+    managed_logs.start()
     task = asyncio.create_task(run(), name="phonenas-collector")
     scheduled = asyncio.create_task(scheduler_loop(), name="phonenas-scheduler")
     notifier = asyncio.create_task(notifications.loop(), name="phonenas-notifications")
@@ -103,7 +104,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     await scheduled
             finally:
                 with suppress(asyncio.CancelledError):
-                    await notifier
+                    try:
+                        await notifier
+                    finally:
+                        managed_logs.stop()
 
 
 @router.get("/overview", response_model=Snapshot)

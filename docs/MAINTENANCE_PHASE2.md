@@ -200,3 +200,90 @@ Aucune validation Android ou livraison externe réelle.
   conservatrice), exception critique du cahier non implémentée. PARTIEL.
 - FR-D07/08 : historique JSON paginé disponible, mais page avec filtres et bouton
   test d'envoi absents. Pas de pré-règles activées automatiquement.
+
+## Mise à jour — lot de finalisation 2026-11-30
+
+Les limites du lot initial ci-dessus sont conservées comme historique ; les points
+suivants les remplacent pour le code actuel.
+
+### Alertes
+
+- Dashboard : formulaire admin création/édition (désactivé par défaut), confirmation
+  avant activation ; historique avec filtres état/sévérité et pagination ; opérateur
+  acquittement/résolution (confirmation pour résolution), lecteur sans mutation.
+- Migration additive `0008` : `hysteresis` = 0 pour les règles existantes.
+  Pour ge/gt, le seuil de retour à la normale est diminué de l'hystérésis ; pour
+  le/lt il est augmenté. La frontière conserve le comparateur choisi. Une valeur
+  dans la bande ne déclenche pas un nouvel épisode ; un épisode actif y demeure.
+  Hystérésis non nulle refusée pour eq/ne. Valeurs absentes = toujours inconnues.
+- Anti-spam : déduplication, cooldown durable et regroupement des intentions
+  éligibles par canal dans un tick (8 maximum, pas de fenêtre supplémentaire).
+  Chaque intention conserve son résultat ; une notification peut contenir plusieurs
+  IDs. Ce n'est pas une agrégation statistique ni une garantie exactly-once.
+- Critiques : ignorent désormais les plages de silence UTC (FR-D06).
+- E-mail : bibliothèque standard, SMTP TLS implicite uniquement (port 465 par défaut),
+  validation de certificat/nom, pas de fallback en clair, un destinataire validé,
+  aucun debug SMTP. Variables `PHONENAS_SMTP_HOST/PORT/USERNAME/PASSWORD/FROM/TO`.
+- SMS : commande fermée `termux-sms-send -n <numéro E.164> <message>`, sans shell,
+  stdout/stderr supprimés, timeout 4 s et processus récolté. Variable
+  `PHONENAS_SMS_TO` ; APK Termux:API et permission nécessaires, coûts opérateur possibles.
+- Les quatre canaux restent soumis au flag global off et aux règles off par défaut.
+  Paramètres/destinations non exposés par l'API. Les tests SMTP/SMS sont simulés.
+  SMTP est exécuté dans un thread stdlib : l'annulation du worker ne peut pas rappeler
+  un envoi déjà commencé ; résultat local inconnu, jamais de replay automatique.
+  Les timeouts de transport peuvent correspondre à une livraison distante effective.
+
+### Rotation/rétention des logs PhoneNAS — FR-C02
+
+`PHONENAS_MANAGED_LOG_DIRECTORY` vide par défaut. Configurer uniquement un répertoire
+local dédié privé précréé (0700), jamais un dossier NAS/de production. Fichiers 0600,
+parents ouverts avec O_NOFOLLOW. Le journal est `phonenas.log`, les archives portent
+un nom fermé `phonenas.<timestamp>.<aléatoire>.log`. Un seul processus écrivain.
+
+`PHONENAS_MANAGED_LOG_MAX_BYTES` (1 Kio–16 Mio, défaut 1 Mio),
+`PHONENAS_MANAGED_LOG_BACKUPS` (1–30, défaut 7),
+`PHONENAS_MANAGED_LOG_RETENTION_DAYS` (1–365, défaut 30).
+Rotation à la taille, purge au démarrage/rotation selon âge **et** nombre conservé.
+Planifier l'action fermée `logs.rotate` pour une purge régulière même à faible trafic.
+Le scheduler conserve ses flags off, compte admin propriétaire revérifié, garde
+thermique, pré-audit et historique. L'UI maintenance propose cette action.
+
+**Activer le répertoire vaut autorisation de purge irréversible des seules archives
+PhoneNAS correspondantes ; sauvegarder avant activation. Aucun répertoire réel n'a
+été activé ici.** Les logs tiers du tail ne sont jamais renommés/supprimés par ce
+mécanisme. Symlinks/hardlinks/fichiers non privés refusés, scan 5000 entrées maximum.
+Fail closed sans réimprimer une exception ou le message original. Courses possibles
+avec un autre processus malveillant du même UID : pas de sandbox POSIX indépendante.
+
+Le format écrit n'évalue jamais message/args/exc_info : uniquement timestamp,
+niveau fermé, action `app.event`, statut ok/failed. Il fournit un signal applicatif
+sans secrets, pas un diagnostic textuel complet. Pour le voir dans l'UI logs,
+configurer explicitement `PHONENAS_SERVICE_LOG_PATHS` vers ce fichier ; ne pas ajouter
+ce chemin aux racines cleanup. L'audit détaillé reste dans la base.
+
+### Maintenance SQLite — FR-C05
+
+Action nommée `database.optimize`, disponible dans l'UI et le scheduler.
+`PRAGMA optimize` est un littéral fixe exécuté par SQLAlchemy (nécessaire car pas
+un CRUD ORM), jamais de SQL/chemin fourni par le client. Garde thermique, compte,
+budget une fois/minute, pré-audit/historique identiques aux autres tâches.
+Watchdog 15 s, busy_timeout SQLite 5 s ; aucune réécriture VACUUM de toute la base.
+La purge des métriques reste l'action séparée `metrics.purge`, selon les rétentions
+existantes ; agrégats journaliers non supprimés. Sauvegarder avant maintenance.
+
+### État de sortie honnête
+
+FR-D01/D03/D07 : implémentés et testés PC/mock, UI incluse ;
+FR-D02 : quatre adaptateurs implémentés/testés mock, livraison réelle REPORTÉE ;
+FR-D04 : hystérésis, cooldown, déduplication et regroupement borné implémentés ;
+FR-D06 : silence avec exception critique implémenté.
+FR-C02 : rotation/rétention des logs propres implémentée/testée, logs tiers hors
+périmètre de cette rotation ; FR-B03 reste PARTIEL pour les messages tiers complets.
+FR-C05 : purge et optimisation SQLite implémentées/testées PC.
+
+La Phase 2 n'est pas clôturée : notamment profils workers/services actifs (FR-C03),
+nettoyage plus général que le sous-ensemble plat autorisé (FR-C01), logs tiers
+complets sûrs (FR-B03). Auto-réparation, mode maintenance avec sauvegarde, règles
+actionnables et test d'envoi UI restent ouverts également. Ces éléments ne sont
+pas des tests matériels reportés : ce sont des fonctionnalités restant à coder.
+L'ordre imposé interdit de déclarer la Phase 3 commencée avant cette recette.

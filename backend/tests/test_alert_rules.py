@@ -350,3 +350,75 @@ async def test_disabled_owner_and_resolved_queue_skip(
     ] == "skipped"
     assert (await client.get("/api/v1/alerts?before=1", headers=headers)).json() == []
     assert (await client.get("/api/v1/alerts/deliveries?before=1", headers=headers)).json() == []
+
+
+@pytest.mark.parametrize(
+    ("op", "trigger", "band", "clear"),
+    [
+        ("ge", 50, 46, 44),
+        ("gt", 51, 46, 45),
+        ("le", 50, 54, 56),
+        ("lt", 49, 54, 55),
+    ],
+)
+async def test_hysteresis_episode_boundaries(
+    client: httpx.AsyncClient, op: str, trigger: float, band: float, clear: float
+) -> None:
+    _, headers, base = await rule(client, operator=op, hysteresis=5)
+    await evaluate(base, [(0, band)])
+    assert (await client.get("/api/v1/alerts", headers=headers)).json() == []
+    await evaluate(base, [(10, trigger), (20, band)])
+    rows = (await client.get("/api/v1/alerts?status=open&severity=warning", headers=headers)).json()
+    assert len(rows) == 1
+    await evaluate(base, [(30, clear)])
+    assert (await client.get("/api/v1/alerts?status=open", headers=headers)).json() == []
+    assert len((await client.get("/api/v1/alerts?status=resolved", headers=headers)).json()) == 1
+    assert (await client.get("/api/v1/alerts?severity=critical", headers=headers)).json() == []
+    assert (await client.get("/api/v1/alerts?status=invalid", headers=headers)).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "values",
+    [{"hysteresis": -1}, {"hysteresis": 2, "operator": "eq"}, {"hysteresis": 2, "operator": "ne"}],
+)
+async def test_invalid_hysteresis(client: httpx.AsyncClient, values: dict[str, object]) -> None:
+    _, headers, _ = await rule(client)
+    body = {"name": "invalid", "metric_key": "cpu.usage_percent", "threshold": 50, **values}
+    assert (
+        await client.post("/api/v1/alerts/rules", headers=headers, json=body)
+    ).status_code == 422
+
+
+async def test_group_multiple_rules_per_channel(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "notifications_enabled", True)
+    monkeypatch.setattr(settings, "telegram_bot_token", "private-test-token")
+    monkeypatch.setattr(settings, "telegram_chat_id", "chat")
+    _, headers, base = await rule(client, name="first")
+    await rule(client, name="second")
+    await evaluate(base, [(0, 80), (10, 80)])
+    requests = []
+
+    async def transport(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        async with notifications.Session() as db:
+            deliveries = list(await db.scalars(select(NotificationDelivery)))
+            assert len(deliveries) == 2 and all(row.status == "sending" for row in deliveries)
+        return httpx.Response(200, json={"ok": True})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as client_http:
+        await notifications.dispatch(client_http, base + timedelta(seconds=10))
+    assert len(requests) == 1 and b"alertes 1, 2 actives" in requests[0].content
+    rows = (await client.get("/api/v1/alerts/deliveries", headers=headers)).json()
+    assert len(rows) == 2 and all(row["status"] == "sent" for row in rows)
+
+
+async def test_critical_bypasses_quiet_hours(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "notifications_enabled", True)
+    _, headers, base = await rule(client, severity="critical", quiet_start=0, quiet_end=23)
+    await evaluate(base, [(0, 80)])
+    rows = (await client.get("/api/v1/alerts/deliveries", headers=headers)).json()
+    assert len(rows) == 1

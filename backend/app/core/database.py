@@ -140,6 +140,7 @@ class AlertRule(Base):
     metric_key: Mapped[str] = mapped_column(String(192))
     operator: Mapped[str] = mapped_column(String(8))
     threshold: Mapped[float] = mapped_column(Float)
+    hysteresis: Mapped[float] = mapped_column(Float, default=0, server_default="0")
     duration_s: Mapped[int] = mapped_column(Integer)
     cooldown_s: Mapped[int] = mapped_column(Integer)
     severity: Mapped[str] = mapped_column(String(16))

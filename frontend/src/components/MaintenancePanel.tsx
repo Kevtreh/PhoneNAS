@@ -373,6 +373,8 @@ export default function MaintenancePanel({ token }: { token: string }) {
               Action planifiée
               <select className="ml-2 rounded bg-neutral-800 p-2" name="action">
                 <option value="metrics.purge">Purge métriques selon rétention</option>
+                <option value="database.optimize">Optimiser SQLite</option>
+                <option value="logs.rotate">Rotation et rétention des logs PhoneNAS</option>
                 <option value="power.performance">Profil performance</option>
                 <option value="power.balanced">Profil équilibré</option>
                 <option value="power.eco">Profil éco</option>
