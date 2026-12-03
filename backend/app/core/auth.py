@@ -1,0 +1,210 @@
+"""Authentification : Argon2id, refresh rotatif, révocation immédiate côté serveur."""
+
+import asyncio
+import hashlib
+import secrets
+import time
+from collections import OrderedDict
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+from sqlalchemy import select, update
+
+from app.core.config import settings
+from app.core.database import Audit, LoginSession, Session, User
+
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+hasher = PasswordHasher()
+# Secret éphémère en développement ; obligatoire et stable en production.
+signing_key = settings.secret_key or secrets.token_urlsafe(48)
+bearer = HTTPBearer(auto_error=False)
+failures: OrderedDict[str, tuple[int, float]] = OrderedDict()
+hash_slots = asyncio.Semaphore(2)
+dummy_hash = hasher.hash(secrets.token_urlsafe(32))
+
+
+class Credentials(BaseModel):
+    username: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
+    password: str = Field(min_length=1, max_length=256)
+
+
+class Identity(BaseModel):
+    id: int
+    username: str
+    role: str
+
+
+def digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def access(user: User, session_id: str) -> str:
+    now = datetime.now(UTC)
+    return jwt.encode(
+        {
+            "sub": str(user.id),
+            "sid": session_id,
+            "type": "access",
+            "iat": now,
+            "exp": now + timedelta(minutes=settings.access_token_ttl_min),
+            "iss": "phonenas",
+            "aud": "phonenas",
+        },
+        signing_key,
+        algorithm="HS256",
+    )
+
+
+def set_refresh(response: Response, token: str) -> None:
+    response.set_cookie(
+        "refresh",
+        token,
+        httponly=True,
+        secure=settings.env == "production",
+        samesite="strict",
+        path="/api/v1/auth",
+        max_age=settings.refresh_token_ttl_days * 86400,
+    )
+    response.headers["Cache-Control"] = "no-store"
+
+
+async def current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> User:
+    try:
+        if credentials is None:
+            raise ValueError
+        claims = jwt.decode(
+            credentials.credentials,
+            signing_key,
+            algorithms=["HS256"],
+            issuer="phonenas",
+            audience="phonenas",
+            options={"require": ["exp", "iat", "sub", "sid", "type"]},
+        )
+        if claims["type"] != "access":
+            raise ValueError
+        async with Session() as db:
+            session = await db.get(LoginSession, claims["sid"])
+            user = await db.get(User, int(claims["sub"]))
+            if (
+                not session
+                or session.revoked
+                or not user
+                or not user.is_active
+                or session.user_id != user.id
+                or session.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC)
+            ):
+                raise ValueError
+            return user
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
+        raise HTTPException(401, "Authentification requise") from None
+
+
+CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def require_admin(user: CurrentUser) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Rôle administrateur requis")
+    return user
+
+
+@router.post("/login")
+async def login(body: Credentials, request: Request, response: Response) -> dict[str, str]:
+    ip = request.client.host if request.client else "unknown"
+    keys = [digest("ip:" + ip), digest("user:" + body.username)]
+    now = time.monotonic()
+    if any(failures.get(k, (0, 0))[0] >= 5 and now - failures[k][1] < 900 for k in keys):
+        raise HTTPException(429, "Réessayer plus tard", headers={"Retry-After": "900"})
+    async with Session() as db:
+        user = await db.scalar(select(User).where(User.username == body.username))
+        valid: bool
+        try:
+            async with hash_slots:
+                valid = await asyncio.to_thread(
+                    hasher.verify, user.password_hash if user else dummy_hash, body.password
+                )
+        except VerificationError:
+            valid = False
+        if not valid or not user or not user.is_active:
+            for key in keys:
+                count, ts = failures.get(key, (0, now))
+                failures[key] = (count + 1 if now - ts < 900 else 1, now)
+                failures.move_to_end(key)
+            while len(failures) > 4096:
+                failures.popitem(last=False)
+            db.add(Audit(action="login", status="denied", user_id=user.id if user else None))
+            await db.commit()
+            raise HTTPException(401, "Identifiants invalides")
+        token, sid = secrets.token_urlsafe(48), secrets.token_hex(24)
+        db.add(
+            LoginSession(
+                id=sid,
+                user_id=user.id,
+                token_hash=digest(token),
+                expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_ttl_days),
+            )
+        )
+        db.add(Audit(action="login", status="ok", user_id=user.id))
+        await db.commit()
+        for key in keys:
+            failures.pop(key, None)
+        set_refresh(response, token)
+        return {"access_token": access(user, sid), "token_type": "bearer"}
+
+
+@router.post("/refresh")
+async def refresh(request: Request, response: Response) -> dict[str, str]:
+    token = request.cookies.get("refresh", "")
+    async with Session() as db:
+        session = await db.scalar(
+            select(LoginSession).where(LoginSession.token_hash == digest(token))
+        )
+        if (
+            not session
+            or session.revoked
+            or session.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC)
+        ):
+            raise HTTPException(401, "Session expirée")
+        user = await db.get(User, session.user_id)
+        if not user or not user.is_active:
+            raise HTTPException(401, "Session expirée")
+        new_token = secrets.token_urlsafe(48)
+        result = await db.execute(
+            update(LoginSession)
+            .where(
+                LoginSession.id == session.id,
+                LoginSession.token_hash == digest(token),
+                LoginSession.revoked.is_(False),
+            )
+            .values(token_hash=digest(new_token))
+        )
+        if result.rowcount != 1:  # type: ignore[attr-defined]
+            raise HTTPException(401, "Session expirée")
+        await db.commit()
+        set_refresh(response, new_token)
+        return {"access_token": access(user, session.id), "token_type": "bearer"}
+
+
+@router.post("/logout", status_code=204)
+async def logout(request: Request, response: Response, user: CurrentUser) -> None:
+    # Révocation de toutes les sessions du compte : aucun access token ne survit au logout.
+    async with Session() as db:
+        await db.execute(
+            update(LoginSession).where(LoginSession.user_id == user.id).values(revoked=True)
+        )
+        db.add(Audit(action="logout", status="ok", user_id=user.id))
+        await db.commit()
+    response.delete_cookie("refresh", path="/api/v1/auth")
+
+
+@router.get("/me", response_model=Identity)
+async def me(user: CurrentUser) -> Identity:
+    return Identity(id=user.id, username=user.username, role=user.role)

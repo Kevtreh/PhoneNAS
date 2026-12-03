@@ -523,3 +523,16 @@
 - Aucun changement frontend ni nouveau package. Aucun endpoint de monitoring non authentifié ajouté. RAM/CPU cibles et compatibilité Pixel NON mesurés.
 - Risques : threads fichiers non interrompus par timeout (limités aux fichiers locaux), permissions Android inchangées. Aucun critère J1/J2 coché sans preuve.
 - Prochaines actions (ordre) : (1) migrations ORM ; (2) auth Argon2id, jetons révocables, RBAC, limitation et audit ; (3) persistance/agrégats/collecte périodique ; (4) API protégée et interface ; (5) services/alertes et tests Pixel en fin de développement.
+
+### Session 2026-11-30 — Suite Phase 1
+- EN COURS : socle ORM/migration initiale, comptes et sessions, authentification sécurisée et API protégée (FR-F01/F02/F03/F05). J1 Pixel toujours REPORTÉ ; J2 non acquis. Phases 2–6 non démarrées.
+- Changement sensible : schéma initial Alembic, uniquement sur base neuve ; sauvegarde requise avant migration d’une base existante. Retour arrière : arrêter le backend et restaurer la sauvegarde ; aucune migration destructive automatique au démarrage.
+
+#### Bilan — socle applicatif Phase 1 (2026-11-30)
+- Durée non chronométrée. Implémenté : ORM utilisateurs/sessions/audit/snapshots, migration Alembic 0001, bootstrap local masqué sans compte par défaut ; auth Argon2id, JWT courts, refresh cookie rotatif haché, révocation serveur, garde admin, verrouillage compte/IP après échecs, audit minimal. FR-F01/F02/F03/F05 restent PARTIELS, pas de gestion des comptes/UI admin complète.
+- Implémenté : collecte périodique 5 s, écriture transactionnelle par lots 30 s et purge brute 24 h, API overview/history/CSV/SSE protégée. Interface connexion/cartes/historique CPU/CSV et rafraîchissement polling 5 s. FR-A11/A12 PARTIELS : SSE serveur présent, client polling, agrégats/zoom et rétention longue absents.
+- Preuves PC : 15 tests backend passent, couverture 84,52 % ; ruff check/format et mypy strict (12 fichiers) OK ; migration réelle SQLite temporaire `alembic upgrade head` puis `alembic check` : aucun écart ORM. Frontend : build TS strict OK (78,58 Ko JS gzip), ESLint OK, Vitest 1/1 (test squelette seulement).
+- Aucun package supplémentaire, aucune manipulation du téléphone, aucun déploiement permanent. Documentation : `docs/DEVELOPPEMENT_PHASE1.md` décrit lancement et limites. J2 NON coché, Phase 1 PARTIELLE.
+- Écarts au cahier : §11.1 snapshot JSON temporaire au lieu de métriques normalisées ; §9.5 agrégats/rétention longue absents ; §9.4 interface encore polling. À corriger avant clôture, sans abandon des exigences M.
+- Risques ouverts : limiteur mémoire mono-worker/redémarrage, concurrence d’auth à durcir, validation Pixel et dépendances natives reportées, audit minimal, absence d’indicateur de panne de persistance. Aucun secret dans le dépôt ; secret de production requis, secret dev éphémère.
+- Prochaines actions : (1) normalisation métriques/agrégats ; (2) providers manquants/services et Telegram ; (3) SSE/refresh côté UI et tests métier ; (4) durcissement auth/audit et tests sécurité ; (5) validation E2E/performance/Pixel finale.

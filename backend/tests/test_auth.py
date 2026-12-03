@@ -1,0 +1,103 @@
+from collections.abc import AsyncIterator
+
+import httpx
+import pytest
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.bootstrap import create_admin
+from app.core import auth
+from app.core.database import Base
+from app.main import app
+
+
+@pytest.fixture
+async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # type: ignore[no-untyped-def]
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/test.db")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(auth, "Session", factory)
+    monkeypatch.setattr("app.bootstrap.Session", factory)
+    auth.failures.clear()
+    await create_admin("admin", "a-long-test-password")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as c:
+        yield c
+    await engine.dispose()
+
+
+async def test_lifecycle(client: httpx.AsyncClient) -> None:
+    assert (await client.get("/api/v1/auth/me")).status_code == 401
+    login = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    me = await client.get("/api/v1/auth/me", headers=headers)
+    assert me.json() == {"id": 1, "username": "admin", "role": "admin"}
+    old_refresh = client.cookies.get("refresh")
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200
+    assert client.cookies.get("refresh") != old_refresh
+    assert (await client.post("/api/v1/auth/logout", headers=headers)).status_code == 204
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 401
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 401
+
+
+async def test_invalid_and_lockout(client: httpx.AsyncClient) -> None:
+    for _ in range(5):
+        assert (
+            await client.post("/api/v1/auth/login", json={"username": "admin", "password": "bad"})
+        ).status_code == 401
+    assert (
+        await client.post(
+            "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+        )
+    ).status_code == 429
+    assert (
+        await client.get("/api/v1/auth/me", headers={"Authorization": "Bearer nonsense"})
+    ).status_code == 401
+
+
+async def test_bootstrap_guard(client: httpx.AsyncClient) -> None:
+    with pytest.raises(ValueError):
+        await create_admin("other", "a-long-test-password")
+    with pytest.raises(ValueError):
+        await create_admin("other", "short")
+
+
+async def test_reader_forbidden(client: httpx.AsyncClient) -> None:
+    from app.core.database import User
+
+    with pytest.raises(Exception) as error:
+        auth.require_admin(User(id=2, username="reader", role="reader"))
+    assert error.value.status_code == 403
+
+
+async def test_monitoring(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from datetime import UTC, datetime
+
+    from app import monitoring
+    from app.providers.collector import Snapshot
+
+    monkeypatch.setattr(monitoring, "Session", auth.Session)
+    assert (await client.get("/api/v1/system/overview")).status_code == 401
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    monitoring.collector.history.clear()
+    assert (await client.get("/api/v1/system/overview", headers=headers)).status_code == 503
+    sample = Snapshot(timestamp=datetime.now(UTC), metrics={"cpu": {"usage_percent": 25.0}})
+    monitoring.collector.history.append(sample)
+    await monitoring.flush([sample])
+    assert (await client.get("/api/v1/system/overview", headers=headers)).json()["metrics"]["cpu"][
+        "usage_percent"
+    ] == 25.0
+    rows = await client.get("/api/v1/system/metrics?hours=24", headers=headers)
+    assert len(rows.json()) == 1
+    assert (await client.get("/api/v1/system/metrics?hours=25", headers=headers)).status_code == 422
+    csv = await client.get("/api/v1/system/export.csv", headers=headers)
+    assert "usage_percent,25.0" in csv.text
+    monitoring.collector.history.clear()
