@@ -678,3 +678,35 @@ Aucun vrai HTTP/SMTP/SMS de notification envoyé dans cette session.
 
 **FR-D08 FAIT PC/mock**, livraison réelle/permissions Android REPORTÉES.
 Phase 2 EN COURS : FR-B03 toujours PARTIEL et FR-D05 À FAIRE. Phase 3 non ouverte.
+
+## Règles actionnables et logs tiers (FR-D05 / FR-B03)
+
+`PHONENAS_AUTOMATIONS_ENABLED=false` par défaut. L'administrateur associe une
+seule action fermée à une règle d'alerte dans le dashboard : `service.restart`,
+`power.performance`, `power.balanced`, `power.eco` ou `cleanup`. Les notifications
+restent celles de la règle source. Les épisodes ouverts avant activation ne sont
+pas repris. Délai 60–86400 s entre épisodes ; une intention durable par épisode,
+32 actions actives maximum, quatre traitées par tick. Pas de retry implicite ;
+`unknown` après interruption exige inspection. Migration additive Alembic 0013,
+retour arrière par restauration pré-upgrade uniquement, application arrêtée.
+
+Avant effet : règle/politique/version/propriétaires admin actifs, épisode encore
+ouvert, silence, fraîcheur, empreinte cible et maintenance sont revérifiés. Restart
+partage le budget existant et exige le flag services ; les profils modifient les
+réglages internes, pas les services implicitement. Cleanup ne supprime jamais sans
+aperçu et confirmation opérateur/admin liés au jeton utilisateur, avec expiration
+et protections du moteur existant. Mode mono-worker obligatoire ; pas de garantie
+de transaction atomique entre la DB, un changement concurrent de droits et un effet
+externe. Désactiver le flag ou la politique empêche les prochains effets, n'annule
+pas ceux engagés. Historique borné en lecture mais rétention physique des actions
+et audits non automatisée (surveiller la taille SQLite).
+
+Pour chaque identifiant `PHONENAS_SERVICE_LOG_FILES`, configurer si nécessaire
+`PHONENAS_SERVICE_LOG_FORMATS={"web":"http-common","ssh":"sshd"}`.
+Formats fermés : common/combined HTTP (méthode/code/taille seulement), authentification
+sshd ISO (résultat fixe sans compte/adresse), statut runit (état/PID/durée). Aucun
+URI, en-tête, utilisateur, hôte ou message libre n'est retourné. Inconnu/malformé
+est ignoré, jamais affiché brut. `safe-json` reste le défaut. L'interface reçoit par SSE des instantanés du tail borné avec filtres ;
+ce n'est pas un transport continu octet par octet.
+Pas de rotation/suppression des journaux tiers. Le support exhaustif des formats
+arbitraires est volontairement exclu pour éviter la fuite de secrets.

@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.alert_rules import router as alert_rules_router
 from app.audit import router as audit_router
 from app.auto_repair import router as auto_repair_router
+from app.automations import router as automations_router
 from app.cleanup import router as cleanup_router
 from app.core.auth import router
 from app.core.config import settings
@@ -50,6 +51,7 @@ app.include_router(alert_rules_router)
 app.include_router(auto_repair_router)
 app.include_router(maintenance_mode_router)
 app.include_router(notification_tests_router)
+app.include_router(automations_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

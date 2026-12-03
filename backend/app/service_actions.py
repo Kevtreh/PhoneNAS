@@ -48,6 +48,7 @@ class ServiceActions:
         ip: str | None,
         expected_state: Literal["up", "down"] | None = None,
         admin_only: bool = False,
+        automatic: bool = False,
         repair_version: int | None = None,
     ) -> dict[str, str]:
         # Contrôle également dans le moteur : pas seulement à la frontière HTTP.
@@ -94,7 +95,7 @@ class ServiceActions:
                     raise HTTPException(403, "Droits opérateur requis")
                 maintenance = await db.get(MaintenanceState, 1)
                 if maintenance and maintenance.enabled:
-                    if repair_version is not None:
+                    if repair_version is not None or automatic:
                         raise HTTPException(423, "Auto-réparation suspendue en maintenance")
                     if action == "restart":
                         age = (
@@ -116,6 +117,16 @@ class ServiceActions:
                             )
                         ):
                             raise HTTPException(423, "Sauvegarde récente requise avant redémarrage")
+                if automatic:
+                    profiles = list(
+                        await db.scalars(
+                            select(PowerProfile).where(PowerProfile.is_active.is_(True)).limit(2)
+                        )
+                    )
+                    if len(profiles) > 1 or any(
+                        profile.service_states.get(name) == "down" for profile in profiles
+                    ):
+                        raise HTTPException(409, "Arrêt intentionnel par profil")
                 if repair_version is not None:
                     repair = await db.get(RepairPolicy, name)
                     profiles = list(

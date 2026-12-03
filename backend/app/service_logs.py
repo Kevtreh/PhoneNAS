@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from app.cleanup import directory_fd
 from app.core.auth import CurrentUser
 from app.core.config import settings
+from app.log_parsers import parse
 
 router = APIRouter(prefix="/api/v1/service-logs", tags=["logs"])
 ACTIONS = {
@@ -33,7 +34,7 @@ ACTIONS = {
 STATUSES = {"ok", "failed", "denied", "requested", "cancelled", "partial", "degraded"}
 
 
-def tail(path: str, query: str) -> list[dict[str, str]]:
+def tail(path: str, query: str, format_name: str = "safe-json") -> list[dict[str, str]]:
     target = Path(path)
     parent = directory_fd(str(target.parent))
     fd = None
@@ -51,6 +52,11 @@ def tail(path: str, query: str) -> list[dict[str, str]]:
         result = []
         for line in lines:
             if len(line) > 8192:
+                continue
+            if format_name != "safe-json":
+                event = parse(line, format_name)
+                if event and (not query or query.casefold() in " ".join(event.values()).casefold()):
+                    result.append(event)
                 continue
             try:
                 entry = json.loads(line)
@@ -88,7 +94,7 @@ def read_source(name: str, query: str) -> list[dict[str, str]]:
     if path is None:
         raise HTTPException(404, "Source non autorisée")
     try:
-        return tail(path, query)
+        return tail(path, query, settings.service_log_formats.get(name, "safe-json"))
     except (OSError, ValueError):
         raise HTTPException(409, "Source indisponible") from None
 
@@ -102,7 +108,10 @@ async def sources(user: CurrentUser) -> dict[str, list[str]]:
 async def logs(
     name: str, user: CurrentUser, q: str = Query("", max_length=64)
 ) -> dict[str, object]:
-    return {"items": await asyncio.to_thread(read_source, name, q), "format": "safe-json"}
+    return {
+        "items": await asyncio.to_thread(read_source, name, q),
+        "format": settings.service_log_formats.get(name, "safe-json"),
+    }
 
 
 @router.get("/{name}/stream")

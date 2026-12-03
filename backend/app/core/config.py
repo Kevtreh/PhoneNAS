@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
     latency_port: int = Field(default=443, ge=1, le=65535)
+    service_log_formats: dict[str, Literal["safe-json", "http-common", "sshd", "runit-status"]] = (
+        Field(default_factory=dict)
+    )
     service_log_paths: dict[str, str] = Field(default_factory=dict)
     managed_log_directory: str = Field(default="", repr=False)
     managed_log_max_bytes: int = Field(default=1048576, ge=1024, le=16777216)
@@ -36,6 +39,7 @@ class Settings(BaseSettings):
         default_factory=dict
     )
     cleanup_roots: dict[str, str] = Field(default_factory=dict)
+    automations_enabled: bool = False
     auto_repair_enabled: bool = False
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()

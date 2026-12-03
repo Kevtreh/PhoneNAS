@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 
 from app.core.auth import CurrentUser
 from app.core.config import settings
-from app.core.database import Audit, PowerProfile, Session, User
+from app.core.database import Audit, MaintenanceState, PowerProfile, Session, User
 from app.providers.android import ServiceProvider, parse_service
 from app.service_actions import actions, operator
 
@@ -99,12 +99,26 @@ async def profiles(user: CurrentUser) -> list[ProfileView]:
 
 
 async def mutate(
-    name: str, user_id: int, ip: str | None, changes: ProfileSettings | None = None
+    name: str,
+    user_id: int,
+    ip: str | None,
+    changes: ProfileSettings | None = None,
+    *,
+    admin_only: bool = False,
+    automatic: bool = False,
 ) -> ProfileView:
     async with lock, Session() as db:
         actor = await db.get(User, user_id)
-        if not actor or not actor.is_active or actor.role not in {"admin", "operator"}:
+        if (
+            not actor
+            or not actor.is_active
+            or actor.role not in {"admin", "operator"}
+            or (admin_only and actor.role != "admin")
+        ):
             raise HTTPException(403, "Droits opérateur requis")
+        mode = await db.get(MaintenanceState, 1) if automatic else None
+        if mode and mode.enabled:
+            raise HTTPException(423, "Automatisation suspendue en maintenance")
         row = await db.get(PowerProfile, name)
         if row is None:
             raise HTTPException(404, "Profil absent ; appliquer les migrations")

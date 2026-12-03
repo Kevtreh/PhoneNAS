@@ -218,6 +218,16 @@ async def evaluate_batch(db: AsyncSession, samples: list[Snapshot], now: datetim
                     )
                 )
         if (
+            processed
+            and active
+            and active.status == "open"
+            and rule.observed_state == "firing"
+            and not quiet(rule, now)
+        ):
+            from app.automations import enqueue
+
+            await enqueue(db, rule, active, now)
+        if (
             not processed
             or not active
             or active.status != "open"

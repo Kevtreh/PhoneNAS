@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { parseEvents } from '../lib/sse'
 
-type Entry = { ts: string; action: string; status: string; level: string }
+type Entry = { ts: string; action: string; status: string; level: string; message?: string }
 export default function LogsPanel({ token }: { token: string }) {
   const [sources, setSources] = useState<string[]>([])
   const [source, setSource] = useState('')
@@ -74,10 +74,11 @@ export default function LogsPanel({ token }: { token: string }) {
   }, [token, source, query])
   return (
     <section className="space-y-3 rounded-xl border border-neutral-800 p-5">
-      <h2 className="text-xl font-semibold">Logs structurés en direct</h2>
+      <h2 className="text-xl font-semibold">Logs normalisés en direct</h2>
       <p className="text-sm text-neutral-400">
-        Champs sûrs uniquement. Messages libres, secrets et lignes non structurées ne sont pas
-        affichés.
+        Formats serveur : JSON sûr, HTTP common/combined, SSH ISO et statuts runit. Identités,
+        adresses, URI, en-têtes et messages libres supprimés ; les lignes inconnues ne sont pas
+        affichées. Aucun horodatage inventé.
       </p>
       {error && <p role="status">{error}</p>}
       {!sources.length ? (
@@ -111,6 +112,7 @@ export default function LogsPanel({ token }: { token: string }) {
         {entries.map((entry, index) => (
           <li key={index}>
             {entry.ts} · {entry.level} · {entry.action} · {entry.status}
+            {entry.message ? ` · ${entry.message}` : ''}
           </li>
         ))}
       </ul>
