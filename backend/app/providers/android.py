@@ -106,7 +106,11 @@ class ServiceProvider:
     timeout_s = 10.0
 
     def __init__(self, names: tuple[str, ...], runner: CommandRunner = run_command) -> None:
-        if len(names) > 8 or any(not n or not n.replace("-", "").isalnum() for n in names):
+        if (
+            len(names) > 8
+            or len(set(names)) != len(names)
+            or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", n) for n in names)
+        ):
             raise ValueError("Noms de services invalides ou trop nombreux")
         self.names = names
         self.runner = runner

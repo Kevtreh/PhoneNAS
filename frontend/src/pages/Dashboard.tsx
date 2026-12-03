@@ -229,7 +229,7 @@ export default function Dashboard() {
               {snapshot
                 ? `Dernière mesure : ${new Date(snapshot.timestamp).toLocaleString()}`
                 : 'En attente de la première mesure…'}{' '}
-              · Lecture seule
+              · Supervision sécurisée
             </p>
           </section>
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -67,6 +67,8 @@ async def list_services(user: CurrentUser) -> dict[str, object]:
         "items": [
             {
                 "name": name,
+                "manageable": settings.service_actions_enabled
+                and name in settings.managed_services,
                 "state": metrics.get(name),
                 "pid": metrics.get(f"{name}.pid"),
                 "uptime_s": metrics.get(f"{name}.uptime_s"),

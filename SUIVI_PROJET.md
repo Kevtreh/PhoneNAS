@@ -12,18 +12,18 @@
 
 | Élément | Valeur |
 |---|---|
-| Version courante | 0.0.1 (construction Phase 1) |
-| Phase courante | Phase 1 — MVP Monitoring (EN COURS) ; J1 PARTIEL, validation Pixel REPORTÉE |
+| Version courante | 0.0.1 (construction Phase 2) |
+| Phase courante | Phase 2 — Administration (EN COURS) ; recette monitoring PC/mock acquise, J1/J2 matériels REPORTÉS |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phase 1 PARTIELLE ; phases 2–6 non démarrées (pas de pourcentage global fiable) |
-| Prochaine action | Phase 1 : détection services, historique/zoom complet, audit enrichi et tests métier/E2E. Essais Pixel reportés par le demandeur à la fin du développement. |
+| Avancement global | Phase 1 : recette PC/mock ; Phase 2 : premier lot ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
+| Prochaine action | Phase 2 : logs sécurisés, nettoyage dry-run, profils et planificateur, règles/notifications. Essais Pixel reportés par le demandeur à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
-| 1 — MVP Monitoring | démarrée | J2 | EN COURS |
-| 2 — Administration et optimisation | 0 % | J3 | À FAIRE |
+| 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
+| 2 — Administration et optimisation | actions services livrées PC/mock | J3 | EN COURS |
 | 3 — NAS | 0 % | J4 | À FAIRE |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
@@ -202,15 +202,17 @@
 - [ ] **J1** : toutes les dépendances retenues installables sur le Pixel, ou alternative choisie et documentée
 
 ### Phase 1 — MVP Monitoring (J2)
-- [ ] Interface `MetricProvider` + providers `android/`, `linux/` et provider simulé pour les tests ; chaque lecteur isolé (timeout, `None` si indisponible)
-- [ ] Collecteur : tampon circulaire en mémoire, écriture par lots, agrégats 1 min / 1 h / 1 jour, rétention automatique (§9.5)
-- [ ] Auth : login, refresh, logout, `/auth/me`, rôles admin/opérateur/lecteur, limitation de débit
-- [ ] API : `/health`, `/system/overview`, `/system/stream` (SSE), `/system/metrics`, `/services` (+ `/system/processes`, `/system/battery`, `/system/storage`, `/system/network`, `/system/health-score` si S inclus)
-- [ ] Frontend : connexion, tableau de bord temps réel (cartes + mini-graphiques + score de santé), page Monitoring (1 h/24 h/7 j/30 j), thème sombre, responsive
-- [ ] Alerte : une règle de seuil + notification Telegram, avec anti-spam
-- [ ] Déploiement sur le Pixel : services runit `phonenas-api`, `phonenas-collector`, `phonenas-scheduler` ; nginx (front statique + proxy `/api`)
-- [ ] Consommation mesurée et comparée aux KPI (§3.2), consignée en section 12
-- [ ] **J2** : dashboard temps réel et alerte Telegram fonctionnels sur le Pixel
+- [x] Interface `MetricProvider` + providers `android/`, `linux/` et provider simulé pour les tests ; chaque lecteur isolé (timeout, `None` si indisponible)
+- [x] Collecteur : tampon circulaire en mémoire, écriture par lots, agrégats 1 min / 1 h / 1 jour, rétention automatique (§9.5)
+- [x] Auth : login, refresh, logout, `/auth/me`, rôles admin/opérateur/lecteur, limitation de débit
+- [x] API : `/health`, `/system/overview`, `/system/stream` (SSE), `/system/metrics`, `/services` (+ `/system/processes`, `/system/battery`, `/system/storage`, `/system/network`, `/system/health-score` si S inclus)
+- [x] Frontend : connexion, tableau de bord temps réel (cartes + mini-graphiques + score de santé), page Monitoring (1 h/24 h/7 j/30 j), thème sombre, responsive
+- [x] Alerte : une règle de seuil + notification Telegram, avec anti-spam
+- [ ] **REPORTÉ (accord demandeur)** — Déploiement sur le Pixel : services runit `phonenas-api`, `phonenas-collector`, `phonenas-scheduler` ; nginx (front statique + proxy `/api`)
+- [ ] **REPORTÉ (accord demandeur)** — Consommation mesurée et comparée aux KPI (§3.2), consignée en section 12
+- [ ] **J2 matériel REPORTÉ** : dashboard temps réel et alerte Telegram fonctionnels sur le Pixel
+
+**Preuves pour les cases fonctionnelles ci-dessus** : recette PC/mock 2026-11-30, 48 tests backend + 10 tests frontend ; `docs/VALIDATION_PC_PIXEL_MOCK.md`. Les coches ne certifient ni matériel ni performances ni navigateur réel. Les providers partagent un code Linux/Termux plutôt que deux copies ; les S/C processus/SMART et finitions visuelles/accessibilité sont reportés en stabilisation, pas abandonnés. Collecteur intégré à l’API, pas de modules autonomes collector/scheduler.
 
 ### Phase 2 — Administration et optimisation (J3)
 - [ ] Actions de services start/stop/restart via liste blanche (rôle opérateur), auditées
@@ -576,3 +578,11 @@
 - Critères fonctionnels Phase 1 validés PC/mock ; critères **déploiement/compatibilité et KPI Pixel/J2 matériel REPORTÉS** conformément à l’accord demandeur. J2 réel reste non coché. Processus/SMART (S/C), polissage responsive/accessibilité et vraie recette navigateur reportés à la stabilisation Phase 6, non abandonnés. Gestion complète des règles d’alerte et auto-réparation relèvent de Phase 2.
 - ADR : collecteur intégré au lifespan de l’API mono-worker (option tâche de fond prévue §9.2), pas de lancement des anciens placeholders collector/scheduler. Une panne de persistance prolongée peut perdre les plus anciens échantillons bornés ; suivi opérationnel à durcir en Phase 6. Pas d’affirmation de production-ready.
 - EN COURS Phase 2 : actions services nommées et en liste blanche distincte de la supervision ; désactivées par défaut, RBAC opérateur/admin, audit préalable obligatoire et résultat, délai maximum et budget anti-boucle. Aucun appel réel sv depuis les tests de mutations.
+
+#### Bilan Phase 2 — premier lot services (2026-11-30)
+- Durée non chronométrée. FAIT PC/mock : commandes start/stop/restart nommées, flag off par défaut + liste gérable distincte, lecteur refusé, relecture du rôle actif, audit demandé avant effet et résultat après, confirmation d’état, deadline, conflit et budget 3 tentatives/600 s (mémoire + audit durable). Boutons opérateur/admin avec confirmation ; aucune commande sv réelle exécutée.
+- Durcissement auth : admission login réservée avant tout await, file bornée et budgets par compte/IP ; succès compte ne supprime plus les échecs IP. Limite connue : mono-worker et limiteur login mémoire, à durcir sans prétendre à la production.
+- Preuve finale : `python3 scripts/validate.py` **48 tests backend, 89,11 %**, **10 tests frontend**, ruff/mypy/TS/lint/format/build OK, migration 0004/Alembic check OK. Bundle JS 81,90 Ko gzip. Tests pré-audit indisponible = zéro appel runner, annulation, conflit, mappings et budget conservé après recréation du moteur.
+- Documentation `docs/ADMINISTRATION_SERVICES.md` et rapports actualisés ; `.env.example` reste sans secrets, mutations off, listes vides. Aucun nouveau package ou service permanent. Matériel et mesures restent REPORTÉS.
+- Risques : mono-instance, crash après effet peut laisser intention sans résultat, audit résultat en panne ne peut annuler sv. Auto-réparation, logs, nettoyage, profils, planificateur et moteur règles Phase 2 non implémentés. Phases 3–6 non démarrées.
+- Prochaines actions : (1) logs sécurisés ; (2) nettoyage dry-run validé et maintenance ; (3) profils/planificateur ; (4) règles/notifications/anti-boucle auto ; (5) recette Phase 2 PC/mock avant NAS.

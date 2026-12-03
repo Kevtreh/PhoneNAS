@@ -55,3 +55,17 @@ L’alerte attend 15 minutes entre deux tentatives, y compris en échec.
 - Tester réception Telegram avec une règle de test maîtrisée, pas en chauffant le téléphone.
 - Mesurer RAM <150 Mo et CPU repos <5 %, autonomie, écritures et reprise après panne.
 - Essai longue durée requis pour la stabilité ; mocks non recevables comme preuve.
+
+## Actualisation Phase 2 — ne pas activer par défaut
+
+Le module d'actions runit existe maintenant derrière un flag désactivé et une
+liste blanche distincte : voir `ADMINISTRATION_SERVICES.md`. La mention historique
+« seule l'action sv status est disponible » décrit l'état précédent ; au repos,
+la configuration par défaut conserve ce comportement lecture seule. N'activer ni
+les mutations ni un service de production sans accord dédié. Aucun de ces réglages
+n'a été appliqué au téléphone.
+
+Schéma actuel : 0004. L'API reste mono-worker, collecte intégrée. Les anciennes
+unités collector/scheduler restent à ne pas activer. Les volumes supplémentaires,
+la cible de latence TCP et les services supervisés sont tous configurés localement ;
+aucun hôte de production ni chemin supplémentaire n'est prérempli.

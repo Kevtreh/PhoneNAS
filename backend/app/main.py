@@ -7,6 +7,7 @@ from app.core.auth import router
 from app.core.config import settings
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
+from app.service_actions import router as actions_router
 from app.services import router as services_router
 from app.users import router as users_router
 
@@ -29,6 +30,7 @@ app.include_router(audit_router)
 app.include_router(users_router)
 app.include_router(monitoring_router)
 app.include_router(services_router)
+app.include_router(actions_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

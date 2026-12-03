@@ -5,6 +5,8 @@ import hashlib
 import secrets
 import time
 from collections import OrderedDict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
@@ -26,6 +28,7 @@ hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, type=Type
 signing_key = settings.secret_key or secrets.token_urlsafe(48)
 bearer = HTTPBearer(auto_error=False)
 failures: OrderedDict[str, tuple[int, float]] = OrderedDict()
+pending_logins: dict[str, int] = {}
 hash_slots = asyncio.Semaphore(2)
 dummy_hash = hasher.hash(secrets.token_urlsafe(32))
 
@@ -117,6 +120,31 @@ def require_admin(user: CurrentUser) -> User:
     return user
 
 
+@asynccontextmanager
+async def login_admission(keys: list[str]) -> AsyncIterator[None]:
+    # Admission sans await : compteur réservé avant lecture DB et calcul Argon2.
+    # 16 requêtes simultanées au maximum (deux clés par requête), 5 par IP/compte.
+    now = time.monotonic()
+    if sum(pending_logins.values()) >= 32 or any(
+        (failures.get(key, (0, 0))[0] if now - failures.get(key, (0, 0))[1] < 900 else 0)
+        + pending_logins.get(key, 0)
+        >= 5
+        for key in keys
+    ):
+        raise HTTPException(429, "Réessayer plus tard", headers={"Retry-After": "900"})
+    for key in keys:
+        pending_logins[key] = pending_logins.get(key, 0) + 1
+    try:
+        yield
+    finally:
+        for key in keys:
+            count = pending_logins[key] - 1
+            if count:
+                pending_logins[key] = count
+            else:
+                pending_logins.pop(key, None)
+
+
 @router.post("/login")
 async def login(body: Credentials, request: Request, response: Response) -> dict[str, str]:
     ip = request.client.host if request.client else "unknown"
@@ -124,7 +152,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
     now = time.monotonic()
     if any(failures.get(k, (0, 0))[0] >= 5 and now - failures[k][1] < 900 for k in keys):
         raise HTTPException(429, "Réessayer plus tard", headers={"Retry-After": "900"})
-    async with Session() as db:
+    async with login_admission(keys), Session() as db:
         user = await db.scalar(select(User).where(User.username == body.username))
         valid: bool
         try:
@@ -155,8 +183,8 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
         )
         db.add(Audit(action="login", status="ok", user_id=user.id, ip=ip))
         await db.commit()
-        for key in keys:
-            failures.pop(key, None)
+        # Un login réussi sur un compte ne blanchit pas les échecs IP des autres comptes.
+        failures.pop(keys[1], None)
         set_refresh(response, token)
         return {"access_token": access(user, sid), "token_type": "bearer"}
 

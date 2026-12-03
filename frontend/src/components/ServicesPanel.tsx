@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 
-type Service = { name: string; state: string | null; pid: number | null; uptime_s: number | null }
+type Service = {
+  manageable?: boolean
+  name: string
+  state: string | null
+  pid: number | null
+  uptime_s: number | null
+}
 type Event = { id: number; ts: string; name: string; state: string; previous_state: string | null }
 
 export default function ServicesPanel({ token }: { token: string }) {
@@ -8,18 +14,25 @@ export default function ServicesPanel({ token }: { token: string }) {
   const [events, setEvents] = useState<Event[]>([])
   const [stale, setStale] = useState(true)
   const [error, setError] = useState('')
+  const [canOperate, setCanOperate] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [generation, setGeneration] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout>
     async function update() {
       try {
         const headers = { Authorization: `Bearer ${token}` }
-        const [states, transitions] = await Promise.all([
+        const [states, transitions, identity] = await Promise.all([
           fetch('/api/v1/services', { headers, signal: controller.signal }),
           fetch('/api/v1/services/events', { headers, signal: controller.signal }),
+          fetch('/api/v1/auth/me', { headers, signal: controller.signal }),
         ])
-        if (!states.ok || !transitions.ok) throw new Error()
+        if (!states.ok || !transitions.ok || !identity.ok) throw new Error()
         const data = (await states.json()) as { items: Service[]; stale: boolean }
+        const user = (await identity.json()) as { role: string }
+        setCanOperate(user.role === 'admin' || user.role === 'operator')
         setItems(data.items)
         setStale(data.stale)
         setEvents((await transitions.json()) as Event[])
@@ -40,11 +53,41 @@ export default function ServicesPanel({ token }: { token: string }) {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [token])
+  }, [token, generation])
+  async function act(name: string, action: string) {
+    if (!window.confirm(`Confirmer ${action} sur ${name} ? Cette action modifie un service.`))
+      return
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch(`/api/v1/services/${encodeURIComponent(name)}/actions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      })
+      if (!response.ok)
+        throw new Error(
+          response.status === 429
+            ? 'Budget de tentatives épuisé pour 10 minutes.'
+            : 'Action non confirmée : vérifier l’état du service et le journal.',
+        )
+      setMessage('Action confirmée et auditée. Actualisation de la supervision…')
+      setGeneration((value) => value + 1)
+    } catch (failure) {
+      setMessage(
+        failure instanceof Error
+          ? failure.message
+          : 'Résultat inconnu : vérifier le service avant de réessayer.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <section className="space-y-4 rounded-xl border border-neutral-800 p-5">
       <h2 className="text-xl font-semibold">Services supervisés</h2>
       {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
       {stale && (
         <p role="status" className="text-amber-300">
           État ancien ou collecte en attente — ne pas considérer ces données comme actuelles.
@@ -69,6 +112,23 @@ export default function ServicesPanel({ token }: { token: string }) {
             </span>
             <span>PID : {item.pid ?? '—'}</span>
             <span>Durée de cet état : {item.uptime_s ?? '—'} s</span>
+            {canOperate && item.manageable && (
+              <div className="flex gap-3">
+                {(['start', 'stop', 'restart'] as const).map((action) => (
+                  <button
+                    key={action}
+                    disabled={busy || stale || item.state === null}
+                    className="rounded border border-neutral-600 px-3 py-1 disabled:opacity-40"
+                    onClick={() => {
+                      void act(item.name, action)
+                    }}
+                  >
+                    {action === 'start' ? 'Démarrer' : action === 'stop' ? 'Arrêter' : 'Redémarrer'}{' '}
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ul>

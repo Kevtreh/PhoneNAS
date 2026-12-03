@@ -92,3 +92,16 @@ async def test_cancellation_propagates() -> None:
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+async def test_memory_free_and_loadavg(tmp_path: Path) -> None:
+    (tmp_path / "meminfo").write_text("MemTotal: 100 kB\nMemFree: 20 kB\nMemAvailable: 40 kB\n")
+    assert (await MemoryProvider(tmp_path).collect())["free_bytes"] == 20 * 1024
+    (tmp_path / "uptime").write_text("123 456")
+    (tmp_path / "loadavg").write_text("0.1 0.2 0.3 1/12 42")
+    assert await UptimeProvider(tmp_path).collect() == {
+        "seconds": 123,
+        "load_1m": 0.1,
+        "load_5m": 0.2,
+        "load_15m": 0.3,
+    }

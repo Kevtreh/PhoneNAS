@@ -82,3 +82,31 @@ Ne pas utiliser plusieurs workers ni plusieurs instances sur cette base.
 Réseau : compteurs `/proc/net/dev` et deltas monotones (pas de ping ni de cible
 arbitraire), fréquences CPU via sysfs. Données non disponibles sur Android restent
 `None` ; leur présence sur le téléphone n’est pas présumée.
+
+## Actualisation : recette monitoring et démarrage Phase 2
+
+Schéma actuel **0004**, à appliquer par Alembic. `/api/v1/services` fournit état,
+PID/durée, fraîcheur ; `/services/events` donne les transitions persistées. Une
+source inconnue ne déclenche pas de faux down ; seuls les changements connus
+sont enregistrés (visibles après le lot, typiquement 30 s). La bannière d'état
+courant vient du dernier échantillon. Le graphe multi-métriques dispose de zoom
+clavier et réinitialisation sur les fenêtres 1 h/24 h/7 j/30 j.
+
+Audit consultable uniquement par admin (`/api/v1/audit`, filtres action/status et
+pagination par id). IP issue de la connexion, jamais d'un header arbitraire du
+client ; le déploiement derrière proxy doit être configuré pour ne faire confiance
+qu'au proxy local. Score explicable sur CPU/mémoire/disque/température disponibles,
+aucune composante absente assimilée à zéro. Il ne constitue pas un diagnostic
+médical du matériel ni une garantie de disponibilité.
+
+Les lectures complémentaires exposent MemFree/charge moyenne, volumes locaux
+configurés, signal Wi-Fi proc et sonde TCP facultative. Cette sonde est désactivée
+sans hôte configuré ; les tests réseau utilisent des connexions mockées. Le seuil
+de température peut nécessiter une durée continue ; une mesure absente réinitialise
+cette durée. Pas de livraison Telegram réelle testée.
+
+Le premier lot Phase 2 (actions services) est décrit dans
+`ADMINISTRATION_SERVICES.md`. Aucun auto-redémarrage, nettoyage ou planificateur
+n'est encore activé. Les raffinements UI/i18n/accessibilité et la recette dans
+un vrai navigateur restent à finaliser en stabilisation ; le parcours actuel est
+testé en jsdom avec réseau mocké.

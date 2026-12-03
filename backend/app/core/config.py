@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
     latency_port: int = Field(default=443, ge=1, le=65535)
+    service_actions_enabled: bool = False
+    managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()
     telegram_bot_token: str = Field(default="", repr=False)
     telegram_chat_id: str = Field(default="", repr=False)

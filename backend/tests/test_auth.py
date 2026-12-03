@@ -21,6 +21,7 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr("app.users.Session", factory)
     monkeypatch.setattr("app.audit.Session", factory)
     monkeypatch.setattr("app.services.Session", factory)
+    monkeypatch.setattr("app.service_actions.Session", factory)
     auth.failures.clear()
     await create_admin("admin", "a-long-test-password")
     async with httpx.AsyncClient(
@@ -279,3 +280,199 @@ async def test_audit_reader_forbidden(client: httpx.AsyncClient) -> None:
     headers = {"Authorization": "Bearer " + response.json()["access_token"]}
     assert (await client.get("/api/v1/audit", headers=headers)).status_code == 403
     assert (await client.get("/api/v1/services", headers=headers)).status_code == 200
+
+
+async def test_service_actions_safety(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from sqlalchemy import select
+
+    from app import service_actions
+    from app.core.config import settings
+    from app.core.database import Audit
+
+    calls: list[tuple[str, ...]] = []
+
+    async def fake(*args: str) -> str:
+        calls.append(args)
+        return "run: test-api: (pid 1) 2s" if args[:2] == ("sv", "status") else "ok"
+
+    monkeypatch.setattr(service_actions, "actions", service_actions.ServiceActions(fake))
+    monkeypatch.setattr(settings, "managed_services", ("test-api",))
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    path = "/api/v1/services/test-api/actions"
+    assert (await client.post(path, headers=headers, json={"action": "restart"})).status_code == 403
+    assert calls == []
+    monkeypatch.setattr(settings, "service_actions_enabled", True)
+    assert (await client.post(path, headers=headers, json={"action": "shell"})).status_code == 422
+    assert (
+        await client.post(path, headers=headers, json={"action": "restart", "command": "bad"})
+    ).status_code == 422
+    assert (
+        await client.post(
+            "/api/v1/services/not-allowed/actions", headers=headers, json={"action": "start"}
+        )
+    ).status_code == 403
+    assert calls == []
+    for _ in range(3):
+        assert (
+            await client.post(path, headers=headers, json={"action": "restart"})
+        ).status_code == 200
+    assert calls == [("sv", "-w", "1", "restart", "test-api"), ("sv", "status", "test-api")] * 3
+    assert (await client.post(path, headers=headers, json={"action": "restart"})).status_code == 429
+    async with auth.Session() as db:
+        records = list(
+            await db.scalars(
+                select(Audit).where(Audit.action == "services.restart").order_by(Audit.id)
+            )
+        )
+        assert [record.status for record in records] == ["requested", "ok"] * 3
+        assert all(record.ip == "127.0.0.1" for record in records)
+
+
+async def test_service_action_failure_and_rbac(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app import service_actions
+    from app.core.config import settings
+    from app.core.database import User
+
+    calls: list[tuple[str, ...]] = []
+
+    async def offline(*args: str) -> None:
+        calls.append(args)
+        raise TimeoutError
+
+    monkeypatch.setattr(service_actions, "actions", service_actions.ServiceActions(offline))
+    monkeypatch.setattr(settings, "managed_services", ("test-api",))
+    monkeypatch.setattr(settings, "service_actions_enabled", True)
+    async with auth.Session() as db:
+        for role in ("operator", "reader"):
+            db.add(
+                User(
+                    username=role,
+                    role=role,
+                    password_hash=auth.hasher.hash("test-service-password"),
+                )
+            )
+        await db.commit()
+    for role, expected in (("reader", 403), ("operator", 502)):
+        result = await client.post(
+            "/api/v1/auth/login", json={"username": role, "password": "test-service-password"}
+        )
+        headers = {"Authorization": "Bearer " + result.json()["access_token"]}
+        assert (
+            await client.post(
+                "/api/v1/services/test-api/actions", headers=headers, json={"action": "start"}
+            )
+        ).status_code == expected
+    assert calls == [("sv", "-w", "1", "up", "test-api")]
+
+
+async def test_service_action_audit_fail_closed(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app import service_actions
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "managed_services", ("test-api",))
+    monkeypatch.setattr(settings, "service_actions_enabled", True)
+    calls = []
+
+    async def runner(*args: str) -> str:
+        calls.append(args)
+        return "ok"
+
+    def unavailable():  # type: ignore[no-untyped-def]
+        raise RuntimeError("audit unavailable")
+
+    monkeypatch.setattr(service_actions, "Session", unavailable)
+    with pytest.raises(RuntimeError):
+        await service_actions.ServiceActions(runner).execute("test-api", "stop", 1, None)
+    assert calls == []
+
+
+async def test_service_action_concurrent_and_cancel(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from fastapi import HTTPException
+    from sqlalchemy import select
+
+    from app import service_actions
+    from app.core.config import settings
+    from app.core.database import Audit
+
+    monkeypatch.setattr(settings, "managed_services", ("test-api",))
+    monkeypatch.setattr(settings, "service_actions_enabled", True)
+    entered = asyncio.Event()
+
+    async def runner(*args: str) -> str:
+        entered.set()
+        await asyncio.Event().wait()
+        return "unused"
+
+    controller = service_actions.ServiceActions(runner)
+    task = asyncio.create_task(controller.execute("test-api", "restart", 1, None))
+    await asyncio.wait_for(entered.wait(), 1)
+    with pytest.raises(HTTPException) as error:
+        await controller.execute("test-api", "restart", 1, None)
+    assert error.value.status_code == 409
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    async with auth.Session() as db:
+        outcomes = list(
+            await db.scalars(
+                select(Audit.status).where(Audit.action == "services.restart").order_by(Audit.id)
+            )
+        )
+        assert outcomes == ["requested", "cancelled"]
+
+
+async def test_concurrent_login_budget(client: httpx.AsyncClient) -> None:
+    import asyncio
+
+    responses = await asyncio.gather(
+        *(
+            client.post(
+                "/api/v1/auth/login", json={"username": "admin", "password": "wrong-password"}
+            )
+            for _ in range(8)
+        )
+    )
+    assert sum(response.status_code == 401 for response in responses) <= 5
+    assert any(response.status_code == 429 for response in responses)
+    assert all(response.status_code in (401, 429) for response in responses)
+    assert auth.pending_logins == {}
+
+
+@pytest.mark.parametrize(
+    ("action", "command", "state"),
+    [
+        ("start", "up", "run: test-api: (pid 12) 1s"),
+        ("stop", "down", "down: test-api: 1s, normally up"),
+        ("restart", "restart", "run: test-api: (pid 13) 1s"),
+    ],
+)
+async def test_service_command_mapping(
+    client: httpx.AsyncClient, monkeypatch, action: str, command: str, state: str
+) -> None:  # type: ignore[no-untyped-def]
+    from fastapi import HTTPException
+
+    from app import service_actions
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "managed_services", ("test-api",))
+    monkeypatch.setattr(settings, "service_actions_enabled", True)
+    calls: list[tuple[str, ...]] = []
+
+    async def fake(*args: str) -> str:
+        calls.append(args)
+        return state if args[:2] == ("sv", "status") else "ok"
+
+    controller = service_actions.ServiceActions(fake)
+    for _ in range(3):
+        assert (await controller.execute("test-api", action, 1, None))["status"] == "ok"
+    assert calls[0] == ("sv", "-w", "1", command, "test-api")
+    with pytest.raises(HTTPException) as error:
+        # Nouveau moteur = compteur mémoire vide mais budget conservé en base.
+        await service_actions.ServiceActions(fake).execute("test-api", action, 1, None)
+    assert error.value.status_code == 429
+    assert len(calls) == 6

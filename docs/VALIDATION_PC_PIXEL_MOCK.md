@@ -118,3 +118,37 @@ multi-instance ; cette topologie n’est pas supportée. Le frontend montre les
 faire (reset déjà disponible dans l’API protégée).
 
 Aucun test de compatibilité Android exécuté ; aucune phase 2–6 validée par ce lot.
+
+## Actualisation — supervision et premier lot Phase 2 (2026-11-30)
+
+Dernière exécution complète réussie de `python3 scripts/validate.py` :
+
+| Contrôle | Résultat actuel |
+|---|---|
+| pytest | **48 passed** |
+| Couverture backend | **89,11 %** |
+| Ruff lint/format | OK, 35 fichiers |
+| mypy strict | OK, 21 fichiers |
+| Migrations SQLite 0001→0004 et Alembic check | OK, base temporaire |
+| Tests frontend jsdom | **10 passed**, 5 fichiers |
+| ESLint / TypeScript / Prettier / build | OK |
+| Bundle | **81,90 Ko JS gzip**, **2,40 Ko CSS gzip** |
+
+Nouveaux cas : PID/durée runit et transitions dédupliquées (unknown ne vaut pas
+down), audit IP et filtres admin, sonde TCP mock/Wi-Fi fixture, MemFree/charge,
+score explicable, durée du seuil thermique, parcours UI login→SSE→graphique→service
+down→logout et zoom. Pas de navigateur E2E réel : parcours fonctionnel jsdom/fetch.
+
+Actions services : trois mappings, flag désactivé, refus rôle/liste blanche,
+aucun argument libre, confirmation UI, pré-audit indisponible empêchant l'exécution,
+annulation et conflit, échec/timeout, budget 3/600 s durable après recréation du
+moteur. Tous les runners de mutations sont mockés ; aucune commande runit réelle.
+Le garde d'admission login a aussi un test de tentatives concurrentes : réservation
+avant await, file bornée et un login réussi ne blanchit plus les échecs IP.
+
+L'ancienne mention « J2 PARTIEL car zoom et détection absents » est remplacée par
+ce bilan : recette fonctionnelle PC/mock acquise pour ce périmètre ; J2 matériel
+et performance restent REPORTÉS. Processus/SMART S/C, finitions UI et vraie recette
+navigateur sont conservés pour stabilisation. Phase 2 seulement commencée ; logs,
+nettoyage, planification et règles d'automatisation restent à construire. Phases
+3–6 non commencées. Aucun score de compatibilité ou de stabilité réelle n'est déduit.
