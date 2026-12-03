@@ -52,3 +52,13 @@ Un timeout de lecture fichier ne tue pas le thread sous-jacent. Ne pas configure
 le stockage sur un montage distant. En cas de panne longue de base, les échantillons
 les plus anciens sont perdus lorsque le tampon atteint sa limite. Les snapshots
 réussis ne doivent pas être considérés persistés avant validation du lot en base.
+
+## Mise à jour après validation PC/Pixel mock
+
+Le rapport `VALIDATION_PC_PIXEL_MOCK.md` fait foi pour le dernier état testé.
+Le client utilise désormais SSE (pas polling) et renouvelle sur 401 ; batterie,
+thermique et état runit sont raccordés, alerte température Telegram avec cooldown
+ajoutée. Les mentions d’absence ci-dessus décrivent le lot précédent et sont
+conservées pour historique. Restent notamment agrégats, métriques réseau, gestion
+comptes, détection des chutes et tests E2E/matériel. La liste des services est vide
+par défaut et la configuration Telegram désactivée sans secrets d’environnement.

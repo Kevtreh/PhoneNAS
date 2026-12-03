@@ -16,7 +16,7 @@
 | Phase courante | Phase 1 — MVP Monitoring (EN COURS) ; J1 PARTIEL, validation Pixel REPORTÉE |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | ~9 % (Phase 0 à 60 %, autres à 0 %) |
-| Prochaine action | Phase 1 : schéma ORM et migrations Alembic, authentification/RBAC ; puis branchement du monitoring. Essais Pixel reportés par le demandeur à la fin du développement. |
+| Prochaine action | Phase 1 : agrégats métriques, réseau, historique complet, détection services et tests métier/E2E. Essais Pixel reportés par le demandeur à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -536,3 +536,16 @@
 - Écarts au cahier : §11.1 snapshot JSON temporaire au lieu de métriques normalisées ; §9.5 agrégats/rétention longue absents ; §9.4 interface encore polling. À corriger avant clôture, sans abandon des exigences M.
 - Risques ouverts : limiteur mémoire mono-worker/redémarrage, concurrence d’auth à durcir, validation Pixel et dépendances natives reportées, audit minimal, absence d’indicateur de panne de persistance. Aucun secret dans le dépôt ; secret de production requis, secret dev éphémère.
 - Prochaines actions : (1) normalisation métriques/agrégats ; (2) providers manquants/services et Telegram ; (3) SSE/refresh côté UI et tests métier ; (4) durcissement auth/audit et tests sécurité ; (5) validation E2E/performance/Pixel finale.
+
+### Session 2026-11-30 — Validation PC et Pixel simulé demandée
+- EN COURS : providers Android et services en lecture seule, fixtures Pixel, tests de dégradation, rapport reproductible de validation PC/mock.
+- Accord demandeur pour validation par simulation ; ne vaut pas preuve sur matériel. Aucune case de compatibilité native, performance Pixel ou fonctionnement réseau réel ne sera cochée sur cette base. Périmètre courant Phase 1 ; phases suivantes non démarrées.
+
+#### Bilan — validation PC/Pixel mock (2026-11-30)
+- Durée non chronométrée. FAIT sur PC : providers batterie Termux:API, thermique sysfs, état runit en lecture seule (liste blanche configurable, aucun service configuré par défaut), fixtures Pixel synthétiques et tests dégradés. FR-A03/A04/B01 PARTIELS, pas de preuve matérielle ni PID/durée runit.
+- FAIT sur PC/mock : seuil température et Telegram HTTP avec cooldown 900 s même en panne, secret via environnement uniquement ; livraison Telegram réelle NON TESTÉE. FR-D01 PARTIEL (pas de gestion de règles persistante).
+- Interface raccordée au SSE avec header Bearer et renouvellement sur 401 ; parseur testé sur fragments/commentaires/CRLF/JSON invalide. FR-A11 PARTIEL (pas de navigateur E2E). Argon2id explicite 19 MiB/2 passes/parallélisme 1, vérifications simultanées bornées à 2 ; KPI Pixel non mesurés.
+- Preuve reproductible : `python3 scripts/validate.py` exécuté avec succès, **28 tests backend, 87,52 % couverture**, ruff lint/format, mypy strict OK ; migration temporaire + Alembic check OK ; frontend **4 tests**, lint/TS/format/build OK, JS 78,89 Ko gzip. CI : seuil de couverture 70 % rendu bloquant.
+- Documents : `docs/VALIDATION_PC_PIXEL_MOCK.md` (preuves et limites), `docs/INSTALLATION_TERMUX.md` (recette ultérieure et retour arrière). Unités collector/scheduler historiques non fonctionnelles : README corrigé, ne pas activer ; collecte intégrée à l’API mono-worker.
+- Écarts §9.4 : client SSE implémenté (remplace le polling du lot précédent). Écarts §9.5/§11.1 toujours ouverts. Aucune mesure réelle Android, aucune réception Telegram réelle. J1/J2 non cochés, application non déclarée terminée, phases 2–6 non démarrées.
+- Prochaines actions : normalisation/agrégats ; réseau/historique complet ; détection services ; gestion comptes/audit et tests E2E ; recette performance/matériel finale.

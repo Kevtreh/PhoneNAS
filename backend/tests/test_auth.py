@@ -101,3 +101,29 @@ async def test_monitoring(client: httpx.AsyncClient, monkeypatch) -> None:  # ty
     csv = await client.get("/api/v1/system/export.csv", headers=headers)
     assert "usage_percent,25.0" in csv.text
     monitoring.collector.history.clear()
+
+
+async def test_sse_mock_and_services(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from datetime import UTC, datetime
+
+    from app import monitoring
+    from app.providers.collector import Snapshot
+
+    async def instant(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(monitoring.asyncio, "sleep", instant)
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    monitoring.collector.history.clear()
+    sample = Snapshot(timestamp=datetime.now(UTC), metrics={"battery": {"percentage": 76}})
+    monitoring.collector.history.append(sample)
+    stream = await client.get("/api/v1/system/stream", headers=headers)
+    assert stream.status_code == 200
+    assert stream.text.count("data: ") == 6
+    assert '"percentage": 76' in stream.text
+    assert "text/event-stream" in stream.headers["content-type"]
+    assert (await client.get("/api/v1/system/alert-status", headers=headers)).status_code == 200
+    monitoring.collector.history.clear()

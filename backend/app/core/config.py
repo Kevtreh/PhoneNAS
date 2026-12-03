@@ -3,6 +3,7 @@
 Aucun secret n'est lu depuis le code ; voir ``.env.example``.
 """
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,10 @@ class Settings(BaseSettings):
     access_token_ttl_min: int = 15
     refresh_token_ttl_days: int = 30
     log_level: str = "INFO"
+    supervised_services: tuple[str, ...] = ()
+    telegram_bot_token: str = Field(default="", repr=False)
+    telegram_chat_id: str = Field(default="", repr=False)
+    temperature_threshold: float = Field(default=60, ge=20, le=120)
 
 
 settings = Settings()

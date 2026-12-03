@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { parseEvents } from '../lib/sse'
 
 type Snapshot = {
   timestamp: string
@@ -21,18 +22,47 @@ export default function Dashboard() {
     let timer: ReturnType<typeof setTimeout>
     async function update() {
       try {
-        const response = await fetch(`${base}/system/overview`, {
+        const response = await fetch(`${base}/system/stream`, {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal,
         })
         if (response.status === 401) {
-          setToken('')
-          setError('Session expirée. Reconnectez-vous.')
+          const renewed = await fetch(`${base}/auth/refresh`, {
+            method: 'POST',
+            signal: controller.signal,
+          })
+          if (renewed.ok) {
+            const data = (await renewed.json()) as { access_token: string }
+            setToken(data.access_token)
+          } else {
+            setToken('')
+            setError('Session expirée. Reconnectez-vous.')
+          }
           return
         }
-        if (!response.ok) throw new Error('Collecte indisponible')
-        setSnapshot((await response.json()) as Snapshot)
-        setError('')
+        if (!response.ok || !response.body) throw new Error('Collecte indisponible')
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        try {
+          while (!controller.signal.aborted) {
+            const chunk = await reader.read()
+            if (chunk.done) break
+            buffer += decoder.decode(chunk.value, { stream: true })
+            if (buffer.length > 1048576) throw new Error('Flux invalide')
+            const parsed = parseEvents(buffer)
+            buffer = parsed.rest
+            for (const event of parsed.events) {
+              const sample = event as Snapshot
+              if (!sample || typeof sample.timestamp !== 'string' || !sample.metrics)
+                throw new Error('Mesure invalide')
+              setSnapshot(sample)
+              setError('')
+            }
+          }
+        } finally {
+          reader.releaseLock()
+        }
       } catch {
         if (!controller.signal.aborted) setError('Impossible de joindre le collecteur.')
       }

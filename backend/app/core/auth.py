@@ -11,6 +11,7 @@ from typing import Annotated
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
+from argon2.low_level import Type
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -20,7 +21,7 @@ from app.core.config import settings
 from app.core.database import Audit, LoginSession, Session, User
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-hasher = PasswordHasher()
+hasher = PasswordHasher(time_cost=2, memory_cost=19456, parallelism=1, type=Type.ID)
 # Secret éphémère en développement ; obligatoire et stable en production.
 signing_key = settings.secret_key or secrets.token_urlsafe(48)
 bearer = HTTPBearer(auto_error=False)

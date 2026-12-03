@@ -8,16 +8,32 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 
+import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import delete, select
 
+from app.alerts import TemperatureAlert
 from app.core.auth import CurrentUser
+from app.core.config import settings
 from app.core.database import Metric, Session
+from app.providers.android import BatteryProvider, ServiceProvider, ThermalProvider
 from app.providers.collector import Collector, Snapshot
 from app.providers.system import CpuProvider, MemoryProvider, StorageProvider, UptimeProvider
 
-collector = Collector([CpuProvider(), MemoryProvider(), StorageProvider(), UptimeProvider()])
+collector = Collector(
+    [
+        CpuProvider(),
+        MemoryProvider(),
+        StorageProvider(),
+        UptimeProvider(),
+        BatteryProvider(),
+        ThermalProvider(),
+        ServiceProvider(settings.supervised_services),
+    ]
+)
+temperature_alert = TemperatureAlert(settings.temperature_threshold)
+alert_status = "unconfigured"
 router = APIRouter(prefix="/api/v1/system", tags=["monitoring"])
 
 
@@ -29,10 +45,20 @@ async def flush(samples: list[Snapshot]) -> None:
 
 
 async def run() -> None:
+    global alert_status
     pending: list[Snapshot] = []
     try:
         while True:
-            pending.append(await collector.sample())
+            sample = await collector.sample()
+            pending.append(sample)
+            value = (sample.metrics.get("thermal") or {}).get("max_celsius")
+            async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as client:
+                alert_status = await temperature_alert.evaluate(
+                    float(value) if isinstance(value, (int, float)) else None,
+                    settings.telegram_bot_token,
+                    settings.telegram_chat_id,
+                    client,
+                )
             if len(pending) >= 6:
                 try:
                     await flush(pending)
@@ -121,3 +147,8 @@ async def stream(user: CurrentUser) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+@router.get("/alert-status")
+async def alert_state(user: CurrentUser) -> dict[str, str]:
+    return {"temperature": alert_status}

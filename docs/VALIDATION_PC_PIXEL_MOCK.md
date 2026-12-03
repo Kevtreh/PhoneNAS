@@ -1,0 +1,87 @@
+# Rapport de validation — PC et Pixel simulé
+
+Date : **2026-11-30**. Périmètre : construction Phase 1, tests exécutés dans
+la sandbox Linux (Python 3.11), **aucune exécution sur Android**.
+
+## Reproduction
+
+```sh
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -e 'backend[dev]'
+(cd frontend && npm ci)
+python3 scripts/validate.py
+```
+
+Le script s’arrête au premier échec. Les migrations utilisent une base dans un
+répertoire temporaire, sans lire ni modifier une base de production. Le script
+ne contacte ni téléphone ni Telegram. Il n’installe et ne démarre aucun service.
+
+## Résultats réellement obtenus
+
+| Contrôle | Résultat |
+|---|---|
+| Backend pytest (unitaires/intégration API + mocks) | **28 passed** |
+| Couverture backend | **87,52 %**, seuil 70 % satisfait |
+| Ruff lint + format | OK, 22 fichiers formatés |
+| mypy strict | OK, 14 fichiers applicatifs |
+| Alembic upgrade head, SQLite temporaire | OK |
+| Alembic check, correspondance ORM/schéma | Aucun écart détecté |
+| Frontend ESLint / TypeScript / Prettier | OK |
+| Vitest | **4 passed**, 2 fichiers |
+| Build frontend | OK, JS **78,89 Ko gzip**, CSS **2,22 Ko gzip** |
+
+Avertissements non bloquants : future flags React Router dans le test existant.
+Il ne s’agit pas de tests navigateur E2E ni d’un audit des dépendances.
+
+## Scénarios Pixel simulé
+
+Fixtures **synthétiques**, stockées dans `backend/tests/fixtures/pixel/` ; elles
+ne sont pas présentées comme des captures réelles du téléphone.
+
+| Scénario | Preuve automatisée |
+|---|---|
+| RAM disponible, CPU/uptime refusés, sysfs absent | `test_pixel_denied_sources` |
+| Batterie Termux:API disponible (76 %, 32,4 °C) | `test_pixel_api_available` |
+| Batterie absente/invalide/types erronés | `test_pixel_invalid_battery` (6 cas) |
+| Températures valides, données corrompues/hors plage | `test_thermal_and_services` |
+| Services runit up/down, noms interdits | `test_thermal_and_services` |
+| Nettoyage subprocess après annulation | `test_subprocess_cleanup` (processus Linux réel) |
+| Notification température, cooldown 15 min | `test_telegram_mock` |
+| Panne Telegram sans tempête de retries | `test_telegram_failure_no_storm` |
+| SSE authentifié, 6 événements, état alerte | `test_sse_mock_and_services` |
+| SSE fragmenté/commentaires/CRLF/JSON invalide | `frontend/src/test/sse.test.ts` |
+
+`run_command` tue et récolte le processus à expiration/annulation. Les commandes
+utilisées par les providers sont fixes (`termux-battery-status`, `sv status`) ;
+les noms des services proviennent d’une liste configurée validée, pas de l’API.
+Le code 1 de `sv status` peut décrire un service down et n’est pas assimilé à une
+absence de mesure. Aucun start/stop/restart n’est exécuté.
+
+## Sécurité et limites
+
+- Argon2id : 19 MiB mémoire, 2 passes, parallélisme 1, au plus 2 vérifications
+  simultanées ; le budget mémoire global n’a PAS été mesuré sur Pixel.
+- Token d’accès uniquement en mémoire navigateur. SSE par `fetch` avec header
+  Authorization ; aucun secret dans l’URL. Refresh cookie HttpOnly et Strict,
+  Secure en production. Reconnexion SSE et tentative de renouvellement sur 401.
+- La rotation refresh, le logout et le blocage après 5 échecs ont des tests API.
+  Le limiteur reste en mémoire, mono-worker ; charge/concurrence à durcir.
+- La notification Telegram est **simulée** : ni accès Internet réel ni réception
+  d’un message ni intégration à l’APK ne sont validés. Ne pas activer les logs
+  HTTP détaillés qui peuvent inclure une URL contenant le token du bot.
+- Une simulation de Permission denied n’est pas un test du noyau/SELinux Android.
+  Les wheels/compilations pour Python 3.14 Android ne sont pas testées ici.
+
+## Critères restant ouverts — pas de fausse clôture
+
+J1 matériel reste PARTIEL/REPORTÉ. J2 reste PARTIEL : ce rapport valide les tests
+PC/mock du code présent, **pas l’achèvement du MVP ou de l’application complète**.
+
+Restent à construire : agrégats et normalisation du stockage métrique, rétention
+longue, réseau/fréquences CPU, historique complet/zoom, gestion comptes et rôles,
+audit enrichi, détection/alerte de chute de service et durcissement reprise/pannes.
+Les phases 2–6 (administration, NAS, accès distant, MikroTik, stabilisation) ne
+sont pas implémentées et ne sont pas couvertes par ce rapport.
+
+Avant livraison production : tests E2E navigateur, audit dépendances, mesures
+RAM/CPU/écritures, vraie recette Pixel (`INSTALLATION_TERMUX.md`) et essai prolongé.

@@ -27,7 +27,7 @@ jobs:
       - name: mypy (strict)
         run: mypy
       - name: Pytest + coverage
-        run: pytest --cov=app --cov-report=term-missing
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=70
 
   frontend:
     runs-on: ubuntu-latest
