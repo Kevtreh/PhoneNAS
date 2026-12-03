@@ -12,11 +12,11 @@
 
 | Élément | Valeur |
 |---|---|
-| Version courante | 0.0.1 (squelette Phase 0) |
+| Version courante | 0.0.1 (construction Phase 1) |
 | Phase courante | Phase 1 — MVP Monitoring (EN COURS) ; J1 PARTIEL, validation Pixel REPORTÉE |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | ~9 % (Phase 0 à 60 %, autres à 0 %) |
-| Prochaine action | Phase 1 : agrégats métriques, réseau, historique complet, détection services et tests métier/E2E. Essais Pixel reportés par le demandeur à la fin du développement. |
+| Avancement global | Phase 1 PARTIELLE ; phases 2–6 non démarrées (pas de pourcentage global fiable) |
+| Prochaine action | Phase 1 : détection services, historique/zoom complet, audit enrichi et tests métier/E2E. Essais Pixel reportés par le demandeur à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -555,3 +555,13 @@
 - Migration additive 0002, sans suppression de données ni downgrade destructif. Préparer une sauvegarde avant utilisation sur base existante ; restauration de sauvegarde comme rollback. Aucune migration appliquée à une base du téléphone.
 - Lot métriques vérifié : `python3 scripts/validate.py` OK — 32 tests backend, couverture 89,34 %, 4 tests front, lint/format/typing/build OK, migration 0002 et Alembic check OK. Un écart FLOAT/Double détecté par Alembic a été corrigé par types Float explicites ; contrôle relancé vert.
 - Implémenté : brut normalisé, agrégats minute/heure/jour avec avg/min/max/count et idempotence des agrégats sur retries ; rétention 24 h/14 j/365 j/illimitée ; historique 7 j/30 j et CSV accessibles. Snapshots JSON historiques conservés pour compatibilité des vues 24 h ; pas de backfill d’agrégats anciens. Débits monotones /proc/net/dev et fréquences sysfs ajoutés (latence/Wi-Fi restent indisponibles, pas de ping arbitraire).
+- EN COURS : gestion des comptes administrateur (FR-F01/F03/F05), RBAC serveur, désactivation et révocation des sessions, interface dédiée ; protection contre auto-suppression des droits admin. Audit cible ajouté par migration additive 0003. Mono-worker maintenu ; aucun utilisateur réel modifié.
+
+#### Bilan — gestion des comptes et validation complète PC (2026-11-30)
+- Phase 1 EN COURS, durée non chronométrée. API admin de création/liste/mise à jour des comptes ; rôles limités par schéma Pydantic ; désactivation, changement de rôle ou mot de passe révoquent les sessions ; auto-désactivation/rétrogradation admin refusée. Revalidation des droits sous verrou mono-worker. Pas de suppression de compte.
+- Interface comptes intégrée au dashboard admin : création, choix du rôle, activation/désactivation avec confirmation ; lecteur/opérateur n’accèdent pas à la liste API (403). Tests composant sur fetch mock ; pas d’E2E navigateur. API reset mot de passe présente, UI reset et pagination au-delà de 100 comptes restent à ajouter.
+- Migration additive 0003 : cible audit structurée, aucun secret/hachage exposé dans les réponses. Limite : exclusivité des mutations conçue pour un worker ; pas de support multi-instance revendiqué.
+- Preuve finale : `python3 scripts/validate.py` réussie — **34 tests backend, couverture 86,68 %**, **6 tests frontend**, ruff lint/format, mypy strict (17 fichiers), TS, build et migrations 0001→0003/Alembic check OK. JS 79,92 Ko gzip, CSS 2,27 Ko gzip. Compatibilité matérielle non testée conformément à la demande.
+- Checklist par FR synchronisée avec les preuves ; correction de traçabilité : les jetons correspondent à FR-F04, le limiteur à FR-F06 ; FR-F02 est le TOTP de Phase 4, toujours À FAIRE.
+- Phase 1 non clôturée : zoom/historique complet, charge moyenne, latence/Wi-Fi, PID/durée services et détection de chute, audit IP/filtrage, tests sécurité/E2E/reprise. Phases 2–6 non commencées ; aucune fausse validation globale.
+- Prochaines actions : (1) services et détection de chute ; (2) terminer monitoring/zoom ; (3) durcir audit/auth et recette E2E PC ; (4) clôture Phase 1 hors critères matériels reportés ; (5) Phase 2 en ordre.

@@ -62,3 +62,23 @@ ajoutée. Les mentions d’absence ci-dessus décrivent le lot précédent et so
 conservées pour historique. Restent notamment agrégats, métriques réseau, gestion
 comptes, détection des chutes et tests E2E/matériel. La liste des services est vide
 par défaut et la configuration Telegram désactivée sans secrets d’environnement.
+
+## Actualisation : historique long et comptes
+
+Appliquer `alembic upgrade head` avant démarrage (schéma actuel **0003**).
+Les métriques normalisées et agrégats pondérés sont stockés transactionnellement,
+avec purge 24 h / 14 j / 365 j et conservation journalière. Les snapshots JSON
+bruts restent présents pour les vues 24 h ; aucune migration destructive/backfill.
+Les fenêtres 7 et 30 jours utilisent les moyennes minute et heure respectivement.
+Le graphe ne montre pas encore les enveloppes min/max ni un zoom libre.
+
+La section comptes du dashboard apparaît uniquement aux admins ; le serveur
+impose indépendamment le RBAC sur `GET/POST /api/v1/users` et
+`PATCH /api/v1/users/{id}`. Désactiver/rétrograder son propre compte admin est
+refusé. Toute modification d’un compte révoque ses sessions ; les mutations sont
+sérialisées **dans un seul processus** et revalident le rôle courant de l’acteur.
+Ne pas utiliser plusieurs workers ni plusieurs instances sur cette base.
+
+Réseau : compteurs `/proc/net/dev` et deltas monotones (pas de ping ni de cible
+arbitraire), fréquences CPU via sysfs. Données non disponibles sur Android restent
+`None` ; leur présence sur le téléphone n’est pas présumée.

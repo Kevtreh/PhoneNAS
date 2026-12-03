@@ -85,3 +85,36 @@ sont pas implémentées et ne sont pas couvertes par ce rapport.
 
 Avant livraison production : tests E2E navigateur, audit dépendances, mesures
 RAM/CPU/écritures, vraie recette Pixel (`INSTALLATION_TERMUX.md`) et essai prolongé.
+
+## Actualisation — lot agrégats et comptes (2026-11-30)
+
+Les chiffres ci-dessus décrivent le lot précédent et sont conservés pour historique.
+Dernier lancement **réussi** de `python3 scripts/validate.py` :
+
+- **34 tests backend**, couverture **86,68 %** ; mypy strict 17 fichiers ; Ruff OK.
+- **6 tests frontend** (dont composant comptes mocké), TypeScript/ESLint/Prettier OK.
+- Build : **79,92 Ko JS gzip**, **2,27 Ko CSS gzip**.
+- Migrations additives **0001→0003** sur SQLite temporaire + Alembic check OK.
+
+Nouveaux scénarios : agrégats pondérés/min/max/count, idempotence sur retry,
+rollback atomique, purge 24 h/14 j/365 j et conservation journalière ; débit réseau
+avec reset de compteur ; fréquence CPU simulée ; création comptes, refus lecteur
+et opérateur, protection de l’admin contre sa propre désactivation/rétrogradation,
+révocation après changement de rôle et désactivation, validation des entrées et
+non-exposition des hachages dans les réponses. La période maximale API est 720 h.
+
+Tables normalisées nouvelles : `metric_samples`, `metric_1m`, `metric_1h`,
+`metric_1d`. `metric_raw` JSON conservée pour les vues brutes 24 h et les données
+existantes. Les nouveaux agrégats démarrent à la migration : pas de backfill
+historique. Cette redondance et la différence de nommage par rapport à §11.1
+restent à rationaliser ; aucun effacement de schéma existant. L’idempotence testée
+concerne les valeurs normalisées et les agrégats, pas les snapshots JSON legacy.
+Latence configurable et qualité Wi-Fi sont encore explicitement indisponibles.
+
+La gestion des comptes est mono-worker. Les mutations sont sérialisées avec
+relecture du rôle actif de l’administrateur. Ce n’est pas une preuve de sûreté
+multi-instance ; cette topologie n’est pas supportée. Le frontend montre les
+100 premiers comptes ; pagination et reset de mot de passe dans l’UI restent à
+faire (reset déjà disponible dans l’API protégée).
+
+Aucun test de compatibilité Android exécuté ; aucune phase 2–6 validée par ce lot.

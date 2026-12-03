@@ -1,9 +1,4 @@
-"""Application FastAPI — squelette Phase 0.
-
-Les routes complètes (auth, /system/*, /services…) sont implémentées en
-Phase 1. Seul un endpoint minimal est exposé pour la CI et la vérification
-de déploiement.
-"""
+"""API PhoneNAS : authentification, comptes et supervision protégée."""
 
 from fastapi import FastAPI
 
@@ -11,6 +6,7 @@ from app.core.auth import router
 from app.core.config import settings
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
+from app.users import router as users_router
 
 if settings.env == "production" and len(settings.secret_key) < 32:
     raise RuntimeError("PHONENAS_SECRET_KEY doit contenir au moins 32 caractères")
@@ -27,6 +23,7 @@ app = FastAPI(
 
 
 app.include_router(router)
+app.include_router(users_router)
 app.include_router(monitoring_router)
 
 

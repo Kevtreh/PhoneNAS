@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import UsersPanel from '../components/UsersPanel'
 import { parseEvents } from '../lib/sse'
 
 type Snapshot = {
@@ -306,6 +307,7 @@ export default function Dashboard() {
               Écriture par lots toutes les 30 secondes. Une donnée absente n’est pas un zéro.
             </p>
           </section>
+          <UsersPanel token={token} />
         </>
       )}
     </main>
