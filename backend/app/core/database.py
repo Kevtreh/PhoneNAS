@@ -257,3 +257,13 @@ class AutomationRun(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     result_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     cleanup_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class NasTrash(Base):
+    __tablename__ = "nas_trash"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    root: Mapped[str] = mapped_column(String(32))
+    original_path: Mapped[str] = mapped_column(String(1024))
+    status: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

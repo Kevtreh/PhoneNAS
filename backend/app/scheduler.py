@@ -229,6 +229,9 @@ async def loop() -> None:
             await tick()
             await auto_repair.tick()
             await automations.tick()
+            from app.nas import purge_trash
+
+            await purge_trash()
             scheduler_status = (
                 "ok"
                 if (

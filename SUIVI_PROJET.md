@@ -13,10 +13,10 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
-| Phase courante | Phase 2 — développement FAIT, recette PC/mock validée ; J3 réel REPORTÉ ; Phase 3 prochaine (À FAIRE) |
+| Phase courante | Phase 2 — développement FAIT, recette PC/mock validée ; J3 réel REPORTÉ ; Phase 3 NAS EN COURS |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phases 1–2 : fonctions validées PC/mock ; matériel REPORTÉ par accord ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Ouvrir Phase 3 — NAS sécurisé ; maintenir les opt-ins off et garder les essais Pixel/KPI reportés à la fin du développement. Recette Phase 2 : docs/RECETTE_PHASE2.md. |
+| Avancement global | Phases 1–2 : fonctions validées PC/mock ; matériel REPORTÉ par accord ; Phase 3 EN COURS, phases 4–6 À FAIRE (pas de pourcentage artificiel) |
+| Prochaine action | Phase 3 : compléter la robustesse transferts et le partage/WebDAV/sauvegardes. NAS off, aucun montage/effet production. Recette Phase 2 conservée : docs/RECETTE_PHASE2.md. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -24,7 +24,7 @@
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
 | 2 — Administration et optimisation | développement + recette PC/mock complets, y compris Should/Could ; effets matériels REPORTÉS | J3 simulé validé ; réel REPORTÉ | FAIT (périmètre PC/mock autorisé) |
-| 3 — NAS | 0 % | J4 | À FAIRE |
+| 3 — NAS | socle privé API/UI/tests ; partage/WebDAV/sauvegardes absents | J4 non acquis | EN COURS |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
 | 6 — Stabilisation et 1.0 | 0 % | J6 | À FAIRE |
@@ -99,18 +99,18 @@
 
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
-| FR-E01 | Explorateur web : navigation, création de dossier, renommage, déplacement, suppression | M | 3 | À FAIRE | | |
-| FR-E02 | Upload (multi-fichiers, reprise) et téléchargement avec support `Range` | M | 3 | À FAIRE | | |
-| FR-E03 | Aperçus (images, PDF, texte, audio/vidéo en lecture directe) | S | 3 | À FAIRE | | |
-| FR-E04 | Corbeille avec restauration et purge automatique | M | 3 | À FAIRE | | |
-| FR-E05 | Cloisonnement : racines autorisées, aucune traversée, quotas par utilisateur | M | 3 | À FAIRE | | |
+| FR-E01 | Explorateur web : navigation, création de dossier, renommage, déplacement, suppression | M | 3 | PARTIEL | explorateur/dossiers/move/corbeille API/UI ; test_nas.py ; revue finale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E02 | Upload (multi-fichiers, reprise) et téléchargement avec support `Range` | M | 3 | PARTIEL | blocs 1 Mio/reprise réseau onglet/Range simple ; reboot/orphelins et suffix Range ouverts ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E03 | Aperçus (images, PDF, texte, audio/vidéo en lecture directe) | S | 3 | PARTIEL | texte/PNG/JPEG/PDF/Ogg/MP4 bornés ; revue médias/streaming ouvert ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E04 | Corbeille avec restauration et purge automatique | M | 3 | PARTIEL | corbeille ORM 0014/restauration/purge bornée testées ; crash/réconciliation ouverts ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E05 | Cloisonnement : racines autorisées, aucune traversée, quotas par utilisateur | M | 3 | PARTIEL | dir_fd/no-follow/nlink/quota cumulatif tests ; revue sécurité globale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
 | FR-E06 | Liens de partage temporaires (expiration, mot de passe optionnel, limite de téléchargements) | S | 3 | À FAIRE | | |
 | FR-E07 | Serveur WebDAV intégré | S | 3 | À FAIRE | | |
 | FR-E08 | Partage SFTP ou SMB selon faisabilité | C | 3 | À FAIRE | | |
 | FR-E09 | Sauvegardes planifiées (rsync ou restic), source locale ou distante vers le Pixel | S | 3 | À FAIRE | | |
 | FR-E10 | Rapport d'exécution des sauvegardes et vérification d'intégrité | S | 3 | À FAIRE | | |
-| FR-E11 | Détection de doublons par empreinte (hash) | C | 3 | À FAIRE | | |
-| FR-E12 | Gestion disque USB-OTG : détection, point de montage, espace | C | 3 | À FAIRE | | |
+| FR-E11 | Détection de doublons par empreinte (hash) | C | 3 | PARTIEL | SHA-256 borné lecture seule testé ; recette globale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E12 | Gestion disque USB-OTG : détection, point de montage, espace | C | 3 | PARTIEL | statvfs + USB sysfs sur racines configurées ; montage/réalité USB non validés ; docs/NAS_PHASE3.md | 2026-11-30 |
 
 ### 2.6 Module F — Sécurité et administration
 
@@ -744,3 +744,15 @@
 - Rollback : flags off et application arrêtée ; restauration de la copie pré-migration si retour schéma nécessaire, pas de downgrade destructif automatique. Nouveaux diagnostics sans mutation/schéma ; rétrograder outils/lock nécessite reconsidérer les avis de sécurité, pas réintroduire silencieusement les versions vulnérables.
 - Décision de sortie : passage au développement Phase 3 autorisé par les consignes permanentes, **sans** prétendre que J1/J2/J3 matériels ou l'acceptation globale 1.0 sont acquis. Prochaines actions (max 5) : cadrer racines NAS/quotas et migrations Phase 3 ; explorateur sécurisé ; transferts/corbeille ; partage/WebDAV/sauvegardes ; recette sécurité NAS avant Phase 4. Les essais matériels reportés restent inscrits jusqu'à la fin du développement.
 - Publication confirmée : implémentation/recette v0.2.0 commit **b5fa147**, poussé uniquement sur arena/d03b1620-phonenas ; PR #1 actualisée « finaliser la Phase 2 — administration v0.2.0 (PC/mock) », ouverte en brouillon, aucune fusion/main modifié. CI de ce commit **réussie** côté push [47186368620](https://github.com/Kevtreh/PhoneNAS/actions/runs/47186368620) et PR [47186373682](https://github.com/Kevtreh/PhoneNAS/actions/runs/47186373682), backend et frontend verts. Le job audit historique CI est informatif (`|| true`) : la preuve « zéro alerte » ci-dessus vient des audits locaux explicites, pas de sa seule coche verte. Annotation non bloquante : anciennes actions checkout/setup utilisent Node 20, forcé Node 24 par GitHub ; modernisation de ces wrappers à suivre en stabilisation, sans confondre avec le runtime applicatif/build Node 22 validé.
+
+### Session 2026-11-30 — Ouverture Phase 3 NAS
+- EN COURS avant code : demande explicite de réaliser toute la Phase 3 avec autonomie de décision. Priorité Must : moteur de chemins par descripteurs sans suivi de symlinks, racines dédiées configurées serveur, espaces utilisateur, quotas, explorateur et transferts bornés ; puis corbeille/partage/WebDAV/sauvegardes et Could selon faisabilité. Aucun montage, paquet/service Termux ou accès production lancé. Toute fonction non réalisée restera ouverte, pas confondue avec les essais matériels REPORTÉS. Base distante comparée octet à octet avant restauration de l'index local, aucune différence.
+
+#### Bilan de session — 2026-11-30, socle NAS Phase 3 (pas de clôture)
+- Durée non chronométrée. Implémentation effective nas_fs.py/nas.py et panneau NasPanel intégré : racines privées/espaces user-ID, chemins par dir_fd/no-follow, refus liens physiques et types spéciaux, quotas cumulés incluant temporaires/corbeille ; dossiers, déplacement/renommage atomique sans remplacement via renameat2, uploads multi-fichiers séquentiels par blocs avec reprise réseau dans l'onglet, Range simple, aperçus bornés, corbeille persistante/restauration/purge de fichiers et dossiers, SHA-256 doublons sans suppression, espace/indice USB read-only. Defaults NAS off ; aucun dossier réel de téléphone/montage/service réseau touché.
+- Migration additive **0014** nas_trash ; intentions persistantes avant déplacement/purge, résultats inconnus après interruption non rejoués automatiquement. Audit avant mutations, rôle opérateur/admin uniquement pour écrire dans son propre espace ; lecteur voit seulement ses fichiers. Quota inclut toutes les racines, huit sessions upload maximum/un transfert par compte ; deux réceptions de bloc maximum, 1 Mio/bloc et délai 10 s, transferts lourds suspendus en maintenance/pause/thermique.
+- Preuve : `python3 scripts/validate.py` OK — Ruff 85 fichiers, mypy strict 43 modules ; **239 tests backend** (43,66 s), couverture **87,39 %** (4156 instructions, 524 manquantes), **47 tests frontend/14 fichiers** ; Alembic 0001→0014/check sans dérive ; ESLint/TypeScript/Prettier/build OK. JS gzip 105,18 kB/CSS 2,51 kB. Tests NAS : 23 cas dont path traversal/dot/dotdot/encodages, symlink/hardlink, permissions, sessions/offset/limites/expiration/annulation, droits lecteur/isolation, overwrite refusé, Range, audit préalable indisponible, dossier renommé/corbeille/restauré/purgé, quota corbeille, maintenance, texte HTML rendu inerte/binaire refusé, doublons/storage sans mutation. Tests UI : off sans requête implicite, rôle lecteur sans mutation, annulation avant corbeille.
+- Fichiers : config/database/main/scheduler/conftest ; nouveaux backend/app/nas.py, nas_fs.py, migrations/versions/0014_nas_trash.py, tests/test_nas.py ; frontend NasPanel/Dashboard/test ; .env.example et docs/NAS_PHASE3.md. Version demeure 0.2.0 tant que Phase 3 non clôturée, pas de v0.3 prématurée.
+- **Écarts/risques ouverts, pas masqués comme matériel** : transfert reprenable seulement en RAM/onglet et pendant une heure ; reboot laisse orphelins privés non auto-purgés ; inventaires FS synchrones bornés mais stockage lent peut bloquer boucle ; quota applicatif mono-worker pas quota noyau ; aucun confinement contre même UID/bind-mount même périphérique ; renameat2 absent → refus fermé ; aperçu média par blob ≤8 Mio (pas encore streaming média intégral) ; Range simple sans suffix/multipart ; réconciliation d'intentions DB/FS après crash manquante. Détails dans docs/NAS_PHASE3.md.
+- **Phase 3 EN COURS, demande non encore entièrement satisfaite** : FR-E01→E05/E11/E12 PARTIELS jusqu'à recette/revue finale ; FR-E06 partage, FR-E07 WebDAV, FR-E08 SFTP/SMB selon faisabilité, FR-E09/E10 sauvegardes/rapports/intégrité À FAIRE. J4 non acquis. Aucune de ces absences n'est un report matériel ; aucun Must/Should/Could abandonné. Les assertions finales « pas encore terminé » remplacent tout éventuel raccourci d'état, pas la demande de poursuivre.
+- Rollback : NAS off + API arrêtée ; sauvegarder les données NAS séparément, retour schéma par copie cohérente pré-0014, aucun downgrade destructif automatique. Activer NAS implique purge définitive de la corbeille après rétention, à revoir explicitement avant toute activation réelle. Prochaines actions (max 5) : robustesse/reprise durable et réconciliation ; partage temporaire ; WebDAV ; sauvegardes/rapports/intégrité et SFTP/USB faisabilité ; recette complète J4 sécurité/quotas/restore.

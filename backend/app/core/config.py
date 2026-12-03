@@ -4,6 +4,7 @@ Aucun secret n'est lu depuis le code ; voir ``.env.example``.
 """
 
 import re
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -15,6 +16,12 @@ from app.check_config import Check
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
 
+    nas_trash_retention_days: int = Field(default=30, ge=1, le=365)
+    nas_enabled: bool = False
+    nas_roots: dict[str, str] = Field(default_factory=dict, repr=False)
+    nas_user_quotas: dict[int, int] = Field(default_factory=dict)
+    nas_default_quota_bytes: int = Field(default=1073741824, ge=1048576, le=1099511627776)
+    nas_upload_max_bytes: int = Field(default=67108864, ge=1, le=1073741824)
     health_checks_enabled: bool = False
     health_checks: tuple[Check, ...] = Field(default=(), max_length=8)
 
@@ -29,6 +36,32 @@ class Settings(BaseSettings):
                 or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,63}", n) for n in names)
             ):
                 raise ValueError("Noms services invalides, dupliqués ou plus de huit")
+        if len(self.nas_roots) > 8 or any(
+            not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", key)
+            or not Path(value).is_absolute()
+            or ".." in Path(value).parts
+            for key, value in self.nas_roots.items()
+        ):
+            raise ValueError("Racines NAS invalides")
+        roots = [Path(value) for value in self.nas_roots.values()]
+        protected = [Path.cwd(), Path.home(), Path(__file__).resolve().parents[3]]
+        protected += [Path(value) for value in self.cleanup_roots.values()]
+        protected += [
+            Path(value)
+            for value in (self.managed_log_directory, self.maintenance_backup_directory)
+            if value
+        ]
+        for index, root in enumerate(roots):
+            if any(
+                root == other or root in other.parents or other in root.parents
+                for other in [*roots[:index], *protected]
+            ):
+                raise ValueError("Racine NAS chevauche un emplacement protégé")
+        if any(
+            key < 1 or not 1 <= value <= 1099511627776
+            for key, value in self.nas_user_quotas.items()
+        ):
+            raise ValueError("Quota NAS invalide")
         return self
 
     env: str = "development"
