@@ -478,3 +478,122 @@ suppression confirmée/versionnée, UI RBAC et confirmation.
 **FR-B05 FAIT PC/mock**, validation Android/effets réels REPORTÉE. Phase 2 toujours
 EN COURS : logs tiers sûrs FR-B03 PARTIEL, mode maintenance/sauvegarde FR-C08 et
 règles actionnables/test UI FR-D05/D08 non implémentés. Phase 3 non ouverte.
+
+## Mise à jour — mode maintenance FR-C08 (2026-11-30)
+
+Migration additive `0011` : singleton maintenance désactivé/version 0 ; aucun fichier
+créé, aucune copie ou commande au cours de la migration. Sauvegarder avant upgrade,
+retour du schéma par restauration pré-migration, aucun downgrade destructif.
+
+### Contrôles et interface
+
+GET authentifié `/api/v1/maintenance/mode` : état, version, configuration disponible,
+statut/date/volume de la dernière copie ; **aucun chemin, nom de fichier ni secret**.
+PUT admin avec `{"enabled":true,"version":0,"confirm":true}` pour entrer ; même
+structure avec false et version actualisée pour sortir. Acteur actif/admin revérifié,
+version obsolète = 409, confirmation absente/refusée = 422, opération déjà en cours =
+409. État/audit commités avant mise à jour du cache local. Au démarrage, cache fermé
+jusqu'à lecture réussie de la base ; le mode survit à la relance du processus.
+
+Panneau visible dans le dashboard, bannière pour tous les rôles si mode actif ;
+commandes réservées admin avec confirmation. Actualisation toutes les 30 s et
+manuelle ; un client distant peut donc afficher la bannière avec retard, **les gardes
+serveur ne dépendent pas de cette bannière**. Réponse invalide/indisponible = inconnu,
+jamais « inactif ». Versions croissantes empêchant une ancienne lecture d'écraser
+une réponse de mutation plus récente.
+
+En maintenance : nouveaux cleanup, purge de métriques, optimisation et rotation
+planifiées refusés (423), via le garde partagé des opérations lourdes. Réparation
+automatique suspendue, avec recontrôle dans le moteur d'actions avant commande.
+Les tâches déjà engagées ne sont pas annulées/drainées ; collecte, authentification,
+lecture et réglages légers restent actifs. Mono-worker toujours requis. Le cron peut
+continuer à enregistrer ses définitions mais pas à lancer les actions lourdes bloquées.
+
+### Copie SQLite préalable explicite
+
+Le bouton admin POST `/maintenance/mode/backup` exige mode actif, confirmation et
+version actuelle : `{"version":1,"confirm":true}`. Les pauses de profil et la garde
+thermique restent applicables à cette copie (423 si pause/surchauffe). Température
+absente n'est pas zéro : aucune garantie thermique sans capteur valide, comme pour
+les autres tâches lourdes.
+
+Configuration environnement, sans destination fournie par le navigateur :
+
+- `PHONENAS_MAINTENANCE_BACKUP_DIRECTORY` vide par défaut = copie interdite ;
+  dossier privé local dédié précréé 0700, jamais NAS, HOME, dossier du dépôt,
+  racine cleanup, logs, ni répertoire publié par un serveur de fichiers.
+- `PHONENAS_MAINTENANCE_BACKUP_MAX_BYTES` défaut 128 Mio, plage 1–512 Mio ;
+- `PHONENAS_MAINTENANCE_BACKUP_MAX_FILES` défaut 7, plage 1–30.
+
+**Copie SQLite non chiffrée, sensible, fichiers 0600.** Ni fichiers NAS ni variables
+secrètes de configuration exportés. Pas de téléchargement HTTP de la copie.
+**Cela ne remplace pas FR-F09** : chiffrement et restauration sécurisée complète
+restent Phase 4. Aucun répertoire réel configuré ni sauvegarde production ici.
+
+Le moteur de sauvegarde natif stdlib SQLite (`Connection.backup`) produit un
+snapshot cohérent incluant les transactions WAL commitées ; une copie brute du
+fichier .db aurait été incorrecte. Source readonly issue du bind ORM réellement
+utilisé, SQLite fichier normal uniquement (pas mémoire/URI spéciale/autre moteur).
+Aucune dépendance ni moteur/service supplémentaire. L'API native et les PRAGMA fixes
+page_count/page_size/quick_check constituent une exception technique documentée aux
+CRUD ORM : aucun SQL, chemin ou commande libre du client n'est exécuté.
+
+Travail dans un thread récolté avant libération du verrou et du FD parent, même lors
+d'annulations répétées ; annulation coopérative et délai cible 30 s. Ce n'est pas un
+timeout dur de syscall sur montage bloqué : aucun stockage distant/bind pris en charge.
+Parents O_NOFOLLOW, sortie via FD parent, fichier temporaire créé O_EXCL/0600, plafond
+de taille, réserve disque de 16 Mio et scan limité à 1000 entrées. Copie par 64 pages,
+quick_check, SHA-256 en lecture 64 Kio, fsync fichier/répertoire, publication par lien
+sans écraser une copie existante puis retrait du temporaire. Pas de chargement de la
+base entière en RAM. Les attaques par un autre processus hostile du même UID restent
+hors confinement ; ce mécanisme ne remplace pas une isolation OS.
+
+Aucune purge automatique : plafond atteint = échec, déplacer les archives manuellement
+hors application. Une interruption après publication mais avant l'accusé DB peut
+laisser une copie non référencée ; l'inspecter manuellement. Les fichiers temporaires
+résiduels après crash comptent aussi dans le plafond. L'application ne supprime que
+son propre fichier partiel lors d'un échec normal, jamais une ancienne sauvegarde.
+
+### Avant un redémarrage
+
+Intention/audit persistés avant la copie ; état ready seulement après copie vérifiée
+et publication. Annulation/crash = unknown, échec = failed ; **le mode maintenance
+reste actif**. Une finalisation d'une ancienne version ne peut pas écraser une
+nouvelle décision. Au redémarrage de PhoneNAS, un ancien running devient unknown,
+sans replay automatique de la copie.
+
+En mode maintenance, le moteur `services.restart` refuse (423) tant qu'il n'existe
+pas une copie ready de moins de 900 s, encore présente dans le dossier privé attendu,
+régulière/0600, mono-lien, bonne taille et propriétaire. Le checksum enregistré permet
+une vérification hors ligne ; ce contrôle de présence n'est pas une signature contre
+un adversaire du même UID. Les contrôles et la commande ne sont pas atomiques : une
+modification après la dernière vérification ne peut pas être rappelée.
+
+Le snapshot est un **point dans le temps** : la collecte et les comptes peuvent
+évoluer ensuite. Aucun restart/reboot n'est lancé par l'entrée en mode ou la copie.
+Le redémarrage reste une action manuelle séparée, nommée et auditée, sur service déjà
+autorisé, avec budget 3/10 min. Aucun nouvel accès shell/commande de reboot applicatif.
+Quitter le mode est une décision admin confirmée qui réautorise les opérations futures,
+y compris après un échec de copie ; ce n'est pas un redémarrage.
+
+Retour sécurité : rester en maintenance bloque les nouvelles opérations ; retirer la
+configuration de backup interdit les futures copies. Les copies déjà créées ne sont
+pas effacées. La sauvegarde ne restaure pas des fichiers supprimés ou la mémoire d'un
+service redémarré. Une restauration de DB ancienne peut réintroduire des sessions jadis
+révoquées : **restauration production non automatisée**, procédure de révocation des
+sessions/rotation de clé et recette de sécurité encore à valider en Phase 4.
+
+### Preuves et état
+
+Tests PC : persistance/rechargement, cache initial fermé, RBAC/confirmation/version,
+refus des nouvelles tâches lourdes et réparations, vraie copie de DB temporaire WAL,
+checksum/mode 0600, lecture des comptes depuis une restauration isolée distincte du
+snapshot, snapshot restauré lui-même en maintenance, garde restart avant/après copie,
+copie retirée/périmée, échec/limite de stockage sans purge, symlinks/taille/thermique,
+audits indisponibles sans copie, annulations répétées avec thread récolté, finalisation
+obsolète ignorée ; UI bannière/rôles/confirmation/échec/réponse incompatible.
+
+FR-C08 FAIT PC pour mode/bannière/blocage/copie SQLite préalable et garde restart des
+services nommés ; Android/effets réels REPORTÉS. Pas de sauvegarde chiffrée FR-F09 ni
+de restauration production sécurisée déclarées faites. Phase 2 reste EN COURS :
+FR-B03 PARTIEL, FR-D05/D08 À FAIRE ; Phase 3 non ouverte.

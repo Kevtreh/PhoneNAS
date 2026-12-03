@@ -202,3 +202,15 @@ class RepairPolicy(Base):
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     observed_state: Mapped[str] = mapped_column(String(16), default="unknown")
     last_result: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class MaintenanceState(Base):
+    __tablename__ = "maintenance_state"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    version: Mapped[int] = mapped_column(Integer, default=0)
+    backup_status: Mapped[str] = mapped_column(String(16), default="none")
+    backup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    backup_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    backup_name: Mapped[str | None] = mapped_column(String(96), nullable=True)
+    backup_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)

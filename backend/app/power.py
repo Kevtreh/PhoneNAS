@@ -76,8 +76,10 @@ async def load_policy() -> None:
             policy.apply(active[0])
 
 
-def heavy_allowed() -> bool:
-    if policy.pause_heavy:
+def heavy_allowed(*, ignore_maintenance: bool = False) -> bool:
+    from app.maintenance_mode import state
+
+    if (state.enabled and not ignore_maintenance) or policy.pause_heavy:
         return False
     from app.monitoring import collector
 

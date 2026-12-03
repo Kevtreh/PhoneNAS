@@ -10,12 +10,22 @@ from app.core.database import Base
 from app.main import app
 
 
+@pytest.fixture(autouse=True)
+def maintenance_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import maintenance_mode
+
+    monkeypatch.setattr(maintenance_mode, "state", maintenance_mode.Cache(enabled=False))
+
+
 @pytest.fixture
 async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # type: ignore[no-untyped-def]
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/test.db")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     factory = async_sessionmaker(engine, expire_on_commit=False)
+    from app import maintenance_mode
+
+    monkeypatch.setattr(maintenance_mode, "Session", factory)
     monkeypatch.setattr(auth, "Session", factory)
     monkeypatch.setattr("app.bootstrap.Session", factory)
     monkeypatch.setattr("app.users.Session", factory)

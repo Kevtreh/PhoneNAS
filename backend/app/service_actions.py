@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 
 from app.core.auth import CurrentUser
 from app.core.config import settings
-from app.core.database import Audit, PowerProfile, RepairPolicy, Session, User
+from app.core.database import Audit, MaintenanceState, PowerProfile, RepairPolicy, Session, User
 from app.providers.android import CommandRunner, ServiceProvider, parse_service, run_command
 
 router = APIRouter(prefix="/api/v1/services", tags=["service-actions"])
@@ -92,6 +92,30 @@ class ServiceActions:
                     or (admin_only and actor.role != "admin")
                 ):
                     raise HTTPException(403, "Droits opérateur requis")
+                maintenance = await db.get(MaintenanceState, 1)
+                if maintenance and maintenance.enabled:
+                    if repair_version is not None:
+                        raise HTTPException(423, "Auto-réparation suspendue en maintenance")
+                    if action == "restart":
+                        age = (
+                            (
+                                datetime.now(UTC) - maintenance.backup_at.replace(tzinfo=UTC)
+                            ).total_seconds()
+                            if maintenance.backup_at
+                            else float("inf")
+                        )
+                        from app.sqlite_backup import available
+
+                        if (
+                            maintenance.backup_status != "ready"
+                            or not 0 <= age <= 900
+                            or not available(
+                                settings.maintenance_backup_directory,
+                                maintenance.backup_name,
+                                maintenance.backup_bytes,
+                            )
+                        ):
+                            raise HTTPException(423, "Sauvegarde récente requise avant redémarrage")
                 if repair_version is not None:
                     repair = await db.get(RepairPolicy, name)
                     profiles = list(

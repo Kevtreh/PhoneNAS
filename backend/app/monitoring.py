@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 from fastapi.responses import Response, StreamingResponse
 
-from app import managed_logs, notifications
+from app import maintenance_mode, managed_logs, notifications
 from app.alert_rules import evaluate_batch
 from app.alert_rules import lock as rules_lock
 from app.core.auth import CurrentUser
@@ -85,6 +85,7 @@ async def run() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    await maintenance_mode.load()
     await load_policy()
     managed_logs.start()
     task = asyncio.create_task(run(), name="phonenas-collector")

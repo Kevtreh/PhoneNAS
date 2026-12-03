@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
+from app import maintenance_mode
 from app.alert_rules import utc
 from app.core.auth import CurrentUser, require_admin
 from app.core.config import settings
@@ -133,7 +134,7 @@ async def finish(service: str, result: str, owner_id: int) -> None:
         row = await db.get(RepairPolicy, service)
         if row:
             row.last_result = result
-            if result in {"ok", "state_changed", "denied", "unknown"}:
+            if result in {"ok", "state_changed", "denied", "unknown", "maintenance"}:
                 row.pending_since = None
                 row.observed_state = "recovering" if result == "ok" else "unknown"
         db.add(
@@ -149,7 +150,8 @@ async def finish(service: str, result: str, owner_id: int) -> None:
 
 async def evaluate(sample: Snapshot, now: datetime) -> None:
     if (
-        not bool(settings.auto_repair_enabled)
+        maintenance_mode.state.enabled
+        or not bool(settings.auto_repair_enabled)
         or not bool(settings.service_actions_enabled)
         or lock.locked()
     ):
@@ -252,9 +254,12 @@ async def evaluate(sample: Snapshot, now: datetime) -> None:
                 )
                 result = "ok"
             except HTTPException as exc:
-                result = {429: "budget_exhausted", 409: "state_changed", 403: "denied"}.get(
-                    exc.status_code, "failed"
-                )
+                result = {
+                    429: "budget_exhausted",
+                    409: "state_changed",
+                    403: "denied",
+                    423: "maintenance",
+                }.get(exc.status_code, "failed")
             except asyncio.CancelledError:
                 await asyncio.shield(finish(service, "unknown", owner_id))
                 raise

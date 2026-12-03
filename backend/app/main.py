@@ -11,6 +11,7 @@ from app.auto_repair import router as auto_repair_router
 from app.cleanup import router as cleanup_router
 from app.core.auth import router
 from app.core.config import settings
+from app.maintenance_mode import router as maintenance_mode_router
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
 from app.power import router as power_router
@@ -46,6 +47,7 @@ app.include_router(power_router)
 app.include_router(scheduler_router)
 app.include_router(alert_rules_router)
 app.include_router(auto_repair_router)
+app.include_router(maintenance_mode_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])

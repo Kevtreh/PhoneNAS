@@ -1,3 +1,4 @@
+import MaintenanceModePanel from '../components/MaintenanceModePanel'
 import AutoRepairPanel from '../components/AutoRepairPanel'
 import AlertsPanel from '../components/AlertsPanel'
 import { useEffect, useState } from 'react'
@@ -270,6 +271,7 @@ export default function Dashboard() {
               void download()
             }}
           />
+          <MaintenanceModePanel token={token} />
           <ServicesPanel token={token} />
           <AutoRepairPanel token={token} />
           <LogsPanel token={token} />

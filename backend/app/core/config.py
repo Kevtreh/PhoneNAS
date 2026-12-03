@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     managed_log_max_bytes: int = Field(default=1048576, ge=1024, le=16777216)
     managed_log_backups: int = Field(default=7, ge=1, le=30)
     managed_log_retention_days: int = Field(default=30, ge=1, le=365)
+    maintenance_backup_directory: str = Field(default="", repr=False)
+    maintenance_backup_max_bytes: int = Field(default=134217728, ge=1048576, le=536870912)
+    maintenance_backup_max_files: int = Field(default=7, ge=1, le=30)
     maintenance_jobs_enabled: bool = False
     cleanup_enabled: bool = False
     cleanup_root_types: dict[str, Literal["selective", "cache", "temporary", "logs"]] = Field(
