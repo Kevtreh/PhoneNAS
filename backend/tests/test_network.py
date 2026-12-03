@@ -38,3 +38,41 @@ async def test_cpu_frequency_fixture(tmp_path: Path) -> None:
     assert values["cpu0_mhz"] == 1800
     assert values["max_mhz"] == 2100
     assert "cpu2_mhz" not in values
+
+
+async def test_connectivity_mock(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import asyncio
+
+    from app.providers.network import ConnectivityProvider
+
+    net = tmp_path / "net"
+    net.mkdir()
+    (net / "wireless").write_text("wlan0: 0000 70. -42. -256 0 0\n")
+    closed = []
+
+    class Writer:
+        def close(self) -> None:
+            closed.append(True)
+
+        async def wait_closed(self) -> None:
+            pass
+
+    async def connect(host: str, port: int):  # type: ignore[no-untyped-def]
+        assert host == "fixture.invalid"
+        assert port == 443
+        return None, Writer()
+
+    monkeypatch.setattr(asyncio, "open_connection", connect)
+    provider = ConnectivityProvider("fixture.invalid", proc=tmp_path)
+    assert provider.available()
+    values = await provider.collect()
+    assert values["wifi_signal_dbm"] == -42
+    assert values["tcp_latency_ms"] is not None
+    assert closed == [True]
+
+    async def offline(*args):  # type: ignore[no-untyped-def]
+        raise TimeoutError
+
+    monkeypatch.setattr(asyncio, "open_connection", offline)
+    assert (await provider.collect())["tcp_latency_ms"] is None
+    assert (await ConnectivityProvider(proc=tmp_path).collect())["tcp_latency_ms"] is None

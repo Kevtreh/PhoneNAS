@@ -88,3 +88,52 @@ class CpuFrequencyProvider:
 
     async def collect(self) -> MetricsDict:
         return await asyncio.to_thread(self.read)
+
+
+class ConnectivityProvider:
+    """Sonde TCP optionnelle configurée localement ; aucune cible fournie par l'API."""
+
+    name = "connectivity"
+    timeout_s = 2.0
+
+    def __init__(
+        self, host: str | None = None, port: int = 443, proc: Path = Path("/proc")
+    ) -> None:
+        self.host = host
+        self.port = port
+        self.proc = proc
+
+    def available(self) -> bool:
+        return self.host is not None or read_text(self.proc / "net" / "wireless") is not None
+
+    async def collect(self) -> MetricsDict:
+        result: MetricsDict = {"tcp_latency_ms": None, "wifi_signal_dbm": None}
+        text = await asyncio.to_thread(read_text, self.proc / "net" / "wireless")
+        for line in (text or "").splitlines():
+            if ":" in line:
+                fields = line.split(":", 1)[1].split()
+                try:
+                    signal = float(fields[2].rstrip("."))
+                    if -150 <= signal <= 0:
+                        result["wifi_signal_dbm"] = signal
+                except (IndexError, ValueError):
+                    pass
+        if self.host:
+            writer = None
+            start = time.monotonic()
+            try:
+                async with asyncio.timeout(1):
+                    _, writer = await asyncio.open_connection(self.host, self.port)
+                    result["tcp_latency_ms"] = (time.monotonic() - start) * 1000
+            except (OSError, TimeoutError):
+                pass
+            finally:
+                if writer is not None:
+                    writer.close()
+                    # Pas de fermeture réseau non bornée qui bloque le collecteur.
+                    try:
+                        async with asyncio.timeout(0.2):
+                            await writer.wait_closed()
+                    except (OSError, TimeoutError):
+                        pass
+        return result

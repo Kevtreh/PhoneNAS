@@ -16,9 +16,13 @@ class Settings(BaseSettings):
     access_token_ttl_min: int = 15
     refresh_token_ttl_days: int = 30
     log_level: str = "INFO"
+    latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
+    latency_port: int = Field(default=443, ge=1, le=65535)
     supervised_services: tuple[str, ...] = ()
     telegram_bot_token: str = Field(default="", repr=False)
     telegram_chat_id: str = Field(default="", repr=False)
+    temperature_duration_s: float = Field(default=0, ge=0, le=3600)
+    storage_paths: tuple[str, ...] = ()
     temperature_threshold: float = Field(default=60, ge=20, le=120)
 
 

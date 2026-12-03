@@ -7,6 +7,7 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Query
@@ -16,26 +17,35 @@ from app.alerts import TemperatureAlert
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import Metric, Session
+from app.health_score import score
 from app.metric_store import history, write_samples
 from app.providers.android import BatteryProvider, ServiceProvider, ThermalProvider
 from app.providers.collector import Collector, Snapshot
-from app.providers.network import CpuFrequencyProvider, NetworkProvider
+from app.providers.network import ConnectivityProvider, CpuFrequencyProvider, NetworkProvider
 from app.providers.system import CpuProvider, MemoryProvider, StorageProvider, UptimeProvider
+from app.services import track_services
 
 collector = Collector(
     [
         CpuProvider(),
         CpuFrequencyProvider(),
         NetworkProvider(),
+        ConnectivityProvider(settings.latency_host, settings.latency_port),
         MemoryProvider(),
         StorageProvider(),
+        *(
+            StorageProvider(Path(path), f"storage_{i}")
+            for i, path in enumerate(settings.storage_paths)
+        ),
         UptimeProvider(),
         BatteryProvider(),
         ThermalProvider(),
         ServiceProvider(settings.supervised_services),
     ]
 )
-temperature_alert = TemperatureAlert(settings.temperature_threshold)
+temperature_alert = TemperatureAlert(
+    settings.temperature_threshold, duration_s=settings.temperature_duration_s
+)
 alert_status = "unconfigured"
 router = APIRouter(prefix="/api/v1/system", tags=["monitoring"])
 
@@ -44,6 +54,7 @@ async def flush(samples: list[Snapshot]) -> None:
     async with Session() as db:
         db.add_all([Metric(ts=s.timestamp, payload=s.model_dump(mode="json")) for s in samples])
         await write_samples(db, samples, datetime.now(UTC))
+        await track_services(db, samples)
         await db.commit()
 
 
@@ -53,6 +64,7 @@ async def run() -> None:
     try:
         while True:
             sample = await collector.sample()
+            sample.metrics["health_score"] = score(sample.metrics)
             pending.append(sample)
             value = (sample.metrics.get("thermal") or {}).get("max_celsius")
             async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as client:
@@ -149,3 +161,35 @@ async def stream(user: CurrentUser) -> StreamingResponse:
 @router.get("/alert-status")
 async def alert_state(user: CurrentUser) -> dict[str, str]:
     return {"temperature": alert_status}
+
+
+@router.get("/battery")
+async def battery(user: CurrentUser) -> dict[str, object]:
+    sample = await overview(user)
+    return {"timestamp": sample.timestamp, "metrics": sample.metrics.get("battery")}
+
+
+@router.get("/storage")
+async def storage(user: CurrentUser) -> dict[str, object]:
+    sample = await overview(user)
+    return {
+        "timestamp": sample.timestamp,
+        "metrics": {
+            k: v for k, v in sample.metrics.items() if k == "storage" or k.startswith("storage_")
+        },
+    }
+
+
+@router.get("/network")
+async def network(user: CurrentUser) -> dict[str, object]:
+    sample = await overview(user)
+    return {
+        "timestamp": sample.timestamp,
+        "metrics": {k: sample.metrics.get(k) for k in ("network", "connectivity")},
+    }
+
+
+@router.get("/health-score")
+async def health_score(user: CurrentUser) -> dict[str, object]:
+    sample = await overview(user)
+    return {"timestamp": sample.timestamp, "metrics": score(sample.metrics)}

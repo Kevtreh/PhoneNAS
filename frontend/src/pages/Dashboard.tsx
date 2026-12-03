@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import HistoryChart from '../components/HistoryChart'
+import ServicesPanel from '../components/ServicesPanel'
 import UsersPanel from '../components/UsersPanel'
 import { parseEvents } from '../lib/sse'
 
@@ -82,12 +84,14 @@ export default function Dashboard() {
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
+    setHistory([])
     void fetch(`${base}/system/metrics?hours=${hours}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     })
       .then(async (r) => {
         if (r.ok) setHistory((await r.json()) as Snapshot[])
+        else setError('Historique indisponible')
       })
       .catch(() => {
         if (!controller.signal.aborted) setError('Historique indisponible')
@@ -254,59 +258,15 @@ export default function Dashboard() {
               </article>
             ))}
           </section>
-          <section className="space-y-4 rounded-xl border border-neutral-800 p-5">
-            <div className="flex flex-wrap items-center gap-4">
-              <h2 className="text-xl font-semibold">Historique CPU</h2>
-              <label>
-                Période{' '}
-                <select
-                  className="rounded bg-neutral-800 p-2"
-                  value={hours}
-                  onChange={(e) => setHours(e.target.value)}
-                >
-                  <option value="1">1 heure</option>
-                  <option value="24">24 heures</option>
-                  <option value="168">7 jours</option>
-                  <option value="720">30 jours</option>
-                </select>
-              </label>
-              <button
-                className="rounded border border-teal-500 px-4 py-2"
-                onClick={() => {
-                  void download()
-                }}
-              >
-                Exporter CSV
-              </button>
-            </div>
-            {history.length ? (
-              <svg
-                viewBox="0 0 1000 120"
-                className="h-40 w-full"
-                role="img"
-                aria-label="Utilisation CPU historique de 0 à 100 pour cent"
-              >
-                <title>CPU — mesures disponibles</title>
-                {history.map((s, i) => {
-                  const value = s.metrics.cpu?.usage_percent
-                  return typeof value === 'number' ? (
-                    <circle
-                      key={s.timestamp}
-                      cx={history.length > 1 ? (i / (history.length - 1)) * 990 + 5 : 5}
-                      cy={110 - value}
-                      r="2"
-                      fill="#2dd4bf"
-                    />
-                  ) : null
-                })}
-              </svg>
-            ) : (
-              <p className="text-neutral-400">Aucun historique enregistré pour cette période.</p>
-            )}
-            <p className="text-xs text-neutral-400">
-              Écriture par lots toutes les 30 secondes. Une donnée absente n’est pas un zéro.
-            </p>
-          </section>
+          <HistoryChart
+            history={history}
+            hours={hours}
+            onHours={setHours}
+            onDownload={() => {
+              void download()
+            }}
+          />
+          <ServicesPanel token={token} />
           <UsersPanel token={token} />
         </>
       )}

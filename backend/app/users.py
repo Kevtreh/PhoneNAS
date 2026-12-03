@@ -3,7 +3,7 @@
 import asyncio
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
@@ -46,7 +46,7 @@ async def list_users(admin: Admin, offset: int = Query(0, ge=0)) -> list[UserVie
 
 
 @router.post("", response_model=UserView, status_code=201)
-async def create_user(body: UserCreate, admin: Admin) -> UserView:
+async def create_user(body: UserCreate, admin: Admin, request: Request) -> UserView:
     async with hash_slots:
         password_hash = await asyncio.to_thread(hasher.hash, body.password)
     async with write_lock, Session() as db:
@@ -61,7 +61,11 @@ async def create_user(body: UserCreate, admin: Admin) -> UserView:
             await db.flush()
             db.add(
                 Audit(
-                    user_id=admin.id, action="users.create", status="ok", target=f"user:{user.id}"
+                    user_id=admin.id,
+                    action="users.create",
+                    status="ok",
+                    target=f"user:{user.id}",
+                    ip=request.client.host if request.client else None,
                 )
             )
             await db.commit()
@@ -72,7 +76,7 @@ async def create_user(body: UserCreate, admin: Admin) -> UserView:
 
 
 @router.patch("/{user_id}", response_model=UserView)
-async def change_user(user_id: int, body: UserUpdate, admin: Admin) -> UserView:
+async def change_user(user_id: int, body: UserUpdate, admin: Admin, request: Request) -> UserView:
     if user_id == admin.id and (body.is_active is False or body.role not in (None, "admin")):
         raise HTTPException(409, "Impossible de retirer vos propres droits administrateur")
     password_hash = None
@@ -97,7 +101,13 @@ async def change_user(user_id: int, body: UserUpdate, admin: Admin) -> UserView:
             update(LoginSession).where(LoginSession.user_id == user.id).values(revoked=True)
         )
         db.add(
-            Audit(user_id=admin.id, action="users.update", status="ok", target=f"user:{user.id}")
+            Audit(
+                user_id=admin.id,
+                action="users.update",
+                status="ok",
+                target=f"user:{user.id}",
+                ip=request.client.host if request.client else None,
+            )
         )
         await db.commit()
         return UserView.model_validate(user)

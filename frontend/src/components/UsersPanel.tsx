@@ -1,3 +1,4 @@
+import AuditPanel from './AuditPanel'
 import { useCallback, useEffect, useState } from 'react'
 
 type User = { id: number; username: string; role: string; is_active: boolean }
@@ -194,6 +195,7 @@ export default function UsersPanel({ token }: { token: string }) {
           Créer le compte
         </button>
       </form>
+      <AuditPanel token={token} />
     </section>
   )
 }

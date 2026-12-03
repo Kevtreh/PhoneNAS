@@ -141,7 +141,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
                 failures.move_to_end(key)
             while len(failures) > 4096:
                 failures.popitem(last=False)
-            db.add(Audit(action="login", status="denied", user_id=user.id if user else None))
+            db.add(Audit(action="login", status="denied", user_id=user.id if user else None, ip=ip))
             await db.commit()
             raise HTTPException(401, "Identifiants invalides")
         token, sid = secrets.token_urlsafe(48), secrets.token_hex(24)
@@ -153,7 +153,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
                 expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_ttl_days),
             )
         )
-        db.add(Audit(action="login", status="ok", user_id=user.id))
+        db.add(Audit(action="login", status="ok", user_id=user.id, ip=ip))
         await db.commit()
         for key in keys:
             failures.pop(key, None)
@@ -201,7 +201,14 @@ async def logout(request: Request, response: Response, user: CurrentUser) -> Non
         await db.execute(
             update(LoginSession).where(LoginSession.user_id == user.id).values(revoked=True)
         )
-        db.add(Audit(action="logout", status="ok", user_id=user.id))
+        db.add(
+            Audit(
+                action="logout",
+                status="ok",
+                user_id=user.id,
+                ip=request.client.host if request.client else None,
+            )
+        )
         await db.commit()
     response.delete_cookie("refresh", path="/api/v1/auth")
 

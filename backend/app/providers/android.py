@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 from pathlib import Path
 from typing import Protocol
 
@@ -120,17 +121,26 @@ class ServiceProvider:
         for name in self.names:
             try:
                 text = await self.runner("sv", "status", name)
-                result[name] = (
-                    (
-                        "up"
-                        if text.startswith("run:")
-                        else "down"
-                        if text.startswith("down:")
-                        else None
-                    )
-                    if text
-                    else None
-                )
+                state, pid, seconds = parse_service(text)
+                result[name] = state
+                result[f"{name}.pid"] = pid
+                result[f"{name}.uptime_s"] = seconds
             except (OSError, TimeoutError):
                 result[name] = None
+                result[f"{name}.pid"] = None
+                result[f"{name}.uptime_s"] = None
         return result
+
+
+def parse_service(text: str | None) -> tuple[str | None, int | None, int | None]:
+    if not text:
+        return None, None, None
+    # Runit : run: name: (pid 123) 10s ; down: name: 10s, normally up
+    match = re.match(r"^(run|down): [^:\n]+: (?:\(pid (\d+)\) )?(\d+)s(?:,|$)", text.strip())
+    if not match:
+        return None, None, None
+    return (
+        "up" if match[1] == "run" else "down",
+        int(match[2]) if match[2] else None,
+        int(match[3]),
+    )

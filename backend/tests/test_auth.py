@@ -19,6 +19,8 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr(auth, "Session", factory)
     monkeypatch.setattr("app.bootstrap.Session", factory)
     monkeypatch.setattr("app.users.Session", factory)
+    monkeypatch.setattr("app.audit.Session", factory)
+    monkeypatch.setattr("app.services.Session", factory)
     auth.failures.clear()
     await create_admin("admin", "a-long-test-password")
     async with httpx.AsyncClient(
@@ -197,3 +199,83 @@ async def test_user_input_validation(client: httpx.AsyncClient) -> None:
     assert (
         await client.patch("/api/v1/users/1", headers=headers, json={"password": "short"})
     ).status_code == 422
+
+
+async def test_services_transition_audit_routes(client: httpx.AsyncClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import select
+
+    from app import monitoring, services
+    from app.core.config import settings
+    from app.core.database import ServiceEvent
+    from app.providers.collector import Snapshot
+
+    monkeypatch.setattr(settings, "supervised_services", ("api",))
+    now = datetime.now(UTC)
+    samples = [
+        Snapshot(
+            timestamp=now + timedelta(seconds=i),
+            metrics={
+                "services": {
+                    "api": state,
+                    "api.pid": 12 if state == "up" else None,
+                    "api.uptime_s": 10,
+                }
+            },
+        )
+        for i, state in enumerate(["up", None, "down", "down", "up"])
+    ]
+    async with services.Session() as db:
+        await services.track_services(db, samples)
+        await db.commit()
+        await services.track_services(db, samples)  # reprise du même lot
+        await db.commit()
+        events = list(await db.scalars(select(ServiceEvent).order_by(ServiceEvent.id)))
+        assert [event.state for event in events] == ["up", "down", "up"]
+        assert [event.previous_state for event in events] == [None, "up", "down"]
+    result = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + result.json()["access_token"]}
+    monitoring.collector.history.append(samples[-1])
+    try:
+        response = await client.get("/api/v1/services", headers=headers)
+        assert response.json()["items"][0]["pid"] == 12
+        assert (await client.get("/api/v1/services/events", headers=headers)).json()[0][
+            "state"
+        ] == "up"
+        assert (
+            len((await client.get("/api/v1/services/events?before=3", headers=headers)).json()) == 2
+        )
+        for path in ("battery", "storage", "network"):
+            assert (await client.get(f"/api/v1/system/{path}", headers=headers)).status_code == 200
+    finally:
+        monitoring.collector.history.clear()
+    audit = await client.get("/api/v1/audit?action=login&status=ok", headers=headers)
+    assert audit.status_code == 200
+    assert audit.json()[0]["ip"] == "127.0.0.1"
+    assert "password" not in audit.text and "token" not in audit.text
+    assert (await client.get("/api/v1/audit?before=1", headers=headers)).json() == []
+    assert (await client.get("/api/v1/audit")).status_code == 401
+
+
+async def test_audit_reader_forbidden(client: httpx.AsyncClient) -> None:
+    from app.core import auth
+    from app.core.database import User
+
+    async with auth.Session() as db:
+        db.add(
+            User(
+                username="readonly",
+                password_hash=auth.hasher.hash("test-reader-password"),
+                role="reader",
+            )
+        )
+        await db.commit()
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "readonly", "password": "test-reader-password"}
+    )
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    assert (await client.get("/api/v1/audit", headers=headers)).status_code == 403
+    assert (await client.get("/api/v1/services", headers=headers)).status_code == 200

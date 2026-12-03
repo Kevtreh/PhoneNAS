@@ -62,7 +62,7 @@ async def test_pixel_denied_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     )
     sample = await collector.sample()
     assert sample.metrics["cpu"] == {"usage_percent": None}
-    assert sample.metrics["uptime"] == {"seconds": None}
+    assert sample.metrics["uptime"]["seconds"] is None  # type: ignore[index]
     assert sample.metrics["thermal"] == {"max_celsius": None}
     assert sample.metrics["memory"]["total_bytes"] == 3880000 * 1024  # type: ignore[index]
     assert sample.metrics["battery"]["percentage"] is None  # type: ignore[index]
@@ -81,7 +81,11 @@ async def test_thermal_and_services(tmp_path: Path) -> None:
 
     assert await ServiceProvider(("api", "collector"), status).collect() == {
         "api": "up",
+        "api.pid": 12,
+        "api.uptime_s": 10,
         "collector": "down",
+        "collector.pid": None,
+        "collector.uptime_s": 2,
     }
     with pytest.raises(ValueError):
         ServiceProvider(("../invalid",))
@@ -136,3 +140,23 @@ async def test_telegram_failure_no_storm() -> None:
         rule = TemperatureAlert()
         assert await rule.evaluate(70, "test-token", "test-chat", client) == "failed"
         assert await rule.evaluate(70, "test-token", "test-chat", client) == "cooldown"
+
+
+async def test_temperature_duration_and_missing_resets() -> None:
+    import httpx
+
+    from app.alerts import TemperatureAlert
+
+    now = [0.0]
+    rule = TemperatureAlert(clock=lambda: now[0], duration_s=30)
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"ok": True}))
+    ) as client:
+        assert await rule.evaluate(70, "test-token", "test-chat", client) == "pending"
+        now[0] = 29
+        assert await rule.evaluate(70, "test-token", "test-chat", client) == "pending"
+        assert await rule.evaluate(None, "test-token", "test-chat", client) == "unavailable"
+        now[0] = 30
+        assert await rule.evaluate(70, "test-token", "test-chat", client) == "pending"
+        now[0] = 60
+        assert await rule.evaluate(70, "test-token", "test-chat", client) == "sent"

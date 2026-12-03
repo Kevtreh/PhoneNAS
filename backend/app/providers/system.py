@@ -36,6 +36,7 @@ class MemoryProvider:
         return {
             "total_bytes": total,
             "available_bytes": available,
+            "free_bytes": values.get("MemFree"),
             "used_bytes": total - available
             if total is not None and available is not None
             else None,
@@ -86,7 +87,8 @@ class StorageProvider:
     name = "storage"
     timeout_s = 1.0
 
-    def __init__(self, path: Path | None = None) -> None:
+    def __init__(self, path: Path | None = None, name: str = "storage") -> None:
+        self.name = name
         self.path = path if path is not None else Path.home()
 
     def available(self) -> bool:
@@ -121,4 +123,18 @@ class UptimeProvider:
             seconds = float((text or "").split()[0])
         except (ValueError, IndexError):
             seconds = None
-        return {"seconds": seconds}
+        load = await asyncio.to_thread(read_text, self.proc / "loadavg")
+        values: MetricsDict = {
+            "seconds": seconds,
+            "load_1m": None,
+            "load_5m": None,
+            "load_15m": None,
+        }
+        try:
+            for key, value in zip(
+                ("load_1m", "load_5m", "load_15m"), (load or "").split()[:3], strict=True
+            ):
+                values[key] = float(value)
+        except ValueError:
+            pass
+        return values

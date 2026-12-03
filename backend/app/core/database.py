@@ -38,6 +38,7 @@ class Audit(Base):
     user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     action: Mapped[str] = mapped_column(String(64))
     target: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(16))
 
 
@@ -92,3 +93,12 @@ class MetricHour(AggregateColumns, Base):
 
 class MetricDay(AggregateColumns, Base):
     __tablename__ = "metric_1d"
+
+
+class ServiceEvent(Base):
+    __tablename__ = "service_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    name: Mapped[str] = mapped_column(String(64), index=True)
+    state: Mapped[str] = mapped_column(String(16))
+    previous_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
