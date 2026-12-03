@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import ServiceEvent, Session
+from app.power import policy
 from app.providers.collector import Snapshot
 
 router = APIRouter(prefix="/api/v1/services", tags=["services"])
@@ -63,7 +64,8 @@ async def list_services(user: CurrentUser) -> dict[str, object]:
     metrics = sample.metrics.get("services") or {} if sample else {}
     return {
         "timestamp": sample.timestamp.isoformat() if sample else None,
-        "stale": not sample or (datetime.now(UTC) - sample.timestamp).total_seconds() > 15,
+        "stale": not sample
+        or (datetime.now(UTC) - sample.timestamp).total_seconds() > max(15, policy.interval_s * 3),
         "items": [
             {
                 "name": name,

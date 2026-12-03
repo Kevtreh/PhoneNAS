@@ -110,3 +110,12 @@ Le premier lot Phase 2 (actions services) est décrit dans
 n'est encore activé. Les raffinements UI/i18n/accessibilité et la recette dans
 un vrai navigateur restent à finaliser en stabilisation ; le parcours actuel est
 testé en jsdom avec réseau mocké.
+
+## Actualisation maintenance Phase 2
+
+Schéma courant **0006** (profils et tâches), documentation principale :
+`MAINTENANCE_PHASE2.md`. Collecteur et planificateur sont intégrés au lifespan
+API mono-worker. Les anciennes unités runit séparées ne doivent pas être activées.
+Le module `app.scheduler` existe désormais comme bibliothèque/boucle intégrée,
+mais pas comme entrée autonome `python -m app.scheduler` de production.
+Tous les flags d’exécution et racines/sources restent off/vides par défaut.

@@ -69,3 +69,18 @@ Schéma actuel : 0004. L'API reste mono-worker, collecte intégrée. Les ancienn
 unités collector/scheduler restent à ne pas activer. Les volumes supplémentaires,
 la cible de latence TCP et les services supervisés sont tous configurés localement ;
 aucun hôte de production ni chemin supplémentaire n'est prérempli.
+
+## Actualisation maintenance Phase 2 — schéma 0006
+
+Lire `MAINTENANCE_PHASE2.md` avant toute configuration. Nettoyage et tâches
+périodiques restent désactivés, racines et sources de logs vides par défaut.
+Ne pas utiliser de répertoire partagé/NAS comme racine de nettoyage ; aucune
+suppression ou installation sur Pixel n’a été effectuée par ce lot. Les primitives
+openat/O_NOFOLLOW ont été testées sur Linux uniquement, pas Android.
+
+Le scheduler est maintenant une boucle intégrée au lifespan API, pas un daemon
+runit autonome : l’ancien script `phonenas-scheduler/run` reste un placeholder à
+ne pas activer, même si `app.scheduler` existe. Pas de lien runit ni de changement
+nginx/réseau exécuté. Les paramètres de profils ne modifient pas les réglages CPU
+Android. Les jobs de purge demandent sauvegarde préalable et accord pour la base
+concernée avant activation sur une instance existante.

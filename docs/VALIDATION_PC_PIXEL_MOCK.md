@@ -152,3 +152,46 @@ et performance restent REPORTÉS. Processus/SMART S/C, finitions UI et vraie rec
 navigateur sont conservés pour stabilisation. Phase 2 seulement commencée ; logs,
 nettoyage, planification et règles d'automatisation restent à construire. Phases
 3–6 non commencées. Aucun score de compatibilité ou de stabilité réelle n'est déduit.
+
+## Actualisation — maintenance Phase 2 (2026-11-30)
+
+`python3 scripts/validate.py` exécutée avec succès après le lot maintenance :
+
+| Contrôle | Dernier résultat |
+|---|---|
+| Backend | **68 passed**, **89,26 %** de couverture |
+| Ruff lint/format | OK, 47 fichiers |
+| mypy strict | OK, 25 fichiers applicatifs |
+| Migrations / Alembic check | **0001→0006**, SQLite temporaire, aucun écart |
+| Frontend | **13 passed**, 6 fichiers de tests jsdom |
+| TypeScript / ESLint / Prettier / build | OK |
+| Bundle | **84,62 Ko JS gzip**, **2,45 Ko CSS gzip** |
+
+Preuves supplémentaires : aperçus cleanup sans suppression, seuls fichiers
+réguliers anciens admissibles sélectionnés, flag off, owner/expiry/usage unique,
+symlinks/hardlinks, changement de racine/fichier, audit indisponible sans suppression.
+Les seules suppressions réellement exercées concernent les répertoires temporaires
+de tests, jamais un téléphone ou des fichiers du dépôt.
+
+Logs : tail borné, format/colonnes sûres, symlinks refusés, SSE 6 snapshots,
+source absente masquée ; messages libres/paramètres non réémis. Profils : persistance,
+activation unique au niveau applicatif, personnalisation et garde thermique. Tâches :
+cron, flag global off, purge locale testée sur SQLite temporaire, tick sans double
+exécution, limite de fréquence, historique, désactivation et propriétaire révoqué.
+Lifespan : collecte mockée, flush du lot à l’arrêt et aucune tâche collecteur/
+planificateur orpheline après fermeture. UI : aperçu→confirmation explicite mockée,
+jeton non affiché, rôle lecteur masqué et tail SSE/filtre sans token dans l’URL.
+
+Durcissement transversal : pas d’input ni de nom de champ arbitraire dans les
+réponses 422, exception ORM masquée en 503 sans SQL/paramètres, secrets exclus du
+repr settings/credentials. Ces tests ciblés ne constituent pas un audit exhaustif
+ni une validation TOTP/Phase 4.
+
+Voir `MAINTENANCE_PHASE2.md` pour les limites (nettoyage plat, logs structurés
+seulement, garde thermique au lancement, cron mono-instance et effets non atomiques).
+La Phase 2 n’est PAS clôturée ; Phases 3 et 4 non démarrées, aucune compatibilité
+Pixel/réception réseau réelle/performance ou stabilité prolongée attestée.
+
+Derniers contrôles ajoutés au même lot : fichier modifié avec mtime restaurée
+(ctime_ns détecte le changement), et refus d’une occurrence automatique reportée
+entre sélection et exécution. Les chiffres 68/89,26 % ci-dessus incluent ces tests.

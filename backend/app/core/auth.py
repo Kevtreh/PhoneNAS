@@ -35,7 +35,7 @@ dummy_hash = hasher.hash(secrets.token_urlsafe(32))
 
 class Credentials(BaseModel):
     username: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
-    password: str = Field(min_length=1, max_length=256)
+    password: str = Field(min_length=1, max_length=256, repr=False)
 
 
 class Identity(BaseModel):

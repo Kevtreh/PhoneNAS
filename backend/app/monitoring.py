@@ -4,6 +4,7 @@ import asyncio
 import csv
 import io
 import json
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
@@ -19,10 +20,12 @@ from app.core.config import settings
 from app.core.database import Metric, Session
 from app.health_score import score
 from app.metric_store import history, write_samples
+from app.power import load_policy, policy
 from app.providers.android import BatteryProvider, ServiceProvider, ThermalProvider
 from app.providers.collector import Collector, Snapshot
 from app.providers.network import ConnectivityProvider, CpuFrequencyProvider, NetworkProvider
 from app.providers.system import CpuProvider, MemoryProvider, StorageProvider, UptimeProvider
+from app.scheduler import loop as scheduler_loop
 from app.services import track_services
 
 collector = Collector(
@@ -61,6 +64,7 @@ async def flush(samples: list[Snapshot]) -> None:
 async def run() -> None:
     global alert_status
     pending: list[Snapshot] = []
+    last_write = time.monotonic()
     try:
         while True:
             sample = await collector.sample()
@@ -74,7 +78,7 @@ async def run() -> None:
                     settings.telegram_chat_id,
                     client,
                 )
-            if len(pending) >= 6:
+            if len(pending) >= 6 or time.monotonic() - last_write >= 30:
                 try:
                     await flush(pending)
                 except Exception:
@@ -82,7 +86,8 @@ async def run() -> None:
                     pending = pending[-720:]
                 else:
                     pending.clear()
-            await asyncio.sleep(5)
+                    last_write = time.monotonic()
+            await asyncio.sleep(policy.interval_s)
     finally:
         if pending:
             await flush(pending)
@@ -90,13 +95,20 @@ async def run() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    task = asyncio.create_task(run())
+    await load_policy()
+    task = asyncio.create_task(run(), name="phonenas-collector")
+    scheduled = asyncio.create_task(scheduler_loop(), name="phonenas-scheduler")
     try:
         yield
     finally:
         task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        scheduled.cancel()
+        try:
+            with suppress(asyncio.CancelledError):
+                await task
+        finally:
+            with suppress(asyncio.CancelledError):
+                await scheduled
 
 
 @router.get("/overview", response_model=Snapshot)
@@ -149,7 +161,7 @@ async def stream(user: CurrentUser) -> StreamingResponse:
                 yield "data: " + json.dumps(collector.history[-1].model_dump(mode="json")) + "\n\n"
             else:
                 yield ": waiting\n\n"
-            await asyncio.sleep(5)
+            await asyncio.sleep(policy.interval_s)
 
     return StreamingResponse(
         events(),

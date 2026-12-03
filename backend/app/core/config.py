@@ -11,13 +11,19 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
 
     env: str = "development"
-    secret_key: str = ""  # vide en dev ; obligatoire en production (vérifié au démarrage Phase 1)
-    database_url: str = "sqlite+aiosqlite:///./phonenas.db"
+    secret_key: str = Field(
+        default="", repr=False
+    )  # vide en dev ; obligatoire en production (vérifié au démarrage Phase 1)
+    database_url: str = Field(default="sqlite+aiosqlite:///./phonenas.db", repr=False)
     access_token_ttl_min: int = 15
     refresh_token_ttl_days: int = 30
     log_level: str = "INFO"
     latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
     latency_port: int = Field(default=443, ge=1, le=65535)
+    service_log_paths: dict[str, str] = Field(default_factory=dict)
+    maintenance_jobs_enabled: bool = False
+    cleanup_enabled: bool = False
+    cleanup_roots: dict[str, str] = Field(default_factory=dict)
     service_actions_enabled: bool = False
     managed_services: tuple[str, ...] = ()
     supervised_services: tuple[str, ...] = ()

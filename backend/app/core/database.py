@@ -102,3 +102,32 @@ class ServiceEvent(Base):
     name: Mapped[str] = mapped_column(String(64), index=True)
     state: Mapped[str] = mapped_column(String(16))
     previous_state: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+
+class PowerProfile(Base):
+    __tablename__ = "power_profiles"
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    interval_s: Mapped[int] = mapped_column(Integer)
+    pause_heavy: Mapped[bool] = mapped_column(Boolean)
+    thermal_limit_c: Mapped[float] = mapped_column(Float)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ScheduledTask(Base):
+    __tablename__ = "scheduled_tasks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    action: Mapped[str] = mapped_column(String(32))
+    cron: Mapped[str] = mapped_column(String(100))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    next_run: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class TaskRun(Base):
+    __tablename__ = "task_runs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("scheduled_tasks.id"), index=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(16))

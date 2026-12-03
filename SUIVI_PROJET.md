@@ -15,15 +15,15 @@
 | Version courante | 0.0.1 (construction Phase 2) |
 | Phase courante | Phase 2 — Administration (EN COURS) ; recette monitoring PC/mock acquise, J1/J2 matériels REPORTÉS |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phase 1 : recette PC/mock ; Phase 2 : premier lot ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Phase 2 : logs sécurisés, nettoyage dry-run, profils et planificateur, règles/notifications. Essais Pixel reportés par le demandeur à la fin du développement. |
+| Avancement global | Phase 1 : recette PC/mock ; Phase 2 : maintenance partielle ; phases 3–6 À FAIRE (pas de pourcentage artificiel) |
+| Prochaine action | Phase 2 : rotation des logs, auto-réparation, maintenance DB complète, règles/notifications et mode maintenance. Essais Pixel reportés par le demandeur à la fin du développement. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
 |---|---|---|---|
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
-| 2 — Administration et optimisation | actions services livrées PC/mock | J3 | EN COURS |
+| 2 — Administration et optimisation | services + maintenance PC/mock ; rotation/règles restantes | J3 | EN COURS |
 | 3 — NAS | 0 % | J4 | À FAIRE |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
@@ -586,3 +586,24 @@
 - Documentation `docs/ADMINISTRATION_SERVICES.md` et rapports actualisés ; `.env.example` reste sans secrets, mutations off, listes vides. Aucun nouveau package ou service permanent. Matériel et mesures restent REPORTÉS.
 - Risques : mono-instance, crash après effet peut laisser intention sans résultat, audit résultat en panne ne peut annuler sv. Auto-réparation, logs, nettoyage, profils, planificateur et moteur règles Phase 2 non implémentés. Phases 3–6 non démarrées.
 - Prochaines actions : (1) logs sécurisés ; (2) nettoyage dry-run validé et maintenance ; (3) profils/planificateur ; (4) règles/notifications/anti-boucle auto ; (5) recette Phase 2 PC/mock avant NAS.
+
+### Session 2026-11-30 — Poursuite demandée Phases 2 à 4
+- EN COURS : Phase 2, nettoyage avec aperçu/confirmation et racines dédiées, logs autorisés, profils d’énergie. Phases 3/4 à traiter après critères Phase 2, pas de clôture automatique ni d’abandon d’exigences M.
+- Changement sensible : opérations fichiers destructives uniquement derrière flag désactivé par défaut, racines configurées explicitement et jeton d’aperçu ; aucune suppression hors répertoires temporaires de tests. Retour arrière : flag off ; les fichiers supprimés ne sont pas restaurables (limite affichée, pas d’exécution réelle).
+- Lot nettoyage/logs vérifié : 58 tests backend passent, ruff/mypy OK. Aperçus bornés, jetons liés au compte/expirants/usage unique, audit préalable ; tests de remplacement fichier/racine, symlinks/hardlinks et replay. Logs JSON à champs autorisés uniquement, tail borné 64 Kio/200 entrées ; logs bruts non exposés (FR-B03 reste PARTIEL, limite documentée).
+- EN COURS : migration additive 0005 profils, réglages uniquement internes à PhoneNAS (pas de fréquence CPU Android ni de service tiers), intégration à la cadence de collecte et garde thermique des tâches lourdes.
+- Profils PC vérifiés (59 tests backend) : cadence 5/10/30 s personnalisable, pause lourde et seuil thermique ; aucun réglage CPU Android. Migration 0005 additive, active/cache après commit. EN COURS : planificateur intégré, désactivé par défaut, actions fermées purge métriques/profils, cron UTC, historique et audit.
+
+#### Bilan — maintenance Phase 2 (2026-11-30)
+- Durée non chronométrée. Implémenté : cleanup aperçu/confirmation/capacité 120 s/usage unique, audit préalable, racines dédiées FD/O_NOFOLLOW, comparaison inode/taille/mtime, limites de volume ; suppression off par défaut. Seuls fichiers temporaires de tests supprimés, jamais téléphone ni données du dépôt.
+- Implémenté : logs tail JSON à champs fermés, filtre et SSE bornés, UI ; aucune source par défaut, aucun message brut transmis. Limite explicite FR-B03 : pas encore un lecteur universel sûr de logs tiers ; rotation automatique absente (FR-C02).
+- Profils performance/balanced/eco personnalisables, stockage migration 0005 et cache après commit, cadence interne (5–60 s), pause lourde et seuil thermique. Garde au lancement cleanup/purge ; température absente = aucune garantie, pas zéro. Aucun réglage CPU Android ni réseau.
+- Planification migration 0006 : cron UTC, catalogue fermé purge/profils, définitions admin créées off, flag global off, compte propriétaire revérifié, pré-audit/historique, limite 1 exécution/tâche/minute, erreurs sans secrets, boucle intégrée (pas de daemon). UI opérateur/admin, pause/désactivation et historique. Limites : mono-instance, occurrences pouvant être perdues après crash, pas exactly-once, autres actions à intégrer.
+- Sécurité : erreurs 422 ne réémettent ni input ni champ inconnu, erreurs ORM 503 sans SQL/paramètres ; repr settings/credentials secrets masqués. Tests lecture/gestion selon rôles, aucune 2FA ou fonctionnalité Phase 4 prétendue par ces correctifs.
+- Preuve finale : `python3 scripts/validate.py` **68 tests backend, 89,26 %**, **13 tests frontend**, ruff lint/format (47 fichiers), mypy strict (25 fichiers), TS/ESLint/Prettier/build OK ; migrations 0001→0006 et Alembic check OK sur DB temporaire. Lifespan collecteur/scheduler et flush de sortie testés sans tâche orpheline. JS 84,62 Ko gzip / CSS 2,45 Ko gzip.
+- Documentation : `docs/MAINTENANCE_PHASE2.md`, validation/installation/suivi et modèles d’environnement mis à jour. Pas de dépendance ajoutée (APScheduler existant, frontière import non typée isolée). Aucun service permanent supplémentaire ni accès Pixel.
+- Écarts au cahier : FR-C01 sous-ensemble plat .tmp/.cache/.log, FR-B03 structured-only ; pas d’abandon de ces M, restent PARTIELS. Rotation/rétention logs, auto-réparation, VACUUM/ANALYZE, règles complètes/canaux complémentaires et mode maintenance avec sauvegarde non implémentés. Phases 3/4 non ouvertes pour respecter l’ordre ; demande 2→4 reste en cours, pas déclarée satisfaite.
+- Risques/rollback : suppression définitive (pas de rollback fichiers), processus même UID non isolé contre toute course POSIX, montages distants non supportés, purge DB irréversible sans sauvegarde. Effets et audit final non atomiques. Retour sécurité : flags off et aucune racine/source configurée ; schéma via restauration sauvegarde pré-migration uniquement.
+- Prochaines actions (max 5) : rotation/rétention et logs complets sûrs ; règles/notifications et auto-réparation ; maintenance DB/mode maintenance ; recette de sortie Phase 2 PC/mock ; NAS Phase 3 puis sécurité Phase 4.
+
+- Durcissements finaux testés dans cette validation : fingerprint cleanup inclut ctime_ns (mtime restaurée ne masque pas une modification), et revalidation de next_run pour ne pas exécuter une tâche automatique reportée après sélection.

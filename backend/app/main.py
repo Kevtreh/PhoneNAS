@@ -1,13 +1,20 @@
 """API PhoneNAS : authentification, comptes et supervision protégée."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.audit import router as audit_router
+from app.cleanup import router as cleanup_router
 from app.core.auth import router
 from app.core.config import settings
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
+from app.power import router as power_router
+from app.scheduler import router as scheduler_router
 from app.service_actions import router as actions_router
+from app.service_logs import router as logs_router
 from app.services import router as services_router
 from app.users import router as users_router
 
@@ -31,9 +38,41 @@ app.include_router(users_router)
 app.include_router(monitoring_router)
 app.include_router(services_router)
 app.include_router(actions_router)
+app.include_router(cleanup_router)
+app.include_router(logs_router)
+app.include_router(power_router)
+app.include_router(scheduler_router)
 
 
 @app.get("/api/v1/health", tags=["meta"])
 def health() -> dict[str, str]:
     """Santé minimale du service (public)."""
     return {"status": "ok", "version": __version__}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # FastAPI inclut normalement l'input invalide : ne jamais réémettre un secret.
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": [
+                {
+                    "loc": [error["loc"][0]]
+                    if error["loc"]
+                    and error["loc"][0] in {"body", "query", "path", "header", "cookie"}
+                    else ["request"],
+                    "type": error["type"],
+                    "msg": "Champ invalide",
+                }
+                for error in exc.errors()
+            ]
+        },
+    )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    # Les exceptions ORM peuvent contenir SQL et paramètres (hash, jetons hachés).
+    # Gestion explicite : aucune trace/exception brute renvoyée ou journalisée ici.
+    return JSONResponse(status_code=503, content={"detail": "Stockage temporairement indisponible"})
