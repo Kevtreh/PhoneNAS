@@ -35,7 +35,20 @@ jobs:
           command -v rsync && rsync --version
           command -v restic && restic version
       - name: Pytest + coverage
-        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=70
+        run: |
+          pytest --cov=app --cov-report=term-missing --cov-fail-under=70 --junitxml=/tmp/phonenas-tests.xml
+      - name: Diagnostic CI borné sans contenu de configuration
+        if: failure()
+        run: |
+          python - <<'PYDIAG'
+          import pathlib, re, xml.etree.ElementTree as ET
+          path = pathlib.Path('/tmp/phonenas-tests.xml')
+          if path.exists():
+              for case in ET.parse(path).iter('testcase'):
+                  for failure in case.findall('failure') + case.findall('error'):
+                      locations = re.findall(r'(?:app|tests)/[a-zA-Z0-9_/]+\.py:\d+', failure.text or '')
+                      print('::error::Test ' + case.get('name', '') + '; ' + ','.join(locations))
+          PYDIAG
 
   frontend:
     runs-on: ubuntu-latest
