@@ -142,3 +142,13 @@ Ces tests jsdom ne mesurent pas le layout : aucun test physique Android/iOS,
 screenshot navigateur ou certification d'accessibilité n'est prétendu. Recette
 visuelle conseillée :320/375/390px, tablette768px et bureau1280px, portrait/paysage,
 clavier virtuel, noms longs, dialogues et sélection multiple.
+
+### Déploiement mobile et pages séparées
+
+Commit `218d44c2a5266264dc47ae0cc6d2be1c2ce0d9ac`, déploiement
+`dpl_FCwd7hCn4srXXDPyVXg8otyyff28` **READY/PROMOTED**, même alias public
+https://phonenas-mock-demo.vercel.app. Remplace la refontec31f786, conservée dans
+l'historique.78tests frontend verts, lint/types/format/deux builds verts. Récupération
+publique confirme le nouveau texte Menu ; contrôle visuel mobile à faire par
+l'utilisateur, pas prétendu automatisé. URL immuable protégée par Vercel ; utiliser
+l'alias public sans contourner la protection du compte.
