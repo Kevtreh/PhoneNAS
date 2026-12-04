@@ -1,5 +1,6 @@
+import { demoPdfBlob, saveBlob } from '../pdf'
 import { useState, useRef, useEffect } from 'react'
-import { seed, drawing, type Item, type Place, type Action } from './data'
+import { seed, drawing, fileName, type Item, type Place, type Action } from './data'
 function invalidCharacters(value: string) {
   return [...value].some(
     (character) => character.charCodeAt(0) < 32 || character === '/' || character === '\\',
@@ -7,6 +8,7 @@ function invalidCharacters(value: string) {
 }
 
 export function useFileWorkspace(english: boolean, onEvent: (message: string) => void) {
+  const displayName = (item: Item) => fileName(item, english)
   const t = (fr: string, en: string) => (english ? en : fr)
   const [items, setItems] = useState<Item[]>(seed)
   const [place, setPlace] = useState<Place>('files')
@@ -54,7 +56,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
   }
   function open(action: Action, ids: number[]) {
     setMenu(null)
-    setName(action === 'rename' ? (byId(ids[0])?.name ?? '') : '')
+    setName(action === 'rename' ? (byId(ids[0]) ? displayName(byId(ids[0])!) : '') : '')
     setTarget(0)
     setDialog({ action, ids })
   }
@@ -84,13 +86,14 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
             other.id !== row.id &&
             !other.trashed &&
             other.parent === parent &&
-            other.name.toLowerCase() === row.name.toLowerCase(),
+            displayName(other).toLowerCase() === displayName(row).toLowerCase(),
         )
         return {
           ...row,
           trashed: false,
           parent,
-          name: collision ? `${row.name} (restored-${row.id})` : row.name,
+          name: collision ? `${displayName(row)} (restored-${row.id})` : row.name,
+          nameEn: collision ? undefined : row.nameEn,
         }
       }),
     )
@@ -98,19 +101,23 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
     onEvent(t('Restauration fictive terminée', 'Synthetic restore completed'))
   }
   function download(item: Item) {
+    if (item.kind === 'pdf') {
+      saveBlob(displayName(item), demoPdfBlob(english))
+      return
+    }
     const url = URL.createObjectURL(
       new Blob(
         [
           item.kind === 'image'
             ? drawing
-            : `PhoneNAS DEMO\n${item.name}\nDocument synthétique, aucune donnée privée.`,
+            : `PhoneNAS DEMO\n${displayName(item)}\n${t('Document synthétique, aucune donnée privée.', 'Synthetic document, no private data.')}`,
         ],
         { type: item.kind === 'image' ? 'image/svg+xml' : 'text/plain' },
       ),
     )
     const link = document.createElement('a')
     link.href = url
-    link.download = item.name
+    link.download = displayName(item)
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
     onEvent(t('Exemple fictif téléchargé', 'Synthetic sample downloaded'))
@@ -133,7 +140,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
           (item) =>
             !item.trashed &&
             item.parent === parent &&
-            item.name.toLowerCase() === clean.toLowerCase() &&
+            displayName(item).toLowerCase() === clean.toLowerCase() &&
             !dialog.ids.includes(item.id),
         )
       )
@@ -153,7 +160,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
             day: 6,
           },
         ])
-      else update(dialog.ids, { name: clean })
+      else update(dialog.ids, { name: clean, nameEn: undefined })
     }
     if (dialog.action === 'move') {
       if (dialog.ids.some((id) => inside(target, id))) return
@@ -164,7 +171,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
             (other) =>
               !other.trashed &&
               other.parent === target &&
-              other.name.toLowerCase() === item.name.toLowerCase() &&
+              displayName(other).toLowerCase() === displayName(item).toLowerCase() &&
               !dialog.ids.includes(other.id),
           ),
         )
@@ -188,7 +195,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
       if (place === 'favorites' && !item.favorite) return false
       if (place === 'shared' && !item.shared) return false
       return (
-        item.name.toLowerCase().includes(search.toLowerCase()) &&
+        displayName(item).toLowerCase().includes(search.toLowerCase()) &&
         (filter === 'all' || item.kind === filter)
       )
     })
@@ -198,7 +205,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
         : sort === 'date'
           ? b.day - a.day
           : Number(b.kind === 'folder') - Number(a.kind === 'folder') ||
-            a.name.localeCompare(b.name),
+            displayName(a).localeCompare(displayName(b), english ? 'en' : 'fr'),
     )
   const breadcrumbs: Item[] = []
   let ancestor = byId(folder)
@@ -219,7 +226,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
         (item) =>
           !item.trashed &&
           item.parent === (dialog.action === 'new' ? folder : active?.parent) &&
-          item.name.toLowerCase() === name.trim().toLowerCase() &&
+          displayName(item).toLowerCase() === name.trim().toLowerCase() &&
           !dialog.ids.includes(item.id),
       ))
   const moveError =
@@ -232,7 +239,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
             (other) =>
               !other.trashed &&
               other.parent === target &&
-              other.name.toLowerCase() === item.name.toLowerCase() &&
+              displayName(other).toLowerCase() === displayName(item).toLowerCase() &&
               !dialog.ids.includes(other.id),
           ),
         ))
@@ -244,6 +251,8 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
     ['trash', `${t('Corbeille', 'Trash')} (${items.filter((item) => item.trashed).length})`],
   ]
   return {
+    english,
+    displayName,
     t,
     items,
     setItems,

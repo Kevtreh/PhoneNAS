@@ -1,3 +1,4 @@
+import PdfPreview from '../components/PdfPreview'
 import { ArrowDownToLine } from 'lucide-react'
 import Overlay from '../components/Overlay'
 import type { FileModel } from './useFileWorkspace'
@@ -11,6 +12,8 @@ export default function FileDialog({
 }) {
   const {
     t,
+    english,
+    displayName,
     items,
     dialog,
     setDialog,
@@ -47,8 +50,10 @@ export default function FileDialog({
     >
       {dialog.action === 'preview' && active && (
         <>
-          <p className="mb-4 break-all text-sm text-slate-400">{active.name}</p>
-          {active.kind === 'image' ? (
+          <p className="mb-4 break-all text-sm text-slate-400">{displayName(active)}</p>
+          {active.kind === 'pdf' ? (
+            <PdfPreview english={english} />
+          ) : active.kind === 'image' ? (
             <svg
               role="img"
               aria-label={t('Paysage fictif', 'Synthetic landscape')}
@@ -82,7 +87,7 @@ export default function FileDialog({
       )}
       {dialog.action === 'share' && (
         <div className="space-y-4">
-          <p className="break-all text-sm text-slate-400">{active?.name}</p>
+          <p className="break-all text-sm text-slate-400">{active ? displayName(active) : ''}</p>
           <label className="block text-sm">
             {t('Expiration', 'Expiry')}
             <select
@@ -91,7 +96,9 @@ export default function FileDialog({
               onChange={(e) => setExpires(e.target.value)}
             >
               {['1 h', '24 h', '7 j'].map((value) => (
-                <option key={value}>{value}</option>
+                <option key={value} value={value}>
+                  {value === '7 j' ? t('7 j', '7 d') : value}
+                </option>
               ))}
             </select>
           </label>
@@ -156,7 +163,7 @@ export default function FileDialog({
               )
               .map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {displayName(item)}
                 </option>
               ))}
           </select>

@@ -152,3 +152,91 @@ l'historique.78tests frontend verts, lint/types/format/deux builds verts. Récup
 publique confirme le nouveau texte Menu ; contrôle visuel mobile à faire par
 l'utilisateur, pas prétendu automatisé. URL immuable protégée par Vercel ; utiliser
 l'alias public sans contourner la protection du compte.
+
+## Suite recommandée : langues, PDF et PWA (remplace les limites historiques correspondantes)
+
+### FR/EN
+
+Les libellés et les données synthétiques prédéfinies sont traduits : alertes,
+historique/notifications déjà émis, noms des exemples, profils, unités/dates et
+périodes. La langue HTML et le titre suivent le choix. Les noms saisis par
+l'utilisateur restent inchangés ; les identifiants techniques/logs fournisseur ne
+sont pas traduits. La langue revient au français au rechargement (pas de stockage
+persistant ajouté). `npm run i18n:demo` régénère le catalogue des messages connus
+pour traduire aussi les anciens événements en mémoire ; l'exécuter après ajout de
+messages. Les données de démonstration ne sont pas des traductions de données NAS.
+
+### PDF et e-mail
+
+Dans **Réseau**, aperçu et téléchargement d'un vrai PDF d'une page, généré
+localement à partir du rapport synthétique fixe. Dans **Fichiers → Documents**, un
+exemple PDF supplémentaire est prévisualisable. Pas de parser de documents
+utilisateur ni de lecteur Office, pas de CDN ni de dépendance PDF runtime.
+Le générateur borné utilise Helvetica et texte ASCII (accents translittérés dans
+le PDF). Il ne crée ni JavaScript, ni lien distant, ni formulaire PDF. L'aperçu
+natif du navigateur peut être indisponible : le texte accessible et le téléchargement
+restent proposés. Les Blob URLs sont libérées à la fermeture.
+
+**Simuler un envoi e-mail** montre destinataire `demo@example.invalid`, pièce
+jointe et confirmation. Aucun e-mail n'est envoyé, aucune adresse personnelle
+n'est demandée. La confirmation est un événement de simulation, pas une preuve
+de livraison. Le rapport reste fictif même si le téléchargement PDF est réel.
+
+### PWA et hors-ligne limité
+
+Le build démo génère `index.html`, manifeste standalone, icônes PNG192/512 et
+`demo-sw.js`, par le plugin build `preview-pwa.ts`, sans bibliothèque/service
+supplémentaire. Il n'est enregistré que par l'entrée démo en build production,
+sur origine HTTPS compatible. **Ne jamais déployer ce worker sur l'origine d'une
+application NAS réelle ni sur une origine partagée avec des services sensibles.**
+
+Cache versionné par contenu, liste fermée de9ressources statiques (HTML démo,
+JS/CSS hashés, manifeste/icônes). Pas de cache runtime ouvert : API, partages,
+mutations, origines externes, URL avec query et PDF Blob ne sont pas interceptés.
+Le précache refuse erreurs/redirections et HTML ne portant pas le titre PhoneNAS.
+Le nettoyage ne supprime que les anciens caches `phonenas-demo-*` de cette démo.
+Le stockage navigateur peut être évincé : ce n'est pas une sauvegarde de données.
+
+Après un premier chargement en ligne et un précache réussi, les rubriques et
+scénarios mock sont accessibles hors ligne via l'URL racine sans query. État
+mémoire toujours remis à zéro au rechargement. L'indicateur attend l'activation
+réelle du worker avant d'annoncer la disponibilité ; erreur/non-support indiqués.
+L'installation n'est proposée que sur événement du navigateur, après clic ; aide
+Safari/iOS fournie. La mise à jour attend une action explicite et prévient du
+rechargement/perte de l'état mock. L'ancienne version peut rester visible jusqu'à
+**Appliquer la mise à jour**. Pas de background sync, push ni collecte personnelle.
+
+**Écart CSP explicite** : la CSP HTML de la démo autorise maintenant `connect-src`,
+`worker-src`, `manifest-src` sur **self** pour les ressources PWA, images self/blob
+et `object-src blob:` pour le PDF généré uniquement. Aucun hôte externe autorisé.
+Cela remplace le précédent `connect-src none` ; les fonctionnalités métier mock
+n'appellent toujours aucune API. Le modèle `vercel.preview.json` est mis à jour,
+mais reste distinct des en-têtes HTTP du bootstrap Vercel actuel.
+
+### Recette logicielle et limites de preuve
+
+| Parcours | Preuve |
+|---|---|
+| Navigation/actions fichiers/services/alertes | Tests DOM existants conservés |
+| Langue → alertes/historique/fichiers/lang HTML | Completion.test.tsx |
+| PDF valide, offsets, limites, sans actions distantes | Tests générateur + lecture stricte pypdf locale |
+| Aperçu PDF/alternative texte/nettoyage URL | Completion.test.tsx |
+| E-mail uniquement simulé, aucun fetch | Completion.test.tsx |
+| Install prompt uniquement après clic | Completion.test.tsx |
+| Précache/refus API/origines/queries/erreurs/login | ServiceWorker.test.ts exécutant le worker dans une VM |
+| Hors ligne sur cache atteint / mises à jour explicites | Même test VM ; pas preuve navigateur réel |
+| Manifest/icônes/URLs de cache/CSP des fichiers émis | `npm run check:demo`, également bloquant CI |
+
+Les tests VM/DOM ne prouvent pas une installation ou un rechargement hors ligne
+réel sur Android/iOS. Ces vérifications physiques restent exclues comme demandé.
+Un test visuel éventuel suit la matrice320/375/390/768/1280px ci-dessus ; aucun
+résultat physique inventé. La prévisualisation native PDF dépend du navigateur.
+
+Commandes : `npm run i18n:demo`, `npm run lint`, `npm run typecheck`,
+`npm run format:check`, `npm test`, `npm run build`, `npm run build:preview`,
+`npm run check:demo`, `npm audit --audit-level=high`.
+
+Retrait PWA si retour arrière vers une version sans worker : dans les outils du
+navigateur, désinscrire **uniquement** `demo-sw.js` et effacer les caches
+`phonenas-demo-*` de l'origine démo. Ne pas effacer les données d'autres sites.
+Un simple rollback serveur ne désinscrit pas automatiquement un worker déjà installé.

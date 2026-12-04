@@ -74,6 +74,7 @@ jobs:
         run: |
           npm run build
           npm run build:preview
+          npm run check:demo
           du -k dist/assets/*.js | awk '{print $1" Ko JS (non compressé)"}'
 
   audit:

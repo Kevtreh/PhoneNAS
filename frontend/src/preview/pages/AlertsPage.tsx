@@ -1,6 +1,6 @@
 import type { DemoState } from '../hooks/useDemoState'
 export default function AlertsPage({ model }: { model: DemoState }) {
-  const { section, alerts, setAlerts, t, act, card, button } = model
+  const { section, localize, alerts, setAlerts, t, act, card, button } = model
   return (
     <>
       {section === 'Alertes' && (
@@ -38,8 +38,8 @@ export default function AlertsPage({ model }: { model: DemoState }) {
               className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-5"
             >
               <div>
-                <p>{alert.title}</p>
-                <p className="mt-1 text-xs text-slate-500">{alert.detail}</p>
+                <p>{localize(alert.title)}</p>
+                <p className="mt-1 text-xs text-slate-500">{localize(alert.detail)}</p>
               </div>
               <button
                 className={button}

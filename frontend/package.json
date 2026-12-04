@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts"
+    "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts",
+    "i18n:demo": "node scripts/update-demo-translations.mjs && prettier --write src/preview/translations.ts",
+    "check:demo": "node scripts/check-demo-build.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.0",
@@ -32,6 +34,7 @@
     "@eslint/js": "^9.8.0",
     "@testing-library/jest-dom": "^6.4.8",
     "@testing-library/react": "^16.0.0",
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",

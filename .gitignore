@@ -35,3 +35,6 @@ playwright-report/
 
 # Prévisualisation cloud synthétique (artefacts générés)
 frontend/dist-preview/
+
+# Outils de recette locaux non livrés
+.cache/

@@ -6,6 +6,8 @@ import { btn } from './styles'
 export default function FileCard({ item, model }: { item: Item; model: FileModel }) {
   const {
     t,
+    displayName,
+    english,
     items,
     place,
     grid,
@@ -30,7 +32,7 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
         <label className="flex min-h-11 min-w-11 items-center justify-center">
           <input
             type="checkbox"
-            aria-label={`${t('Sélectionner', 'Select')} ${item.name}`}
+            aria-label={`${t('Sélectionner', 'Select')} ${displayName(item)}`}
             checked={selected.includes(item.id)}
             onChange={(e) =>
               setSelected((ids) =>
@@ -41,7 +43,7 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
         </label>
         {grid && (
           <button
-            aria-label={`${t('Favori', 'Favorite')} ${item.name}`}
+            aria-label={`${t('Favori', 'Favorite')} ${displayName(item)}`}
             className={
               item.favorite
                 ? 'flex min-h-11 min-w-11 items-center justify-center text-amber-300'
@@ -76,13 +78,16 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
           />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{item.name}</p>
+          <p className="truncate text-sm font-medium">{displayName(item)}</p>
           <p className="mt-1 text-xs text-slate-500">
             {item.kind === 'folder'
               ? `${items.filter((child) => child.parent === item.id && !child.trashed).length} ${t('éléments', 'items')}`
-              : `${(item.bytes / 1024).toFixed(1)} Ko`}{' '}
+              : `${(item.bytes / 1024).toFixed(1)} ${t('Ko', 'KB')}`}{' '}
             · {item.shared ? t('Partagé · ', 'Shared · ') : ''}
-            {t('déc.', 'Dec.')} {item.day}
+            {new Intl.DateTimeFormat(english ? 'en' : 'fr', {
+              month: 'short',
+              day: 'numeric',
+            }).format(new Date(2026, 11, item.day))}
           </p>
         </div>
       </button>
@@ -96,14 +101,14 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
         ) : (
           <>
             <button
-              aria-label={`${t('Partager', 'Share')} ${item.name}`}
+              aria-label={`${t('Partager', 'Share')} ${displayName(item)}`}
               className={btn}
               onClick={() => open('share', [item.id])}
             >
               {t('Partager', 'Share')}
             </button>
             <button
-              aria-label={`${t('Actions pour', 'Actions for')} ${item.name}`}
+              aria-label={`${t('Actions pour', 'Actions for')} ${displayName(item)}`}
               aria-expanded={menu === item.id}
               aria-haspopup="dialog"
               className={btn}
@@ -116,7 +121,7 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
       </div>
       {menu === item.id && (
         <Overlay
-          title={`${t('Actions pour', 'Actions for')} ${item.name}`}
+          title={`${t('Actions pour', 'Actions for')} ${displayName(item)}`}
           titleId={`file-actions-${item.id}`}
           closeLabel={t('Fermer les actions', 'Close actions')}
           onClose={() => setMenu(null)}

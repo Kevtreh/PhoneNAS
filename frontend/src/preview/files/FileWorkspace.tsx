@@ -13,6 +13,7 @@ export default function FileWorkspace({
   const model = useFileWorkspace(english, onEvent)
   const {
     t,
+    displayName,
     setItems,
     place,
     folder,
@@ -80,7 +81,7 @@ export default function FileWorkspace({
           <div className="mt-6 hidden border-t border-slate-800 pt-4 text-xs text-slate-500 lg:block">
             <HardDrive size={18} className="mb-2 text-teal-400" />
             {t('Stockage simulé', 'Simulated storage')}
-            <p className="mt-2">84 / 128 Go · USB 32 Go</p>
+            <p className="mt-2">{t('84 / 128 Go · USB 32 Go', '84 / 128 GB · USB 32 GB')}</p>
             <p className="mt-3 text-amber-200/80">
               {t(
                 'En mémoire uniquement. Aucun fichier personnel importé.',
@@ -102,7 +103,9 @@ export default function FileWorkspace({
                 breadcrumbs.map((item) => (
                   <span key={item.id} className="flex min-h-11 items-center gap-2">
                     <ChevronRight size={14} />
-                    <button onClick={() => changePlace('files', item.id)}>{item.name}</button>
+                    <button onClick={() => changePlace('files', item.id)}>
+                      {displayName(item)}
+                    </button>
                   </span>
                 ))
               ) : (
@@ -144,6 +147,7 @@ export default function FileWorkspace({
                         id,
                         parent: folder,
                         name: `Exemple-${id}.txt`,
+                        nameEn: `Sample-${id}.txt`,
                         kind: 'document',
                         bytes: 1024,
                         favorite: false,
@@ -195,6 +199,7 @@ export default function FileWorkspace({
               <option value="folder">{t('Dossiers', 'Folders')}</option>
               <option value="document">Documents</option>
               <option value="image">Images</option>
+              <option value="pdf">PDF</option>
             </select>
             <select
               aria-label={t('Trier', 'Sort')}
@@ -278,7 +283,8 @@ export default function FileWorkspace({
               {transfers.map((row) => (
                 <div key={row.id} className="mt-2 text-xs text-slate-400">
                   <p>
-                    {byId(row.id)?.name ?? 'Exemple'} · {row.progress}%
+                    {byId(row.id) ? displayName(byId(row.id)!) : t('Exemple', 'Sample')} ·{' '}
+                    {row.progress}%
                   </p>
                   <progress
                     aria-label={`Transfert ${row.id}`}

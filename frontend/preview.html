@@ -7,8 +7,12 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src blob:; media-src blob:; frame-src blob:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self' blob:; media-src blob:; frame-src blob:; object-src blob:; base-uri 'none'; form-action 'none'"
     />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="theme-color" content="#090e19" />
     <title>PhoneNAS — démonstration isolée</title>
   </head>
   <body class="bg-neutral-950 text-neutral-100">

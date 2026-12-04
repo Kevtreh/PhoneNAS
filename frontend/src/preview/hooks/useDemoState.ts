@@ -1,3 +1,4 @@
+import { translateKnown } from '../translations'
 import { useEffect, useState } from 'react'
 import { sections, type Section } from '../navigation'
 const graph = Array.from(
@@ -39,6 +40,11 @@ export function useDemoState() {
     'Connexion à la démonstration',
     'Sauvegarde simulée vérifiée',
   ])
+  const localize = (value: string) => translateKnown(value, english)
+  useEffect(() => {
+    document.documentElement.lang = english ? 'en' : 'fr'
+    document.title = english ? 'PhoneNAS — isolated demo' : 'PhoneNAS — démonstration isolée'
+  }, [english])
   const t = (fr: string, en: string) => (english ? en : fr)
   function act(message: string) {
     setNotice(message)
@@ -86,7 +92,8 @@ export function useDemoState() {
     setSection,
     english,
     setEnglish,
-    notice,
+    notice: localize(notice),
+    localize,
     setNotice,
     tick,
     services,

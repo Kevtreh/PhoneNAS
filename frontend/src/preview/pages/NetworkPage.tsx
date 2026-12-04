@@ -1,6 +1,7 @@
+import ReportsPanel from '../components/ReportsPanel'
 import type { DemoState } from '../hooks/useDemoState'
 export default function NetworkPage({ model }: { model: DemoState }) {
-  const { section, t, act, download, card, button } = model
+  const { section, english, t, act, card, button } = model
   return (
     <>
       {section === 'Réseau' && (
@@ -48,19 +49,9 @@ export default function NetworkPage({ model }: { model: DemoState }) {
               >
                 {t('Créer un voucher fictif', 'Create sample voucher')}
               </button>
-              <button
-                className={button}
-                onClick={() =>
-                  download(
-                    'rapport-reseau-demo.txt',
-                    'PhoneNAS — SYNTHETIC REPORT\n12 DHCP clients\n8 hotspot sessions\nNo real measurements.',
-                  )
-                }
-              >
-                {t('Exporter le rapport fictif', 'Export synthetic report')}
-              </button>
             </div>
           </section>
+          <ReportsPanel english={english} onEvent={act} />
         </>
       )}
     </>

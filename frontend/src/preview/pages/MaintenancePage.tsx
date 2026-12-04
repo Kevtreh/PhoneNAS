@@ -17,7 +17,13 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
               }}
             >
               {['Performance', 'Équilibré', 'Éco'].map((p) => (
-                <option key={p}>{p}</option>
+                <option key={p} value={p}>
+                  {p === 'Équilibré'
+                    ? t('Équilibré', 'Balanced')
+                    : p === 'Éco'
+                      ? t('Éco', 'Eco')
+                      : p}
+                </option>
               ))}
             </select>
           </label>

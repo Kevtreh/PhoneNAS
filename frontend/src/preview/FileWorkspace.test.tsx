@@ -7,7 +7,7 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 describe('Explorateur mock', () => {
   it('navigue dans les vrais dossiers, filtre et change de vue', () => {
     setup()
-    click(/Documents 2 éléments/)
+    click(/Documents 3 éléments/)
     expect(screen.getByText('Rapport-hebdomadaire.txt')).toBeInTheDocument()
     expect(screen.queryByText('Bienvenue.txt')).not.toBeInTheDocument()
     click('Vue liste')
@@ -66,7 +66,7 @@ describe('Explorateur mock', () => {
     })
     click('Confirmer')
     expect(screen.queryByText('Bonjour.txt')).not.toBeInTheDocument()
-    click(/Documents 3 éléments/)
+    click(/Documents 4 éléments/)
     expect(screen.getByText('Bonjour.txt')).toBeInTheDocument()
   })
   it('sélectionne plusieurs fichiers et confirme la purge des exemples', () => {
@@ -74,7 +74,7 @@ describe('Explorateur mock', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner Documents' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner Bienvenue.txt' }))
     click(/^Corbeille$/)
-    click('Corbeille (4)')
+    click('Corbeille (5)')
     fireEvent.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }))
     click('Supprimer définitivement')
     expect(screen.getByRole('dialog')).toHaveTextContent('aucun fichier réel')

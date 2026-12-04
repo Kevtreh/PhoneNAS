@@ -1,3 +1,4 @@
+import PwaPanel from './components/PwaPanel'
 import Sidebar from './components/Sidebar'
 import { useDemoState } from './hooks/useDemoState'
 import { sections } from './navigation'
@@ -63,6 +64,7 @@ export default function Demo() {
           <SecurityPage model={model} />
           <NetworkPage model={model} />
           <MaintenancePage model={model} />
+          <PwaPanel english={english} />
           <footer className="border-t border-slate-800 pt-5 text-xs text-slate-500">
             PhoneNAS ·{' '}
             {t(

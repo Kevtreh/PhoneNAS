@@ -1,21 +1,32 @@
 import type { DemoState } from '../hooks/useDemoState'
 export default function OverviewPage({ model }: { model: DemoState }) {
-  const { graph, section, period, setPeriod, events, t, download, card, button, cpu } = model
+  const { localize, graph, section, period, setPeriod, events, t, download, card, button, cpu } =
+    model
   return (
     <>
       {(section === 'Vue d’ensemble' || section === 'Monitoring') && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              [t('Processeur', 'CPU'), `${cpu} %`, '8 cœurs · 1,8 GHz', cpu],
-              [t('Mémoire', 'Memory'), '2,4 / 8 Go', t('30 % utilisés', '30% used'), 30],
+              [
+                t('Processeur', 'CPU'),
+                `${cpu} %`,
+                t('8 cœurs · 1,8 GHz', '8 cores · 1.8 GHz'),
+                cpu,
+              ],
+              [
+                t('Mémoire', 'Memory'),
+                t('2,4 / 8 Go', '2.4 / 8 GB'),
+                t('30 % utilisés', '30% used'),
+                30,
+              ],
               [
                 t('Stockage', 'Storage'),
-                '84 / 128 Go',
+                t('84 / 128 Go', '84 / 128 GB'),
                 t('44 Go disponibles', '44 GB available'),
                 66,
               ],
-              [t('Batterie', 'Battery'), '82 %', '36,4 °C · USB-C', 82],
+              [t('Batterie', 'Battery'), '82 %', t('36,4 °C · USB-C', '36.4 °C · USB-C'), 82],
             ].map(([title, value, detail, progress]) => (
               <div className={card} key={title}>
                 <p className="text-sm text-slate-400">{title}</p>
@@ -37,16 +48,32 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                   {['1 h', '24 h', '7 j', '30 j'].map((value) => (
                     <button
                       className={`${button} ${period === value ? 'text-teal-300' : ''}`}
-                      key={value}
+                      key={
+                        value === '7 j'
+                          ? t('7 j', '7 d')
+                          : value === '30 j'
+                            ? t('30 j', '30 d')
+                            : value
+                      }
                       onClick={() => setPeriod(value)}
                     >
-                      {value}
+                      {value === '7 j'
+                        ? t('7 j', '7 d')
+                        : value === '30 j'
+                          ? t('30 j', '30 d')
+                          : value}
                     </button>
                   ))}
                 </div>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                CPU · {period} · {t('historique synthétique', 'synthetic history')}
+                CPU ·{' '}
+                {period === '7 j'
+                  ? t('7 j', '7 d')
+                  : period === '30 j'
+                    ? t('30 j', '30 d')
+                    : period}{' '}
+                · {t('historique synthétique', 'synthetic history')}
               </p>
               <svg
                 viewBox="0 0 600 180"
@@ -100,7 +127,7 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                 </span>
               </div>
               <p className="border-t border-slate-800 pt-4 text-sm text-slate-400">
-                ↑ 12,8 Mb/s ↓ 48,2 Mb/s
+                {t('↑ 12,8 Mb/s ↓ 48,2 Mb/s', '↑ 12.8 Mb/s ↓ 48.2 Mb/s')}
               </p>
               <p className="mt-3 text-xs text-slate-500">
                 {t(
@@ -114,11 +141,11 @@ export default function OverviewPage({ model }: { model: DemoState }) {
             <h2 className="mb-4">{t('Activité récente', 'Recent activity')}</h2>
             {events.slice(0, 5).map((event, i) => (
               <p
-                key={`${event}-${i}`}
+                key={`${localize(event)}-${i}`}
                 className="border-t border-slate-800 py-3 text-sm text-slate-400"
               >
                 <span className="mr-3 text-teal-400">●</span>
-                {event}
+                {localize(event)}
               </p>
             ))}
           </section>

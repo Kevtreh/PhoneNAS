@@ -1,6 +1,7 @@
 import type { DemoState } from '../hooks/useDemoState'
 export default function SecurityPage({ model }: { model: DemoState }) {
   const {
+    localize,
     section,
     extraPort,
     setExtraPort,
@@ -113,7 +114,7 @@ export default function SecurityPage({ model }: { model: DemoState }) {
             <h2>{t('Journal d’audit fictif', 'Synthetic audit log')}</h2>
             {events.slice(0, 6).map((event, i) => (
               <p key={i} className="mt-3 text-xs text-slate-400">
-                demo-admin · {event}
+                demo-admin · {localize(event)}
               </p>
             ))}
           </section>
