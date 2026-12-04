@@ -357,3 +357,9 @@ Maintenance : consulter/aperçu disponibles, actions lourdes listées désactiv�
 bannière sur Services/Sécurité ; quitter la maintenance réactive les contrôles.
 Tests logiciels incluent aussi le changement de garde sur confirmation ouverte,
 inventaire vide et absence de requête fetch. Aucun essai physique requis ou déduit.
+
+Livraison maintenance/nettoyage : e72bc87 ; Vercel
+`dpl_HvSJKZ1nk5GnkkqDiqiC7feVTym1` **READY/PROMOTED**23,037s,
+https://phonenas-mock-demo.vercel.app ; page publique récupérée avec nouveau
+panneau de nettoyage. **CI47398455858 SUCCESS**,108tests frontend locaux réussis.
+Appliquer la mise à jour PWA si proposée. Aucune validation physique déduite.
