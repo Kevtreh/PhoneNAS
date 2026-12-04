@@ -1,0 +1,52 @@
+# Démonstration statique PhoneNAS
+
+## Périmètre demandé
+
+La livraison démo exclut les vérifications physiques téléphone/PC. Elle ne
+certifie pas Termux, les performances, TLS/VPN, les services ou le réseau réels,
+ni les 72h/7jours. Ne pas réinterpréter les phases opérationnelles comme terminées.
+
+L'entrée **preview.html** utilise exclusivement `src/preview/Demo.tsx`, distincte
+de l'application connectée. Aucune API, fetch, EventSource, WebSocket, télémétrie,
+compte, clé ou base distante. Données synthétiques en mémoire ; rechargement = reset.
+Aucun mot de passe à saisir. Les fichiers téléchargés sont générés localement.
+
+## Parcours de test
+
+1. Vue d'ensemble/Monitoring : métriques fictives, courbe, choix de période, CSV.
+2. Services : démarrer/arrêter, redémarrage et journal simulés.
+3. Fichiers : chercher, parcourir un dossier, ajouter un exemple synthétique,
+   aperçu textuel, téléchargement, partage simulé, corbeille/restauration.
+   Aucun téléversement personnel ni lien de partage réel.
+4. Alertes : ajouter une notification de test, acquitter ; aucun transport envoyé.
+5. Sécurité : introduire un port inattendu, changer politique2FA fictive, révoquer
+   une session, créer snapshot et simuler restauration ; aucun chiffrement exécuté
+   par cette démo (la recette Restic backend reste distincte).
+6. Réseau : clients DHCP/hotspot fictifs, exemple de voucher, rapport **texte**.
+   Aucun compte MikroTik ni droits routeur ; PDF/e-mail non implémentés dans la démo.
+7. Maintenance : profil, aperçu nettoyage, optimisation et planification simulés.
+8. Bouton EN/FR : navigation et libellés principaux traduits ; les noms/fichiers,
+   données historiques et certains formats d'unités restent des exemples français.
+
+Les actions physiques sont des scénarios visuels, pas des implémentations de
+fournisseurs de production. PWA installable/cache hors-ligne non livré dans ce lot.
+L'indicateur hors-ligne reflète le navigateur, pas une garantie de rechargement sans
+réseau. Les journaux sont synthétiques et limités en mémoire.
+
+## Construction et déploiement
+
+`cd frontend && npm ci && npm run build:preview`
+
+Sortie `frontend/dist-preview`, règles `frontend/vercel.preview.json`. La CSP
+interdit les connexions réseau, formulaires et frames distantes. Aucune source
+sensible/backend n'est publiée dans le dossier statique.
+
+Projet Vercel dédié `phonenas-mock-demo`. La liaison GitHub Vercel n'étant pas
+installée, le déploiement peut être construit depuis l'archive **publique** d'un
+commit exact du dépôt, téléchargée pendant le build Vercel, sans jeton GitHub ni
+secret. Ne pas utiliser cette méthode pour un dépôt privé. Pas de service permanent
+ou Supabase. Les builds ne publient que dist-preview. Aucun déploiement automatique
+lié aux pushs. Les protections d'accès Vercel du compte sont conservées.
+
+Rollback : redéployer l'ancien commit démo depuis Vercel ; aucun état serveur à
+migrer. Ne pas appliquer les règles de démonstration à l'application production.
