@@ -124,7 +124,7 @@
 | FR-F06 | Limitation de débit + blocage temporaire après échecs de connexion | M | 1 | FAIT | PC/mock : test_auth.py/test_totp.py admission+lockout IP/compte et absence blanchiment IP au succès ; mémoire bornée ; redémarrage réinitialise admission | 2026-11-30 |
 | FR-F07 | Panneau « Exposition » : ports ouverts, services accessibles, tentatives échouées | S | 4 | À FAIRE | | |
 | FR-F08 | Gestion des sessions actives et révocation | S | 4 | FAIT | PC/mock : test_sessions.py + SessionsPanel.test.tsx ; sessions propres/révocation auditée access+refresh ; catalogue100 ; flux ouverts non coupés instantanément | 2026-11-30 |
-| FR-F09 | Sauvegarde chiffrée de la configuration et de la base + test de restauration | S | 4 | À FAIRE | | |
+| FR-F09 | Sauvegarde chiffrée de la configuration et de la base + test de restauration | S | 4 | FAIT logiciel PC/CI | CLI Restic local,17 tests simulés + roundtrip Restic réel CI47347420892 ; Android REPORTÉ | docs/SAUVEGARDE_CHIFFREE.md |
 | FR-F10 | Guide d'accès distant via WireGuard ou Tailscale (aucun port exposé) | S | 4 | PARTIEL | docs/ACCES_DISTANT_VPN.md réalisé ; aucun changement réseau, VPN réel non testé et REPORTÉ matériel | 2026-11-30 |
 
 ### 2.7 Module G — Intégration réseau MikroTik / hotspot (Phase 5)
@@ -243,7 +243,7 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 ### Phase 4 — Sécurité et accès distant (J5)
 - [x] 2FA TOTP et sessions **logiciel PC/mock** (FR-F02/F08) : tests totp/sessions/UI, migration0019 ; activation/authenticator réel non attestés
 - [ ] Panneau « Exposition » : ports ouverts réels vs liste attendue, alerte sur écart (FR-F07)
-- [ ] Sauvegarde chiffrée de la configuration et de la base + test de restauration (FR-F09)
+- [x] Sauvegarde chiffrée de la configuration et de la base + test de restauration (FR-F09) — logiciel PC/CI47347420892, pas validation Android ni remplacement production
 - [ ] En-têtes de sécurité (HSTS, CSP, X-Content-Type-Options, Referrer-Policy), CORS strict
 - [x] Audit dépendances **PC/CI à date** : pip-audit0avis après correction outillage, npm0avis ; CI bloquante47341542785 verte. Environnement déployé à réauditer, pas garantie future
 - [ ] Guide d'accès distant WireGuard/Tailscale (FR-F10) + test réel via VPN
@@ -842,3 +842,9 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - Lot isolé : outil local d'administration, opérations init/backup/check/restore nommées avec confirmation, repo/mot de passe/workspace privés et distincts, snapshot SQLite cohérent + fichiers .env/config.toml seulement, archive chiffrée par Restic sans secrets en argv/URL/sortie, restauration exclusivement nouvelle destination et validation empreintes/SQLite sans exécuter la config restaurée. Tests fournisseur mock et vrai Restic CI avant preuve ; pas de chiffrement maison ni restauration production implicite.
 - FR-F09 implémentation locale ajoutée : backend/app/secure_backup.py, scripts/config_backup.py, tests et docs/SAUVEGARDE_CHIFFREE.md ;17 tests PC simulés réussis,1 test Restic réel ignoré localement (binaire absent), Ruff/mypy53 modules verts. Connexion applicative vérifiée sur clone SQLite restauré par fournisseur simulé, pas preuve crypto.
 - Tentative téléchargement Restic GitHub bloquée sur hôte release-assets (EOF) ; ne pas en déduire une panne réseau universelle. CI exige désormais installation et présence de Restic+rsync avant pytest. FR-F09 reste EN COURS avant preuve réelle et validation globale. Aucun binaire/secret/dataset ajouté à Git.
+
+- Validation globale locale du lot490c56f :351 passed/2 skipped (rsync/Restic absents),63,63s,couverture86,45% (5578 instructions/756 manquantes), Ruff112fichiers/mypy53modules verts. CI47346639338 puis47347084076 échouent uniquement test Restic réel, pendant commande restore ; frontend et audit verts. Aucun succès crypto déclaré. Logs distants inaccessibles par redirection hôte non autorisé ; diagnostic CI borné ajouté sans contenu config, identifie les lignes de pile uniquement.
+- Correctif0887767 : cible Restic via descripteur du parent + nom final répertoire plutôt que lien FD final ; contrat fake durci pour refuser une cible symlink,17tests+1skip verts. Nouvelle CI attendue, statut EN COURS conservé.
+
+- Preuve finale code0887767 : CI **47347420892 SUCCESS** observée via gh run watch --exit-status ; Restic et rsync réellement requis, test réel backup/check/restauration vert ; frontend lint/types/tests/builds et audits bloquants verts. FR-F09 **FAIT logiciel PC/CI**, Android/ressources/restauration production non validés. Correction cible parent FD confirmée par cette recette. PHO-7 commentaire8ff0f6f5 ajouté, ticket reste EN COURS.
+- Bilan session2026-11-30 (date de référence de session), durée approximative15min : phase4 EN COURS ; fichiers secure_backup.py/test_secure_backup.py/config_backup.py/workflow/docs sécurité+sauvegarde/suivi ;351 tests backend locaux réussis,2 skips explicites,86,45% couverture, lint/typage verts et CI réelle finale verte. Écarts/risques : CLI local plutôt qu'interface sensible HTTP, temporaires clairs privés/crash, mêmeUID, limite16snapshots et rétention manuelle, pas preuve Termux/7jours/VPN. Aucun réseau/daemon/production/main modifié. Prochaines étapes(max5) : 1) FR-F07 exposition/alertes ; 2) recette logicielle J5 et réserves matérielles ; 3) phase5 MikroTik mocks sans modification réseau ; 4) phase6 PWA/i18n/docs ; 5) recettes terrain REPORTÉES sans faux succès.
