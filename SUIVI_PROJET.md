@@ -13,10 +13,10 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
-| Phase courante | Phase 4 — sécurité EN COURS ; Phase 3 FAIT logiciel PC/mock avec réserve E08 acceptée ; matériel REPORTÉ |
+| Phase courante | Livraison démo mock multi-modules sur Vercel ; projet opérationnel phase4 EN COURS, vérifications physiques hors périmètre démo |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | Phases 1–3 : logiciel validé PC/mock ; Phase 3 clôturée avec réserve E08 BLOQUÉ (PHO-6) acceptée ; matériel REPORTÉ ; phase 4 EN COURS, phases 5–6 À FAIRE |
-| Prochaine action | Phase 4 : terminer exposition et sauvegarde chiffrée/restauration ; décider dépendance crypto avant ajout ; phases 5–6 À FAIRE ; réserve E08 PHO-6 maintenue. |
+| Prochaine action | Tester la démo mock déployée https://phonenas-mock-demo.vercel.app ; vérifications physiques exclues par demande utilisateur. Backlog opérationnel distinct, réserve E08 maintenue. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -25,7 +25,7 @@
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
 | 2 — Administration et optimisation | développement + recette PC/mock complets, y compris Should/Could ; effets matériels REPORTÉS | J3 simulé validé ; réel REPORTÉ | FAIT (périmètre PC/mock autorisé) |
 | 3 — NAS | logiciel M/S validé PC/mock ; réserve E08 acceptée (service BLOQUÉ/PHO-6) | J4 PC/mock démontré ; physique REPORTÉ | FAIT — logiciel avec réserve explicite |
-| 4 — Sécurité et accès distant | TOTP/sessions/durcissement logiciel validés ; exposition/chiffrement encore ouverts | J5 non acquis | EN COURS |
+| 4 — Sécurité et accès distant | TOTP/sessions/durcissement et chiffrement/restauration validés PC/CI ; exposition démontrée en mock séparé, fournisseur opérationnel ouvert | J5 non acquis | EN COURS |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
 | 6 — Stabilisation et 1.0 | 0 % | J6 | À FAIRE |
 
@@ -852,3 +852,9 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 ### Session 2026-11-30 — Démo intégrale mock demandée, Vercel autorisé
 - EN COURS avant code : nouvelle priorité explicite utilisateur : terminer les parcours en données simulées et déployer pour test sur Vercel. Vérifications physiques téléphone/PC exclues de cette livraison, conservées non validées ; contrôles logiciels lint/types/tests/build maintenus. Aucun NAS/routeur réel, secret, API réelle ou base distante connecté.
 - Écart au cahier explicitement demandé : démo statique interactive multi-modules, pas validation opérationnelle ni v1.0 matérielle ; phases5–6 démontrées en simulation ne signifient pas fournisseurs production livrés. Projet Vercel dédié à créer après inventaire vide ; aucun changement réseau local ni offre payante demandé.
+
+- FAIT livraison **démo interactive statique multi-modules**, commit149b974 : vue d'ensemble, monitoring/CSV, services, fichiers/corbeille/restauration, alertes/acquittement, sécurité/exposition/session/snapshots simulés, réseau/voucher/rapport texte, maintenance. Interface responsive, navigation FR/EN principale ; aucun réseau/API exécuté par la démo. État mémoire réinitialisé au rechargement. Ce statut n'affirme pas conformité complète phase5/6/PWA/PDF/production.
+- Preuves :67 tests frontend/20fichiers réussis dont5nouveaux tests démo (navigation sans fetch, service, corbeille/restauration, exposition/révocation, langue/acquittement), ESLint/TypeScript/Prettier/build-preview verts ; bundle JS167,82kB/53,75gzip. Backend inchangé, aucun faux rerun matériel.
+- Vercel : projet dédié **phonenas-mock-demo**, offre **Hobby** ; intégration GitHub absente (création liée refusée), projet créé sans liaison. Première requête files JSON refusée par validation connecteur, remplacée par un build.sh texte. Build depuis archive publique du commit exact149b974, pas de jeton ni secret. Déploiement **dpl_Bwp1BYyQYkKmMRK4XDYQHWfcsKHH READY/PROMOTED**, build19,566s ; alias **https://phonenas-mock-demo.vercel.app**. Cible Vercel nommée production pour ce projet de démonstration dédié uniquement, pas production NAS. Aucun domaine/DNS personnel modifié.
+- Vérification publique fetch_page de l'alias réussie : titre PhoneNAS démonstration isolée et cartes/métriques synthétiques rendues. Protection compte Vercel conservée ; aucun contournement demandé. Source statique ne contient ni backend servi ni données privées. Politique CSP dans preview.html ; en-têtes HTTP supplémentaires du modèle vercel.preview.json non appliqués par le bootstrap courant, pas de prétendue recetteTLS/J5.
+- Bilan session2026-11-30, durée approximative15min : démo mock livrée et déployée ; fichiers frontend/src/preview/{Demo.tsx,Demo.test.tsx,main.tsx}, docs/DEMO_MOCK.md, SUIVI ; projet Vercel créé et commentaire LinearPHO-7c18253dd. Risques/écarts : simulation UI distincte des fournisseurs production, pas persistance/multiutilisateur/auth réelle/PWAoffline, rapport texte pas PDF, traductions partielles des données. Les vérifications physiques ne bloquent plus cette livraison, elles ne sont ni effectuées ni réussies. Prochaines étapes(max5) : 1) test utilisateur via lien ; 2) corriger les retours UI ; 3) étendre les scénarios mock demandés ; 4) PWA/i18n complète si reprise du cahier intégral ; 5) fournisseurs réels uniquement si nouvelle demande explicite.

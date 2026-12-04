@@ -50,3 +50,17 @@ lié aux pushs. Les protections d'accès Vercel du compte sont conservées.
 
 Rollback : redéployer l'ancien commit démo depuis Vercel ; aucun état serveur à
 migrer. Ne pas appliquer les règles de démonstration à l'application production.
+
+## Livraison déployée
+
+- URL : https://phonenas-mock-demo.vercel.app
+- Commit applicatif : `149b974774ae2665e985b0429cdaa49a0114c63b`.
+- Déploiement : `dpl_Bwp1BYyQYkKmMRK4XDYQHWfcsKHH`, READY/PROMOTED.
+- Offre Hobby ; projet dédié, pas production NAS. Aucune intégration Git activée.
+- Bootstrap distant : archive codeload du commit ci-dessus, extraction dans le
+  workspace jetable du build Vercel, `cd frontend && npm ci && npm run build:preview`,
+  copie `dist-preview/preview.html` vers `dist-preview/index.html`.
+- CSP active dans HTML ; le modèle d'en-têtes HTTP `vercel.preview.json` n'a pas
+  été chargé par ce bootstrap. Ne pas prétendre à une recette des en-têtes serveur.
+- URL récupérée avec succès via fetch_page : titre et métriques fictives rendus.
+  Aucun test matériel ou navigation humaine n'est déduit de cette récupération.
