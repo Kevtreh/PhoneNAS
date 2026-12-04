@@ -1,3 +1,4 @@
+import FileWorkspace from './FileWorkspace'
 import { useEffect, useState } from 'react'
 import {
   Activity,
@@ -23,12 +24,6 @@ const sections = [
 ] as const
 type Section = (typeof sections)[number]
 const icons = [LayoutDashboard, Activity, Settings, Folder, Bell, Shield, Network, HardDrive]
-const initialFiles = [
-  { name: 'Documents', size: '12 fichiers', folder: true },
-  { name: 'Photos', size: '248 fichiers', folder: true },
-  { name: 'Rapport-hebdomadaire.txt', size: '2 Ko', folder: false },
-  { name: 'Bienvenue.txt', size: '1 Ko', folder: false },
-]
 const graph = Array.from(
   { length: 48 },
   (_, i) => 23 + Math.sin(i * 0.65) * 13 + Math.cos(i * 1.7) * 7,
@@ -44,10 +39,6 @@ export default function Demo() {
     { name: 'nginx', running: true },
     { name: 'rsync-backup', running: false },
   ])
-  const [files, setFiles] = useState(initialFiles)
-  const [trash, setTrash] = useState<typeof initialFiles>([])
-  const [search, setSearch] = useState('')
-  const [folder, setFolder] = useState('')
   const [alerts, setAlerts] = useState([
     {
       title: 'Température batterie élevée',
@@ -378,129 +369,9 @@ export default function Demo() {
               ))}
             </section>
           )}
-          {section === 'Fichiers' && (
-            <section className={card}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2>
-                  {t('Stockage de démonstration', 'Demo storage')} / {folder}
-                </h2>
-                <input
-                  aria-label={t('Rechercher un fichier', 'Search files')}
-                  placeholder={t('Rechercher…', 'Search…')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-                />
-              </div>
-              <p className="my-4 text-xs text-amber-200">
-                {t(
-                  'Aucun fichier personnel téléversé. Les ajouts créent uniquement des exemples fictifs en mémoire.',
-                  'No personal uploads. Adding creates only synthetic in-memory examples.',
-                )}
-              </p>
-              <div className="mb-4 flex gap-2">
-                <button
-                  className={button}
-                  onClick={() => {
-                    setFiles((items) => [
-                      ...items,
-                      { name: `Exemple-${items.length}.txt`, size: '1 Ko', folder: false },
-                    ])
-                    act(t('Fichier fictif ajouté', 'Synthetic file added'))
-                  }}
-                >
-                  {t('Ajouter un exemple', 'Add sample')}
-                </button>
-                {folder && (
-                  <button className={button} onClick={() => setFolder('')}>
-                    ← {t('Racine', 'Root')}
-                  </button>
-                )}
-              </div>
-              {files
-                .filter(
-                  (f) =>
-                    f.name.toLowerCase().includes(search.toLowerCase()) && (!folder || !f.folder),
-                )
-                .map((file) => (
-                  <div
-                    key={file.name}
-                    className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-4"
-                  >
-                    <button
-                      className="flex items-center gap-3 text-sm"
-                      onClick={() =>
-                        file.folder
-                          ? setFolder(file.name)
-                          : act(
-                              t(
-                                'Aperçu : ceci est un document fictif PhoneNAS.',
-                                'Preview: this is a synthetic PhoneNAS document.',
-                              ),
-                            )
-                      }
-                    >
-                      <Folder size={18} className="text-teal-400" />
-                      {file.name}
-                      <span className="text-xs text-slate-500">{file.size}</span>
-                    </button>
-                    <div className="flex gap-2">
-                      {!file.folder && (
-                        <button
-                          className={button}
-                          onClick={() =>
-                            download(file.name, 'PhoneNAS DEMO — synthetic file. No private data.')
-                          }
-                        >
-                          {t('Télécharger', 'Download')}
-                        </button>
-                      )}
-                      <button
-                        className={button}
-                        onClick={() =>
-                          act(
-                            t(
-                              'Partage simulé créé pour 1 heure. Aucun lien public réel émis.',
-                              'One-hour share simulated. No actual public link created.',
-                            ),
-                          )
-                        }
-                      >
-                        {t('Partager', 'Share')}
-                      </button>
-                      <button
-                        className={button}
-                        onClick={() => {
-                          setTrash((items) => [...items, file])
-                          setFiles((items) => items.filter((item) => item.name !== file.name))
-                          act(t('Déplacé dans la corbeille fictive', 'Moved to synthetic trash'))
-                        }}
-                      >
-                        {t('Corbeille', 'Trash')}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              <h3 className="mt-6 text-sm text-slate-400">
-                {t('Corbeille', 'Trash')} ({trash.length})
-              </h3>
-              {trash.map((file) => (
-                <div key={file.name} className="mt-3 flex items-center justify-between text-sm">
-                  {file.name}
-                  <button
-                    className={button}
-                    onClick={() => {
-                      setFiles((items) => [...items, file])
-                      setTrash((items) => items.filter((item) => item.name !== file.name))
-                      act(t('Restauration fictive terminée', 'Synthetic restore completed'))
-                    }}
-                  >
-                    {t('Restaurer', 'Restore')}
-                  </button>
-                </div>
-              ))}
-            </section>
-          )}
+          <div hidden={section !== 'Fichiers'}>
+            <FileWorkspace english={english} onEvent={act} />
+          </div>
           {section === 'Alertes' && (
             <section className={card}>
               <div className="mb-4 flex items-center justify-between">

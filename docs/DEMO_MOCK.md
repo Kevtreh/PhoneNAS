@@ -64,3 +64,26 @@ migrer. Ne pas appliquer les règles de démonstration à l'application producti
   été chargé par ce bootstrap. Ne pas prétendre à une recette des en-têtes serveur.
 - URL récupérée avec succès via fetch_page : titre et métriques fictives rendus.
   Aucun test matériel ou navigation humaine n'est déduit de cette récupération.
+
+## Refonte Drive (inspiration ergonomique BeDrive)
+
+Le module Fichiers de la démo utilise désormais `FileWorkspace.tsx`, sans assets,
+code ou marque BeDrive. Navigation Mes fichiers/Récents/Favoris/Partagés/Corbeille,
+vrais parents enfants synthétiques, fil d'Ariane, grille/liste, recherche dans la
+vue, filtre type et tri nom/date/taille. Les dates sont fictives.
+
+Menus d'actions explicites utilisables sur mobile : renommage (validation noms et
+collisions), déplacement (refus cycles/collisions), favori, téléchargement,
+corbeille récursive. Sélection multiple, restauration (racine si parent absent ou
+supprimé, suffixe en cas de conflit) et purge confirmée dans la mémoire démo.
+
+Fenêtres aperçu texte/image SVG locale, partage lecture seule avec durée fictive
+et révocation. Aucune URL publique créée, aucun mot de passe saisi. Durée affichée
+uniquement pour le scénario UI, pas d'expiration serveur. Fenêtres fermables avec
+Échap, focus initial et boucle Tab ; pas de test navigateur/accessibilité physique
+prétendu. Ajouter un exemple génère une progression de transfert synthétique,
+pas de lecture du disque utilisateur. La fermeture des transferts masque la liste,
+elle n'annule pas un transfert réel (il n'y en a pas).
+
+L'état Fichiers reste en mémoire lors du changement de rubrique ; recharger le
+site réinitialise tout. Aucun fetch/API ni nouvelle dépendance ajoutée.
