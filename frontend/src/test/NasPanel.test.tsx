@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import NasPanel from '../components/NasPanel'
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 function mock(role = 'operator', enabled = true) {
   const calls: string[] = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -18,6 +21,7 @@ function mock(role = 'operator', enabled = true) {
           upload_max_bytes: 100,
         }),
       )
+    if (path.endsWith('/nas/uploads')) return new Response('[]')
     if (path.endsWith('/nas/trash')) return new Response('[]')
     if (path.includes('/nas/entries'))
       return new Response(
@@ -52,4 +56,130 @@ test('annulation humaine avant corbeille ne produit pas de mutation', async () =
   fireEvent.click(await screen.findByRole('button', { name: 'Corbeille hello.txt' }))
   expect(window.confirm).toHaveBeenCalledOnce()
   expect(calls.some((call) => call.startsWith('POST'))).toBe(false)
+})
+
+test('réservations après reconnexion et réconciliation confirmée sans commande libre', async () => {
+  const writes: { url: string; body: unknown }[] = []
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const path = String(input)
+    if (path.endsWith('/auth/me')) return new Response('{"role":"operator"}')
+    if (path.endsWith('/nas/roots'))
+      return new Response(
+        '{"enabled":true,"items":["private"],"quota_bytes":1000,"upload_max_bytes":100}',
+      )
+    if (path.endsWith('/nas/trash')) return new Response('[]')
+    if (path.includes('/nas/entries')) return new Response('{"items":[]}')
+    if (path.endsWith('/nas/uploads'))
+      return new Response(
+        JSON.stringify([
+          {
+            id: 'opaque-id',
+            root: 'private',
+            path: 'file.txt',
+            size: 6,
+            offset: 6,
+            status: 'publishing',
+            expires_at: 'demain',
+          },
+        ]),
+      )
+    if (path.endsWith('/reconcile')) {
+      writes.push({ url: path, body: JSON.parse(String(init?.body)) as unknown })
+      return new Response('{"status":"completed"}')
+    }
+    return new Response('{}', { status: 404 })
+  })
+  render(<NasPanel token="secret-token" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir mon espace NAS' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Réconcilier file.txt' }))
+  await screen.findByRole('button', { name: 'Relire les réservations' })
+  expect(window.confirm).toHaveBeenCalledOnce()
+  expect(writes).toEqual([
+    { url: '/api/v1/nas/uploads/opaque-id/reconcile', body: { confirm: true } },
+  ])
+  expect(screen.queryByText('secret-token')).not.toBeInTheDocument()
+})
+
+test('fichier de mauvaise taille ne déclenche pas de reprise', async () => {
+  const writes: string[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const path = String(input)
+    if (init?.method) writes.push(init.method)
+    if (path.endsWith('/auth/me')) return new Response('{"role":"operator"}')
+    if (path.endsWith('/nas/roots'))
+      return new Response(
+        '{"enabled":true,"items":["private"],"quota_bytes":1000,"upload_max_bytes":100}',
+      )
+    if (path.endsWith('/nas/trash')) return new Response('[]')
+    if (path.includes('/nas/entries')) return new Response('{"items":[]}')
+    if (path.endsWith('/nas/uploads'))
+      return new Response(
+        JSON.stringify([
+          {
+            id: 'opaque-id',
+            root: 'private',
+            path: 'file.txt',
+            size: 6,
+            offset: 3,
+            status: 'active',
+            expires_at: 'demain',
+          },
+        ]),
+      )
+    return new Response('{}', { status: 404 })
+  })
+  render(<NasPanel token="mock" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir mon espace NAS' }))
+  const input = await screen.findByLabelText('Reprendre file.txt')
+  fireEvent.change(input, { target: { files: [new File(['bad'], 'file.txt')] } })
+  await screen.findByText('Taille différente du transfert réservé.')
+  expect(writes).toEqual([])
+})
+
+test('préfixe refusé par le serveur : aucun bloc ni publication envoyé', async () => {
+  const methods: { path: string; method: string }[] = []
+  vi.stubGlobal('crypto', { subtle: { digest: vi.fn().mockResolvedValue(new ArrayBuffer(32)) } })
+  vi.spyOn(Blob.prototype, 'slice').mockReturnValue({
+    arrayBuffer: async () => new ArrayBuffer(3),
+  } as Blob)
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const path = String(input)
+    methods.push({ path, method: init?.method ?? 'GET' })
+    if (path.endsWith('/auth/me')) return new Response('{"role":"operator"}')
+    if (path.endsWith('/nas/roots'))
+      return new Response(
+        '{"enabled":true,"items":["private"],"quota_bytes":1000,"upload_max_bytes":100}',
+      )
+    if (path.endsWith('/nas/trash')) return new Response('[]')
+    if (path.includes('/nas/entries')) return new Response('{"items":[]}')
+    if (path.endsWith('/nas/uploads'))
+      return new Response(
+        JSON.stringify([
+          {
+            id: 'opaque-id',
+            root: 'private',
+            path: 'file.txt',
+            size: 6,
+            offset: 3,
+            status: 'active',
+            expires_at: 'demain',
+          },
+        ]),
+      )
+    if (path.endsWith('/verify')) return new Response('{}', { status: 409 })
+    if (path.endsWith('/uploads/opaque-id')) return new Response('{"offset":3}')
+    return new Response('{}', { status: 404 })
+  })
+  render(<NasPanel token="mock" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir mon espace NAS' }))
+  fireEvent.change(await screen.findByLabelText('Reprendre file.txt'), {
+    target: { files: [new File(['abcdef'], 'file.txt')] },
+  })
+  await screen.findByText(/NAS : requête refusée \(409\)/)
+  expect(methods.some((call) => call.path.endsWith('/verify') && call.method === 'POST')).toBe(true)
+  expect(methods.some((call) => call.method === 'PATCH' || call.path.endsWith('/complete'))).toBe(
+    false,
+  )
+  vi.unstubAllGlobals()
 })

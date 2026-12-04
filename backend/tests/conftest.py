@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -33,6 +34,7 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr("app.services.Session", factory)
     monkeypatch.setattr("app.advisory.Session", factory)
     monkeypatch.setattr("app.nas.Session", factory)
+    monkeypatch.setattr("app.nas_uploads.Session", factory)
     monkeypatch.setattr("app.service_actions.Session", factory)
     monkeypatch.setattr("app.cleanup.Session", factory)
     monkeypatch.setattr("app.power.Session", factory)
@@ -51,3 +53,18 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     ) as c:
         yield c
     await engine.dispose()
+
+
+@pytest.fixture
+async def nas_space(client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    from app.core.config import settings
+
+    root = tmp_path / "nas"
+    root.mkdir(mode=0o700)
+    monkeypatch.setattr(settings, "nas_enabled", True)
+    monkeypatch.setattr(settings, "nas_roots", {"private": str(root)})
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+    yield client, headers, root

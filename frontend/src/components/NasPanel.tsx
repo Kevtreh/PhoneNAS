@@ -3,6 +3,15 @@ import { useEffect, useState } from 'react'
 type Entry = { name: string; kind: string; bytes: number | null }
 type Trash = { id: string; root: string; path: string; status: string }
 type Transfer = { id: string; file: File; offset: number }
+type Reservation = {
+  id: string
+  root: string
+  path: string
+  size: number
+  offset: number
+  status: string
+  expires_at: string
+}
 export default function NasPanel({ token }: { token: string }) {
   const [preview, setPreview] = useState<{ url: string; type: string; text: string } | null>(null)
   useEffect(
@@ -27,6 +36,7 @@ export default function NasPanel({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [folder, setFolder] = useState('')
+  const [reservations, setReservations] = useState<Reservation[]>([])
   const [transfer, setTransfer] = useState<Transfer | null>(null)
   async function api(url: string, init: RequestInit = {}) {
     const response = await fetch(`/api/v1${url}`, {
@@ -78,6 +88,7 @@ export default function NasPanel({ token }: { token: string }) {
     setRoot(data.items[0])
     setPath('')
     await refresh(data.items[0], '')
+    if (['admin', 'operator'].includes(identity.role)) await refreshReservations()
     setMessage(
       `Quota privé ${data.quota_bytes} octets ; fichier maximum ${data.upload_max_bytes} octets. La corbeille et les temporaires comptent dans le quota.`,
     )
@@ -91,7 +102,18 @@ export default function NasPanel({ token }: { token: string }) {
     })
     await refresh()
   }
-  async function upload(file: File, existing?: Transfer) {
+  async function refreshReservations() {
+    setReservations((await (await api('/nas/uploads')).json()) as Reservation[])
+  }
+  async function upload(
+    file: File,
+    existing?: Transfer,
+    destination?: { root: string; path: string },
+  ) {
+    if (file.size > 67108864)
+      throw new Error(
+        'Interface limitée à 64 Mio par fichier ; utiliser un client API pour davantage.',
+      )
     let current = existing
     if (!current) {
       const response = await api('/nas/uploads', {
@@ -105,6 +127,22 @@ export default function NasPanel({ token }: { token: string }) {
     }
     const state = (await (await api(`/nas/uploads/${current.id}`)).json()) as { offset: number }
     current.offset = state.offset
+    if (existing) {
+      if (!globalThis.crypto?.subtle)
+        throw new Error(
+          'Reprise sûre indisponible : contexte HTTPS ou navigateur compatible requis.',
+        )
+      const prefix = await file.slice(0, current.offset).arrayBuffer()
+      const hash = await crypto.subtle.digest('SHA-256', prefix)
+      const sha256 = Array.from(new Uint8Array(hash), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+      await api(`/nas/uploads/${current.id}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ offset: current.offset, sha256 }),
+      })
+    }
     while (current.offset < file.size) {
       const response = await api(`/nas/uploads/${current.id}?offset=${current.offset}`, {
         method: 'PATCH',
@@ -118,7 +156,8 @@ export default function NasPanel({ token }: { token: string }) {
     }
     await api(`/nas/uploads/${current.id}/complete`, { method: 'POST' })
     setTransfer(null)
-    await refresh()
+    await refreshReservations()
+    await refresh(destination?.root ?? root, destination?.path ?? path)
     setMessage('Fichier reçu sans remplacement de fichier existant.')
   }
   async function download(name: string) {
@@ -245,7 +284,8 @@ export default function NasPanel({ token }: { token: string }) {
                 <div>
                   <p>
                     Transfert : {transfer.file.name} — {transfer.offset}/{transfer.file.size}{' '}
-                    octets. Reprise dans cet onglet uniquement, maximum une heure.
+                    octets. Réservation persistante 24 h ; après reconnexion, sélectionner le même
+                    fichier dans les transferts réservés.
                   </p>
                   <button
                     disabled={busy}
@@ -268,6 +308,94 @@ export default function NasPanel({ token }: { token: string }) {
                 </div>
               )}
             </>
+          )}
+          {canWrite && (
+            <div>
+              <h3>Transferts réservés</h3>
+              <button disabled={busy} onClick={() => void perform(refreshReservations)}>
+                Relire les réservations
+              </button>
+              <ul>
+                {reservations.map((row) => (
+                  <li key={row.id}>
+                    {row.root}/{row.path} — {row.offset}/{row.size} octets — {row.status} —
+                    expiration {row.expires_at}
+                    {row.status === 'active' && (
+                      <label>
+                        Reprendre {row.path}
+                        <input
+                          type="file"
+                          disabled={busy || !!transfer}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            event.target.value = ''
+                            if (!file) return
+                            if (file.size !== row.size) {
+                              setMessage('Taille différente du transfert réservé.')
+                              return
+                            }
+                            void perform(async () => {
+                              setRoot(row.root)
+                              setPath(row.path.split('/').slice(0, -1).join('/'))
+                              await upload(
+                                file,
+                                { id: row.id, offset: row.offset, file },
+                                {
+                                  root: row.root,
+                                  path: row.path.split('/').slice(0, -1).join('/'),
+                                },
+                              )
+                            })
+                          }}
+                        />
+                      </label>
+                    )}
+                    {['creating', 'publishing', 'cancelling'].includes(row.status) && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              'Inspecter les identités et réconcilier cette intention interrompue ? Aucun déplacement ni suppression ne sera rejoué.',
+                            )
+                          )
+                            void perform(async () => {
+                              await api(`/nas/uploads/${row.id}/reconcile`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ confirm: true }),
+                              })
+                              await refreshReservations()
+                              await refresh()
+                            })
+                        }}
+                      >
+                        Réconcilier {row.path}
+                      </button>
+                    )}
+                    {['active', 'creating'].includes(row.status) && (
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              'Annuler cette réservation et supprimer son temporaire identifié ?',
+                            )
+                          )
+                            void perform(async () => {
+                              await api(`/nas/uploads/${row.id}`, { method: 'DELETE' })
+                              if (transfer?.id === row.id) setTransfer(null)
+                              await refreshReservations()
+                            })
+                        }}
+                      >
+                        Annuler réservation {row.path}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <ul>
             {items.map((item) => (

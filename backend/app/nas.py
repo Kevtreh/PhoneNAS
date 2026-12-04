@@ -24,7 +24,6 @@ from app.service_actions import operator
 router = APIRouter(prefix="/api/v1/nas", tags=["nas"])
 Operator = Annotated[User, Depends(operator)]
 lock = asyncio.Lock()
-chunk_slots = asyncio.Semaphore(2)
 
 
 def root_path(root: str) -> str:
@@ -129,150 +128,7 @@ class Upload(Folder):
     size: int = Field(ge=0, le=1073741824)
 
 
-# Sessions en RAM, objets temporaires privés ; reboot = reprise non garantie.
-class Pending:
-    def __init__(self, owner: int, root: str, path: str, size: int, fd: int, temp: str) -> None:
-        self.owner, self.root, self.path, self.size = owner, root, path, size
-        self.fd, self.temp, self.offset = fd, temp, 0
-        self.created = datetime.now(UTC)
-
-
-pending: dict[str, Pending] = {}
-
-
-@router.post("/uploads", status_code=201)
-async def begin(body: Upload, user: Operator) -> dict[str, object]:
-    target = root_path(body.root)
-    if not heavy_allowed():
-        raise HTTPException(423, "Transferts lourds suspendus")
-    async with guarded(), lock:
-        nas_fs.parts(body.path)
-        if not body.path or body.size > settings.nas_upload_max_bytes or len(pending) >= 8:
-            raise HTTPException(409, "Limite de transfert")
-        if any(p.owner == user.id for p in pending.values()):
-            raise HTTPException(409, "Un transfert actif par compte")
-        await audit(user, "nas.upload", body.root, "requested")
-        with nas_fs.directory(target, user.id) as home:
-            used = 0
-            for configured in settings.nas_roots.values():
-                with nas_fs.directory(configured, user.id) as space:
-                    used += nas_fs.usage(space)
-            if used + body.size > settings.nas_user_quotas.get(
-                user.id, settings.nas_default_quota_bytes
-            ):
-                raise HTTPException(413, "Quota dépassé")
-            temp = ".upload-" + secrets.token_hex(16)
-            fd = os.open(
-                temp,
-                os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                0o600,
-                dir_fd=home,
-            )
-        token = secrets.token_urlsafe(32)
-        pending[token] = Pending(user.id, body.root, body.path, body.size, fd, temp)
-        return {"id": token, "offset": 0, "size": body.size}
-
-
-def owned(token: str, user: User) -> Pending:
-    row = pending.get(token)
-    if not row or row.owner != user.id:
-        raise HTTPException(404, "Transfert absent")
-    root_path(row.root)
-    if (datetime.now(UTC) - row.created).total_seconds() > 3600:
-        raise HTTPException(410, "Transfert expiré ; annuler pour libérer la réservation")
-    return row
-
-
-@router.get("/uploads/{token}")
-async def upload_state(token: str, user: Operator) -> dict[str, int]:
-    row = owned(token, user)
-    return {"offset": row.offset, "size": row.size}
-
-
-@router.patch("/uploads/{token}")
-async def chunk(
-    token: str, user: Operator, request: Request, offset: int = Query(ge=0)
-) -> dict[str, int]:
-    # Borner avant de prendre le verrou pour ne pas bloquer les autres requêtes sur un client lent.
-    if not heavy_allowed():
-        raise HTTPException(423, "Transferts lourds suspendus")
-    if chunk_slots.locked():
-        raise HTTPException(429, "Deux blocs simultanés maximum")
-    owned(token, user)
-    data = bytearray()
-    await chunk_slots.acquire()
-    try:
-        async with asyncio.timeout(10):
-            async for block in request.stream():
-                if len(data) + len(block) > 1048576:
-                    raise HTTPException(413, "Bloc maximum 1 Mio")
-                data.extend(block)
-    except TimeoutError:
-        raise HTTPException(408, "Transfert trop lent") from None
-    finally:
-        chunk_slots.release()
-    async with guarded(), lock:
-        row = owned(token, user)
-        if offset != row.offset:
-            raise HTTPException(409, "Relire offset serveur avant reprise")
-        if offset + len(data) > row.size:
-            raise HTTPException(413, "Taille déclarée dépassée")
-        await audit(user, "nas.upload", row.root, "requested")
-        # pwrite peut écrire moins que demandé ; l'offset connu reste la seule preuve.
-        written = os.pwrite(row.fd, data, offset)
-        row.offset += written
-        return {"offset": row.offset}
-
-
-@router.post("/uploads/{token}/complete")
-async def complete(token: str, user: Operator) -> dict[str, str]:
-    async with guarded(), lock:
-        if not heavy_allowed():
-            raise HTTPException(423, "Transferts lourds suspendus")
-        row = owned(token, user)
-        if row.offset != row.size:
-            raise HTTPException(409, "Transfert incomplet")
-        folder, name = parent(row.path)
-        target = root_path(row.root)
-        await audit(user, "nas.upload", row.root, "requested")
-        with (
-            nas_fs.directory(target, user.id) as home,
-            nas_fs.directory(target, user.id, folder) as dst,
-        ):
-            info = os.stat(row.temp, dir_fd=home, follow_symlinks=False)
-            current = os.fstat(row.fd)
-            if (info.st_dev, info.st_ino, info.st_size, info.st_nlink) != (
-                current.st_dev,
-                current.st_ino,
-                row.size,
-                1,
-            ):
-                raise ValueError("Temporaire modifié")
-            os.fsync(row.fd)
-            os.link(row.temp, name, src_dir_fd=home, dst_dir_fd=dst, follow_symlinks=False)
-            os.unlink(row.temp, dir_fd=home)
-        os.close(row.fd)
-        del pending[token]
-        await audit(user, "nas.upload", row.root, "ok")
-        return {"status": "ok"}
-
-
-@router.delete("/uploads/{token}")
-async def cancel(token: str, user: Operator) -> dict[str, str]:
-    async with guarded(), lock:
-        row = pending.get(token)
-        if not row or row.owner != user.id:
-            raise HTTPException(404, "Transfert absent")
-        target = root_path(row.root)
-        await audit(user, "nas.upload.cancel", row.root, "requested")
-        with nas_fs.directory(target, user.id) as home:
-            os.unlink(row.temp, dir_fd=home)
-        os.close(row.fd)
-        del pending[token]
-        return {"status": "ok"}
-
-
-@router.get("/download")
+@router.api_route("/download", methods=["GET", "HEAD"])
 async def download(
     user: CurrentUser, request: Request, root: str, path: str = Query(max_length=1024)
 ) -> StreamingResponse:
@@ -286,13 +142,20 @@ async def download(
             start, end, status = 0, size - 1, 200
             raw = request.headers.get("range")
             if raw:
-                match = re.fullmatch(r"bytes=([0-9]{1,20})-([0-9]{0,20})", raw)
-                if not match:
+                match = re.fullmatch(r"bytes=([0-9]{0,20})-([0-9]{0,20})", raw)
+                if not match or not any(match.groups()) or size == 0:
                     raise HTTPException(
                         416, "Range non supporté", headers={"Content-Range": f"bytes */{size}"}
                     )
-                start = int(match[1])
-                end = min(int(match[2]), size - 1) if match[2] else size - 1
+                if not match[1]:
+                    suffix = int(match[2])
+                    start = max(0, size - suffix)
+                    end = size - 1
+                    if suffix == 0:
+                        start = size
+                else:
+                    start = int(match[1])
+                    end = min(int(match[2]), size - 1) if match[2] else size - 1
                 if start > end or start >= size:
                     raise HTTPException(
                         416, "Range hors fichier", headers={"Content-Range": f"bytes */{size}"}
@@ -305,6 +168,8 @@ async def download(
 
     async def stream() -> AsyncIterator[bytes]:
         try:
+            if request.method == "HEAD":
+                return
             position = start
             while position <= end:
                 block = os.pread(fd, min(65536, end - position + 1), position)

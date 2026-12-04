@@ -18,6 +18,7 @@ from app.maintenance_mode import router as maintenance_mode_router
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
 from app.nas import router as nas_router
+from app.nas_uploads import router as uploads_router
 from app.notification_tests import router as notification_tests_router
 from app.power import router as power_router
 from app.process_advice import router as process_advice_router
@@ -101,3 +102,5 @@ app.include_router(advisory_router)
 app.include_router(process_advice_router)
 
 app.include_router(nas_router)
+
+app.include_router(uploads_router)

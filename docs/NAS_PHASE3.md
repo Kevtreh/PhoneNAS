@@ -45,10 +45,11 @@ Routes sous `/api/v1/nas`, authentification Bearer requise :
   reçus simultanément maximum, deadline réception 10 s ; `POST /uploads/ID/complete`
   publie atomiquement sans remplacement ; `DELETE /uploads/ID` annule le temporaire.
   ID lié au compte, pas un droit de lecture public. UI multi-fichiers séquentielle,
-  reprise du fichier courant dans le même onglet, interrogation offset avant reprise.
+  reprise après reconnexion/redémarrage via réservation durable et sélection du fichier,
+  interrogation offset et vérification du préfixe SHA-256 avant reprise.
 - `GET /download` : streaming par blocs 64 Kio, fichier ouvert sans suivre de lien,
-  Range simple `bytes=debut-fin` ou `bytes=debut-`, 206/416 et Content-Range. Pas de
-  multipart/suffix Range pour le moment. Téléchargement navigateur par blob limité
+  Range simple `bytes=debut-fin`, `bytes=debut-` ou `bytes=-suffixe`,
+  206/416 et Content-Range ; HEAD sans corps. Pas de multipart Range. Téléchargement navigateur par blob limité
   à 64 Mio dans le panneau (API par flux n'utilise pas un blob serveur).
 - `GET /preview` : ≤8 Mio, texte UTF-8 ≤256 Kio, PNG/JPEG/PDF/Ogg/MP4 reconnus par
   signature. Jamais HTML/SVG actif ; texte rendu via React dans pre, PDF iframe
@@ -91,12 +92,48 @@ opérations FS synchrones bornées peuvent bloquer la boucle sur stockage lent :
 optimisation/revue d'annulation avant validation finale. Répertoire monté distant
 non pris en charge par cette preuve PC.
 
-Uploads : état de reprise **en mémoire** avec FD, expiration une heure ; annulation
-possible après expiration. Un reboot perd les sessions et laisse éventuellement
-des `.upload-*` privés comptés dans le quota. Pas de nettoyage automatique de ces
-orphelins, ni reprise après reboot/fermeture de l'onglet. Ne pas supprimer des
-orphelins à l'aveugle : API arrêtée et inspection manuelle, opération destructive
-à confirmer. Ces limites restent ouvertes pour la recette complète FR-E02.
+Uploads durables depuis **0015** : réservations/offset/taille/identité inode-device et
+empreinte racine/espace stockés en SQLite, aucun FD conservé entre requêtes.
+L'offset n'est commité qu'après `pwrite` + `fsync`. Si le processus s'arrête entre
+fsync et commit, une queue non acquittée peut exister : le client relit l'offset
+commité et réécrit depuis cet offset, pas depuis la taille du temporaire. Aucun
+préfixe non acquitté n'est annoncé reçu. Les quotas sont revérifiés avant blocs et
+finalisation, y compris après réduction d'un quota configuré.
+
+Réservation **24 heures** (depuis création, pas rafraîchie par les blocs) ; expiration
+bloque la reprise mais pas l'annulation explicite. Les réservations expirées restent
+visibles et comptent dans l'admission (huit globalement, une par compte) jusqu'à
+annulation/réconciliation ; aucun fichier inconnu n'est supprimé automatiquement.
+Le manque d'annulation d'un compte désactivé peut ainsi bloquer un slot ; procédure
+administrative d'inspection/rétention des métadonnées à compléter avant recette finale.
+Les autres utilisateurs ne voient ni ne libèrent cette réservation.
+
+`GET /uploads` retrouve les transferts du compte après reconnexion. Pour reprendre
+avec le panneau, sélectionner un fichier de même taille ; son préfixe déjà reçu est
+vérifié par SHA-256 (`POST /uploads/ID/verify`, champs offset/sha256). Un préfixe
+différent n'est pas mélangé au transfert. Ce contrôle ne certifie pas que le suffixe
+local non encore reçu est identique au fichier d'origine : l'utilisateur doit choisir
+le bon fichier. WebCrypto exige HTTPS (ou origine navigateur de confiance comme
+localhost) ; sans contexte sécurisé, la reprise UI est refusée plutôt que non vérifiée.
+API utilisable avec client de transfert approprié ; aucun bearer/local File stocké en
+localStorage. Interface limitée à **64 Mio/fichier** pour borner les buffers de hash
+et téléchargements ; l'API reste bornée par NAS_UPLOAD_MAX_BYTES (≤1 Gio).
+
+Publication : intention `publishing` commitée avant `renameat2(NOREPLACE)` atomique,
+fsync des dossiers puis état completed. Annulation : intention cancelling avant
+unlink du temporaire identifié. Après interruption, `POST /uploads/ID/reconcile`
+avec `{confirm:true}` inspecte les identités et ajuste uniquement l'état DB, **sans
+répéter rename/unlink**. Destination remplacée, racine/espace changé ou lien suspect
+→ refus fermé. Une création interrompue sans inode stocké peut être explicitement
+adoptée uniquement si le temporaire est un fichier vide privé du bon UID sur le
+même périphérique ; absent → réservation annulée, contenu non vide/inconnu → inspection
+manuelle. Ne pas appeler « rollback » une issue incertaine après effet externe.
+
+Les anciens `.upload-*` créés avant 0015 ne sont pas adoptés ou purgés : achever ou
+annuler les anciens transferts **avant** l'arrêt/migration. À défaut, conserver et
+inspecter les temporaires privés, comptés dans le quota ; anciennes sessions RAM
+perdues non récupérables automatiquement. Aucun traitement destructif de l'ancien
+stockage n'est réalisé par la migration additive.
 
 Mutations auditées avant effet, cibles d'audit par alias sans chemin/nom de fichier.
 Échec audit avant effet → pas de mutation ; échec audit après effet → état à vérifier,
@@ -106,8 +143,8 @@ engagé. Le streaming ne réévalue pas l'autorisation entre chaque bloc déjà 
 
 ## Reste ouvert avant sortie de Phase 3
 
-- Robustesse complète reprise/expiration/reboot/orphelins et admission globale ;
-  validations média supplémentaires et revue bornes/I/O/annulation.
+- Revue finale reprise/expiration/rétention de réservations de comptes désactivés,
+  anciens temporaires pré-0015 et validation médias ; revue bornes/I/O/annulation.
 - FR-E06 liens temporaires (expiration/mot de passe/limite téléchargements).
 - FR-E07 WebDAV intégré avec authentification et sécurité identiques au NAS.
 - FR-E08 SFTP/SMB selon faisabilité, sans installer/exposer un daemon de production.
@@ -117,6 +154,6 @@ engagé. Le streaming ne réévalue pas l'autorisation entre chaque bloc déjà 
 - Recette globale J4 fichier envoyé/partagé/sauvegardé/restauré, tests sécurité
   supplémentaires et documentation finale. Aucun de ces éléments n'est déclaré FAIT.
 
-Migration 0014 additive seulement, retour arrière par restauration cohérente
+Migrations 0014/0015 additives seulement, retour arrière par restauration cohérente
 pré-migration API arrêtée ; données NAS à sauvegarder séparément, jamais dans Git.
 Essais Android/runit/USB/montages et KPI toujours REPORTÉS, pas réussis implicitement.

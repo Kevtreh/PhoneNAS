@@ -1,28 +1,11 @@
 import os
 from pathlib import Path
 
-import httpx
 import pytest
 from pydantic import ValidationError
 
 from app import nas, nas_fs
 from app.core.config import Settings, settings
-
-
-@pytest.fixture
-async def space(client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
-    root = tmp_path / "nas"
-    root.mkdir(mode=0o700)
-    monkeypatch.setattr(settings, "nas_enabled", True)
-    monkeypatch.setattr(settings, "nas_roots", {"private": str(root)})
-    monkeypatch.setattr(nas, "pending", {})
-    response = await client.post(
-        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
-    )
-    headers = {"Authorization": "Bearer " + response.json()["access_token"]}
-    yield client, headers, root
-    for upload in nas.pending.values():
-        os.close(upload.fd)
 
 
 @pytest.mark.parametrize(
@@ -65,8 +48,8 @@ def test_walk_symlink_hardlink_and_permissions(tmp_path: Path) -> None:
         pass
 
 
-async def test_upload_resume_range_no_overwrite_and_audit(space) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_upload_resume_range_no_overwrite_and_audit(nas_space) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     response = await client.post(
         "/api/v1/nas/folders", headers=headers, json={"root": "private", "path": "docs"}
     )
@@ -119,8 +102,8 @@ async def test_upload_resume_range_no_overwrite_and_audit(space) -> None:  # typ
         assert all(row.target == "nas:private" for row in audits)
 
 
-async def test_limits_isolation_move_and_off(space, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_limits_isolation_move_and_off(nas_space, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     assert (await client.get("/api/v1/nas/roots")).status_code == 401
     monkeypatch.setattr(settings, "nas_default_quota_bytes", 3)
     response = await client.post(
@@ -175,14 +158,14 @@ def test_nas_config_protected_overlap_and_quota(tmp_path: Path) -> None:
 
 
 async def test_trash_restore_conflict_retention_and_quota(
-    space, monkeypatch: pytest.MonkeyPatch
+    nas_space, monkeypatch: pytest.MonkeyPatch
 ) -> None:  # type: ignore[no-untyped-def]
     from datetime import UTC, datetime, timedelta
 
     from app.core import auth
     from app.core.database import NasTrash
 
-    client, headers, root = space
+    client, headers, root = nas_space
     await client.get("/api/v1/nas/entries", params={"root": "private"}, headers=headers)
     original = root / "user-1" / "keep.txt"
     original.write_bytes(b"keep")
@@ -227,8 +210,8 @@ async def test_trash_restore_conflict_retention_and_quota(
         assert (await db.get(NasTrash, token)).status == "purged"
 
 
-async def test_upload_rejects_oversize_block_and_ownership(space) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_upload_rejects_oversize_block_and_ownership(nas_space) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     token = (
         await client.post(
             "/api/v1/nas/uploads", headers=headers, json={"root": "private", "path": "a", "size": 2}
@@ -246,8 +229,8 @@ async def test_upload_rejects_oversize_block_and_ownership(space) -> None:  # ty
     assert not list((root / "user-1").glob(".upload-*"))
 
 
-async def test_nas_audit_failure_no_effect(space, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_nas_audit_failure_no_effect(nas_space, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
 
     async def fail(*args: object) -> None:
         from fastapi import HTTPException
@@ -262,8 +245,8 @@ async def test_nas_audit_failure_no_effect(space, monkeypatch: pytest.MonkeyPatc
     assert not (root / "user-1" / "blocked").exists()
 
 
-async def test_folder_move_trash_restore_and_purge(space) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_folder_move_trash_restore_and_purge(nas_space) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     for path in ("folder", "folder/sub"):
         assert (
             await client.post(
@@ -307,8 +290,8 @@ async def test_folder_move_trash_restore_and_purge(space) -> None:  # type: igno
     assert not (root / "user-1" / (".trash-" + token)).exists()
 
 
-async def test_previews_text_not_html_and_binary_refused(space) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_previews_text_not_html_and_binary_refused(nas_space) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     await client.get("/api/v1/nas/entries", headers=headers, params={"root": "private"})
     home = root / "user-1"
     (home / "html").write_text("<script>alert(1)</script>")
@@ -333,12 +316,14 @@ async def test_previews_text_not_html_and_binary_refused(space) -> None:  # type
     ).status_code == 413
 
 
-async def test_upload_maintenance_and_expiry_cancel(space, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+async def test_upload_maintenance_and_expiry_cancel(
+    nas_space, monkeypatch: pytest.MonkeyPatch
+) -> None:  # type: ignore[no-untyped-def]
     from datetime import timedelta
 
     from app import maintenance_mode
 
-    client, headers, _root = space
+    client, headers, _root = nas_space
     token = (
         await client.post(
             "/api/v1/nas/uploads", headers=headers, json={"root": "private", "path": "a", "size": 2}
@@ -349,13 +334,19 @@ async def test_upload_maintenance_and_expiry_cancel(space, monkeypatch: pytest.M
         await client.patch(f"/api/v1/nas/uploads/{token}?offset=0", headers=headers, content=b"ab")
     ).status_code == 423
     monkeypatch.setattr(maintenance_mode.state, "enabled", False)
-    nas.pending[token].created -= timedelta(hours=2)
+    from app.core import auth
+    from app.core.database import NasUpload
+
+    async with auth.Session() as db:
+        row = await db.get(NasUpload, token)
+        row.expires_at -= timedelta(days=2)
+        await db.commit()
     assert (await client.get(f"/api/v1/nas/uploads/{token}", headers=headers)).status_code == 410
     assert (await client.delete(f"/api/v1/nas/uploads/{token}", headers=headers)).status_code == 200
 
 
-async def test_duplicates_and_storage_read_only(space) -> None:  # type: ignore[no-untyped-def]
-    client, headers, root = space
+async def test_duplicates_and_storage_read_only(nas_space) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
     await client.get("/api/v1/nas/entries", headers=headers, params={"root": "private"})
     home = root / "user-1"
     (home / "a").write_bytes(b"equal")
