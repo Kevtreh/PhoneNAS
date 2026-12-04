@@ -240,3 +240,18 @@ Retrait PWA si retour arrière vers une version sans worker : dans les outils du
 navigateur, désinscrire **uniquement** `demo-sw.js` et effacer les caches
 `phonenas-demo-*` de l'origine démo. Ne pas effacer les données d'autres sites.
 Un simple rollback serveur ne désinscrit pas automatiquement un worker déjà installé.
+
+### Déploiement de la suite recommandée
+
+Commit applicatif `5c3e6ff201b70f17e4374941b30b36c5ac810958`, déploiement
+`dpl_AAztSrTwSpnG1jvNXqYh1c1JAQX5` **READY/PROMOTED**, build19,831s, même alias
+https://phonenas-mock-demo.vercel.app. Le bootstrap exécute maintenant aussi
+`npm run check:demo` ; index.html est généré par le plugin, plus de copie manuelle.
+Page/manifeste/service-worker récupérés publiquement : nouveau filtre PDF, boutons
+installation/mise à jour et manifeste PNG/standalone servis. Ce contrôle HTTP ne
+prouve pas un cycle hors-ligne ou une installation physique.
+
+CI code **47370467626 SUCCESS** : backend/frontend/audit bloquants verts, incluant
+check:demo.89tests frontend locaux verts, parsing strict du PDF vert ; pas de
+nombre distant de tests inventé. Les mentions antérieures sans PDF/PWA/FR-EN
+complet restent historiques et sont remplacées pour le périmètre de cette démo.

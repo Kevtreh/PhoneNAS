@@ -5,7 +5,7 @@ téléphone Android (Google Pixel 2 XL sous Termux) en mini-serveur / NAS person
 
 - **Cahier des charges** : [`CAHIER_DES_CHARGES_PhoneNAS.md`](./CAHIER_DES_CHARGES_PhoneNAS.md) (v1.0)
 - **Suivi du projet** (checklist, journal, décisions, risques) : [`SUIVI_PROJET.md`](./SUIVI_PROJET.md)
-- **État d'avancement** : v0.2.0 — Phase 2 implémentée et validée PC/mock ; recette Android et KPI matériels reportés à la fin du développement. Voir le suivi pour les limites et les phases restantes.
+- **État d'avancement** : application opérationnelle en développement (phase4) ; démo statique mock multi-modules déployée, avec FR/EN, PDF et PWA limitée. Aucune validation Android/KPI matériels déduite. Voir SUIVI_PROJET.md pour les preuves et réserves.
 - **Recette Phase 2** : [`docs/RECETTE_PHASE2.md`](./docs/RECETTE_PHASE2.md)
 
 ## Structure
@@ -33,3 +33,20 @@ Le déploiement sur le téléphone se fait en Phase 1 (voir `deploy/termux/` et
 
 Aucun secret dans ce dépôt. Copier `.env.example` → `.env` et
 `config.example.toml` → `config.toml` (permissions `600`).
+
+
+## Démonstration en données fictives
+
+**https://phonenas-mock-demo.vercel.app** — aucun compte requis ni NAS/routeur réel.
+
+- FR/EN : bouton de langue, données prédéfinies traduites ; noms saisis conservés.
+- Fichiers → Documents : exemple PDF avec aperçu/alternative texte/téléchargement.
+- Réseau : rapport hebdomadaire PDF et e-mail **simulé**, aucun message envoyé.
+- PWA : installation si proposée par le navigateur ; hors-ligne limité à la démo
+  statique après premier chargement en ligne et précache réussi. Aucun fichier
+  personnel mis en cache. Mise à jour volontaire avec rechargement.
+
+L'état mock et la langue sont réinitialisés au rechargement. Pas de preuve
+physique Android/iOS revendiquée. Procédure/architecture/recette/rollback PWA :
+[docs/DEMO_MOCK.md](docs/DEMO_MOCK.md). Ne pas utiliser cette démo pour administrer
+un téléphone réel ni déployer son service worker sur une origine NAS sensible.
