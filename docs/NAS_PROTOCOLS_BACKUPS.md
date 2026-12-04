@@ -159,3 +159,11 @@ son runner PC avant pytest. Le résultat distant doit être lu avant de transfor
 cette préparation en preuve d'intégration réussie. Téléchargement de l'archive de
 release GitHub tenté ensuite : redirection release-assets inaccessible dans le
 sandbox, pas de contournement ni d'installation/compilation réussie prétendue.
+
+### Résultat CI du lot ff6221b
+
+Run GitHub Actions **47305500997 : success**. API jobs : étape exigeant le vrai
+exécutable rsync success, puis pytest+coverage success, frontend success. Cela ajoute
+une preuve d'intégration fournisseur sur runner PC, distincte du skip local et de
+la compatibilité Termux non validée. Les logs bruts n'ont pas pu être téléchargés
+(redirection hors hôtes accessibles) ; aucun nombre exact de tests distant inventé.
