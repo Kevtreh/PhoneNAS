@@ -15,7 +15,7 @@
 | Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
 | Phase courante | Phase 4 — sécurité EN COURS ; Phase 3 FAIT logiciel PC/mock avec réserve E08 acceptée ; matériel REPORTÉ |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phases 1–3 : logiciel validé PC/mock ; Phase 3 clôturée avec réserve E08 BLOQUÉ (PHO-6) acceptée ; matériel REPORTÉ ; phases 4–6 À FAIRE |
+| Avancement global | Phases 1–3 : logiciel validé PC/mock ; Phase 3 clôturée avec réserve E08 BLOQUÉ (PHO-6) acceptée ; matériel REPORTÉ ; phase 4 EN COURS, phases 5–6 À FAIRE |
 | Prochaine action | Phase 4 : terminer exposition et sauvegarde chiffrée/restauration ; décider dépendance crypto avant ajout ; phases 5–6 À FAIRE ; réserve E08 PHO-6 maintenue. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
@@ -116,12 +116,12 @@
 
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
-| FR-F01 | Authentification identifiant + mot de passe (Argon2id) | M | 1 | À FAIRE | | |
+| FR-F01 | Authentification identifiant + mot de passe (Argon2id) | M | 1 | FAIT | PC/mock : test_auth.py + Argon2id existant, tests login/TOTP ; aucun mot de passe par défaut ; matériel natif REPORTÉ | 2026-11-30 |
 | FR-F02 | Authentification à deux facteurs (TOTP) | S | 4 | FAIT | PC/mock : test_totp.py/prepare + TotpLogin.test.tsx ; seeds locaux privés hors API, anti-rejeu durable0019, politique invalide sessions ; authenticator réel REPORTÉ | 2026-11-30 |
-| FR-F03 | Rôles et permissions (admin, opérateur, lecteur), RBAC serveur | M | 1 | À FAIRE | | |
-| FR-F04 | Jetons d'accès courts + refresh révocable | M | 1 | À FAIRE | | |
+| FR-F03 | Rôles et permissions (admin, opérateur, lecteur), RBAC serveur | M | 1 | FAIT | PC/mock : test_auth.py/test_users.py et suites modules ; contrôles serveur admin/operator/reader ; sécurité des sessions propres accessible à tout rôle | 2026-11-30 |
+| FR-F04 | Jetons d'accès courts + refresh révocable | M | 1 | FAIT | PC/mock : test_auth.py TTL1–15min et rejet exp-iat>900s, refresh rotatif/révocable ; test_sessions.py ; de563ca | 2026-11-30 |
 | FR-F05 | Journal d'audit : qui, quoi, quand, IP, résultat | M | 1→2 | À FAIRE | Minimal en Phase 1, complet (exploitable, filtrable) en Phase 2 | |
-| FR-F06 | Limitation de débit + blocage temporaire après échecs de connexion | M | 1 | À FAIRE | | |
+| FR-F06 | Limitation de débit + blocage temporaire après échecs de connexion | M | 1 | FAIT | PC/mock : test_auth.py/test_totp.py admission+lockout IP/compte et absence blanchiment IP au succès ; mémoire bornée ; redémarrage réinitialise admission | 2026-11-30 |
 | FR-F07 | Panneau « Exposition » : ports ouverts, services accessibles, tentatives échouées | S | 4 | À FAIRE | | |
 | FR-F08 | Gestion des sessions actives et révocation | S | 4 | FAIT | PC/mock : test_sessions.py + SessionsPanel.test.tsx ; sessions propres/révocation auditée access+refresh ; catalogue100 ; flux ouverts non coupés instantanément | 2026-11-30 |
 | FR-F09 | Sauvegarde chiffrée de la configuration et de la base + test de restauration | S | 4 | À FAIRE | | |
@@ -245,7 +245,7 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - [ ] Panneau « Exposition » : ports ouverts réels vs liste attendue, alerte sur écart (FR-F07)
 - [ ] Sauvegarde chiffrée de la configuration et de la base + test de restauration (FR-F09)
 - [ ] En-têtes de sécurité (HSTS, CSP, X-Content-Type-Options, Referrer-Policy), CORS strict
-- [ ] Audit des dépendances (`pip-audit`, `npm audit`) sans vulnérabilité critique/élevée ouverte
+- [x] Audit dépendances **PC/CI à date** : pip-audit0avis après correction outillage, npm0avis ; CI bloquante47341542785 verte. Environnement déployé à réauditer, pas garantie future
 - [ ] Guide d'accès distant WireGuard/Tailscale (FR-F10) + test réel via VPN
 - [ ] **J5** : liste de contrôle de durcissement (section 5) validée ligne par ligne
 
@@ -831,3 +831,8 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - Guide docs/ACCES_DISTANT_VPN.md ajouté sans configuration réseau ; FR-F10 PARTIEL (guide réalisé, VPN réel non testé). FR-F07 panneau exposition/alertes et FR-F09 sauvegarde chiffrée/restauration restent À FAIRE. Phases5–6 À FAIRE ; aucune clôture globale de convenance. Avant chiffrement : demander accord sur dépendance éprouvée/compatible Termux, pas de crypto maison ni ajout lourd implicite.
 
 - Suivi Linear : PHO-7 créé In Progress après recherche « Phase 4 » sans doublon ; PHO-6 reste réserve E08 inchangée. Lot codé TOTP/sessions/headers/audit à pousser ; demande terminer toutes phases toujours EN COURS. Aucun hardware/VPN/routeur activé, ne pas extrapoler résultat0avis local aux environnements futurs.
+
+- Correctif complémentaire FR-F04 **de563ca** : configuration TTL access1–15min validée et rejet serveur des anciens JWT signés exp-iat>900s ; tests2cas ajoutés. Validation complète relancée : **334 backend passed/1 skip local**,64,60s, couverture86% (5212 instructions/709 manquantes), **62 frontend**, migrations0019 sans dérive, tous lint/format/typage/builds verts.
+- CI code06aa402 **47341128227 success**, puis codeTTLde563ca **47341542785 success** : backend/frontend/audit Python et npm désormais bloquants verts. Les anciennes mentions audit informatif restent historiques, ne décrivent plus ce workflow. Aucun nombre distant de tests inventé ; preuve gh run watch --exit-status.
+- Avant FR-F09 : recette paquet Termux restic consultée via GitHub (métadonnées seulement), présence de recette constatée, pas compatibilité Android éprouvée ni installation. Demander accord dépendance/outil avant chiffrement : Restic externe optionnel recommandé vs bibliothèque Python cryptography native ; aucun des deux ajouté à ce stade.
+- Bilan session2026-11-30, durée approximative20min : phase4 EN COURS ; auth/TOTP/sessions/HTTP/CIaudit/guideVPN livrés, FR-F07 et FR-F09 encore À FAIRE, VPN réel/J5 non validés ; phases5–6 À FAIRE et demande globale non terminée. Fichiers auth/config/database/main/media/security_headers/migration0019/tests ; Dashboard/SessionsPanel/tests ; script prepare_totp.py/env/nginx exemple/workflow/docs/suivi. Pas de nouveau service ni secret/prod/réseau/exportcloud ; TOTP off si politique vide. Risques : provisioning/horloge/récupération locaux, TLS réel non configuré, nouveau chiffrement doit être éprouvé. Prochaines étapes(max5) : 1) accord outil crypto ; 2) sauvegarde chiffrée+restauration ; 3) exposition/écarts et recetteJ5 ; 4) phase5 intégration mock sans toucher hotspot ; 5) phase6 logiciel/i18n/PWA/recettes, terrain final REPORTÉ.
