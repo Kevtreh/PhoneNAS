@@ -312,3 +312,9 @@ mock distincts. Aucune conformité à un ordonnanceur backend opérationnel déd
 Recette : Maintenance → Planifier une tâche → choisir type/heure sans doublon,
 ajouter ; pause/reprise ; Simuler maintenant → Annuler puis confirmer ; vérifier
 historique ; retirer avec confirmation ; naviguer ailleurs/revenir, changer langue.
+
+Livraison planification :196a94b, Vercel
+`dpl_A87XpvhDCJmaXH91vrhYrjwbA5ry` **READY/PROMOTED**19,700s,
+https://phonenas-mock-demo.vercel.app. Page publique récupérée et nouveaux libellés
+confirmés ;99tests frontend locaux réussis et **CI47385071463 SUCCESS**. Aucun
+rendu physique ou déclenchement réel revendiqué. Appliquer updatePWA si proposée.
