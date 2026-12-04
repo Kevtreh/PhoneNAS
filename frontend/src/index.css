@@ -1,3 +1,42 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Demo-only interaction rules: connected NAS styling remains unchanged. */
+.demo-app button,
+.demo-overlay button,
+.demo-app select,
+.demo-overlay select {
+  touch-action: manipulation;
+  min-height: 44px;
+}
+.demo-app input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #2dd4bf;
+}
+.demo-app :focus-visible,
+.demo-overlay :focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 3px;
+}
+.mobile-drawer {
+  height: 100vh;
+  height: 100dvh;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.mobile-sheet {
+  max-height: 92vh;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 639px) {
+  .demo-app input:not([type='checkbox']),
+  .demo-app select,
+  .demo-overlay input,
+  .demo-overlay select {
+    font-size: 16px;
+  }
+}

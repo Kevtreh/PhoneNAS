@@ -37,7 +37,7 @@ describe('Démo isolée PhoneNAS', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fichiers' }))
     fireEvent.click(screen.getByRole('button', { name: 'Actions pour Bienvenue.txt' }))
     fireEvent.click(screen.getByRole('button', { name: /^Corbeille$/ }))
-    expect(screen.getByText('Corbeille (1)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Corbeille (1)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Corbeille (1)' }))
     fireEvent.click(screen.getByRole('button', { name: 'Restaurer' }))
     expect(screen.getByRole('button', { name: 'Corbeille (0)' })).toBeInTheDocument()

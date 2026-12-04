@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import FileWorkspace from './FileWorkspace'
+import FileWorkspace from './files/FileWorkspace'
 afterEach(cleanup)
 const setup = () => render(<FileWorkspace english={false} onEvent={vi.fn()} />)
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))

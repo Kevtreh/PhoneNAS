@@ -96,3 +96,49 @@ https://phonenas-mock-demo.vercel.app. Remplace la livraison149b974 ci-dessus
 qui reste historique.73tests frontend verts et builds validés ; récupération
 publique confirme les nouvelles chaînes de l'explorateur. Cliquer **Fichiers**
 pour ouvrir le module ; données toujours synthétiques.
+
+## Structure et adaptation mobile
+
+```text
+frontend/src/preview/
+  Demo.tsx                     # assemblage/layout uniquement
+  navigation.ts                # sections/types navigation
+  hooks/useDemoState.ts        # état synthétique partagé entre pages
+  pages/                       # Overview, Services, Files, Alerts,
+                               # Security, Network, Maintenance
+  components/Sidebar.tsx       # sidebar bureau + tiroir mobile
+  components/Overlay.tsx       # dialogue/tiroir partagé, portal/focus/Escape
+  files/
+    FileWorkspace.tsx          # barre d'outils, emplacements, composition
+    FileCard.tsx               # carte/ligne et actions
+    FileDialog.tsx             # aperçu, partage, renommage, déplacement
+    useFileWorkspace.ts        # état/actions du disque fictif
+    data.ts                    # types et jeu de données synthétiques
+    styles.ts                  # styles réutilisés des contrôles
+```
+
+Les pages restent montées pour préserver l'état fictif ; la page Fichiers est
+masquée hors rubrique, sans nouvelle requête. Aucun chargement distant de pages
+ni nouveau routeur ajouté. L'application connectée backend n'est pas réorganisée
+par cette refonte de démonstration.
+
+- Sous1024px : barre PhoneNAS fixe au défilement avec bouton Menu, tiroir latéral
+  fermable par choix de page, croix, fond ou Échap ; sidebar bureau dès1024px.
+- Emplacements Fichiers par sélecteur compact sur mobile ; navigation latérale
+  et indicateur stockage détaillé sur grand écran. Recherche pleine largeur sur
+  petit écran, filtres/actions repliables et noms longs tronqués.
+- Actions fichiers et formulaires dans un portal, fenêtre basse sur mobile et
+  centrée sur bureau : pas de menu coupé par overflow du panneau Fichiers.
+- Contrôles tactiles minimum44px (zones de sélection incluses), champs16px sur
+  petit écran pour éviter le zoom automatique iOS ; safe areas et hauteurs dvh.
+- Overlay commun : focus initial, boucle Tab, fermeture Échap/fond, restauration
+  du focus/défilement et arrière-plan application inert pendant ouverture.
+- Styles supplémentaires limités aux classes démo/overlay, pas de changement
+  global du comportement de l'application NAS connectée.
+
+Preuves automatisées DOM : tiroir/navigation, focus/Tab/Échap, verrou de scroll,
+sélecteur mobile, actions rendues hors conteneur et état préservé entre rubriques.
+Ces tests jsdom ne mesurent pas le layout : aucun test physique Android/iOS,
+screenshot navigateur ou certification d'accessibilité n'est prétendu. Recette
+visuelle conseillée :320/375/390px, tablette768px et bureau1280px, portrait/paysage,
+clavier virtuel, noms longs, dialogues et sélection multiple.
