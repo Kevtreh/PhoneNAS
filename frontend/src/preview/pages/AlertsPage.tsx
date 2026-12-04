@@ -19,7 +19,7 @@ export default function AlertsPage({ model }: { model: DemoState }) {
                     ),
                     acknowledged: false,
                   },
-                  ...items,
+                  ...items.slice(0, 49),
                 ])
                 act(
                   t(
@@ -32,6 +32,12 @@ export default function AlertsPage({ model }: { model: DemoState }) {
               {t('Tester une alerte', 'Test alert')}
             </button>
           </div>
+          <p className="mb-4 text-xs text-slate-500">
+            {t(
+              'Historique fictif limité aux 50 dernières alertes.',
+              'Synthetic history limited to the last 50 alerts.',
+            )}
+          </p>
           {alerts.map((alert, i) => (
             <div
               key={i}

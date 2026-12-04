@@ -1,5 +1,6 @@
 /** Known synthetic messages, including historical in-memory events. No user text is translated. */
 const messages: [string, string][] = [
+  ['Aller au contenu', 'Skip to content'],
   [
     'DÉMONSTRATION · Données fictives · Aucune action sur votre téléphone ou routeur · Ne saisir aucun secret',
     'DEMO · Synthetic data · No phone or router connected · Never enter secrets',
@@ -10,6 +11,24 @@ const messages: [string, string][] = [
   [
     'Démo interactive isolée — pas une instance de production',
     'Isolated interactive demo — not a production instance',
+  ],
+  ['Diagnostic de démonstration', 'Demo diagnostics'],
+  ['À propos et diagnostic', 'About & diagnostics'],
+  [
+    'Rapport local limité au mode de démonstration. Aucune détection des dépendances du téléphone : leur version et leur disponibilité restent inconnues.',
+    'Local report limited to demo mode. No phone dependency detection: their versions and availability remain unknown.',
+  ],
+  [
+    'Ne contient ni URL, ni adresse IP, ni identifiant, ni contenu de fichier, ni valeur saisie. Aucun rapport envoyé.',
+    'Contains no URL, IP address, identifier, file content or entered value. No report is sent.',
+  ],
+  ['Diagnostic JSON à sélectionner ou copier', 'Diagnostic JSON to select or copy'],
+  ['Copier le diagnostic', 'Copy diagnostics'],
+  ['Télécharger le diagnostic', 'Download diagnostics'],
+  ['Diagnostic copié localement.', 'Diagnostics copied locally.'],
+  [
+    'Copie indisponible. Sélectionnez le texte ci-dessus ou téléchargez le JSON.',
+    'Copy unavailable. Select the text above or download the JSON.',
   ],
   ['Installation et hors ligne', 'Installation and offline'],
   [
@@ -285,6 +304,10 @@ const messages: [string, string][] = [
   ],
   ['Notification simulée, aucun message envoyé', 'Notification simulated, no message sent'],
   ['Tester une alerte', 'Test alert'],
+  [
+    'Historique fictif limité aux 50 dernières alertes.',
+    'Synthetic history limited to the last 50 alerts.',
+  ],
   ['Acquittée', 'Acknowledged'],
   ['Acquitter', 'Acknowledge'],
   ['Maintenance et optimisation', 'Maintenance & optimization'],

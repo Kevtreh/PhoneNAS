@@ -318,3 +318,12 @@ Livraison planification :196a94b, Vercel
 https://phonenas-mock-demo.vercel.app. Page publique récupérée et nouveaux libellés
 confirmés ;99tests frontend locaux réussis et **CI47385071463 SUCCESS**. Aucun
 rendu physique ou déclenchement réel revendiqué. Appliquer updatePWA si proposée.
+
+## Audit et diagnostic local
+
+Voir [AUDIT_DEMO.md](AUDIT_DEMO.md) pour les manques et priorités, sans confusion
+avec le backend existant. Maintenance contient désormais un diagnostic JSON à
+champs fixes : copie locale, secours texte et téléchargement en cas de refus du
+presse-papiers. Ne collecte aucune URL/IP/UA, aucun fichier/identifiant/texte saisi ;
+aucune requête réseau. Dépendances du téléphone explicitement non sondées. Ajout
+d'un lien clavier Aller au contenu et limite50alertes mock en mémoire.

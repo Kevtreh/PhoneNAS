@@ -14,6 +14,13 @@ export default function Demo() {
   const { section, english, setEnglish, notice, setNotice, online, t, labels, button } = model
   return (
     <div className="demo-app min-h-screen bg-[#090e19] text-slate-200">
+      <a
+        href="#demo-content"
+        onClick={() => document.getElementById('demo-content')?.focus()}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-teal-300 focus:p-3 focus:text-slate-950"
+      >
+        {t('Aller au contenu', 'Skip to content')}
+      </a>
       <div className="border-b border-amber-700/40 bg-amber-950/40 px-5 py-2 text-center text-xs text-amber-200">
         {t(
           'DÉMONSTRATION · Données fictives · Aucune action sur votre téléphone ou routeur · Ne saisir aucun secret',
@@ -22,7 +29,11 @@ export default function Demo() {
       </div>
       <div className="mx-auto flex max-w-[1600px] flex-col lg:flex-row">
         <Sidebar model={model} />
-        <main className="min-w-0 flex-1 space-y-4 p-3 pb-8 sm:space-y-6 sm:p-5 xl:p-8">
+        <main
+          id="demo-content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 space-y-4 p-3 pb-8 sm:space-y-6 sm:p-5 xl:p-8"
+        >
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="mb-1 text-xs text-slate-500">

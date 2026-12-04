@@ -1,3 +1,4 @@
+import DiagnosticPanel from '../components/DiagnosticPanel'
 import TaskPlanner from '../components/TaskPlanner'
 import type { DemoState } from '../hooks/useDemoState'
 export default function MaintenancePage({ model }: { model: DemoState }) {
@@ -68,6 +69,7 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
         </p>
       </section>
       <TaskPlanner english={model.english} onEvent={act} />
+      <DiagnosticPanel english={model.english} />
     </div>
   )
 }
