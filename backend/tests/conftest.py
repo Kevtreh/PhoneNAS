@@ -35,6 +35,7 @@ async def client(tmp_path, monkeypatch) -> AsyncIterator[httpx.AsyncClient]:  # 
     monkeypatch.setattr("app.advisory.Session", factory)
     monkeypatch.setattr("app.nas.Session", factory)
     monkeypatch.setattr("app.nas_uploads.Session", factory)
+    monkeypatch.setattr("app.nas_shares.Session", factory)
     monkeypatch.setattr("app.service_actions.Session", factory)
     monkeypatch.setattr("app.cleanup.Session", factory)
     monkeypatch.setattr("app.power.Session", factory)

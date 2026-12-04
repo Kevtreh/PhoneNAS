@@ -10,7 +10,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.0",

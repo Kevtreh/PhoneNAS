@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
 
     nas_trash_retention_days: int = Field(default=30, ge=1, le=365)
+    nas_shares_enabled: bool = False
     nas_enabled: bool = False
     nas_roots: dict[str, str] = Field(default_factory=dict, repr=False)
     nas_user_quotas: dict[int, int] = Field(default_factory=dict)

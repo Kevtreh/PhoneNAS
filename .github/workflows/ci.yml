@@ -50,6 +50,7 @@ jobs:
       - name: Build (bundle cible < 400 Ko compressés)
         run: |
           npm run build
+          npm run build:preview
           du -k dist/assets/*.js | awk '{print $1" Ko JS (non compressé)"}'
 
   audit:

@@ -157,3 +157,49 @@ engagé. Le streaming ne réévalue pas l'autorisation entre chaque bloc déjà 
 Migrations 0014/0015 additives seulement, retour arrière par restauration cohérente
 pré-migration API arrêtée ; données NAS à sauvegarder séparément, jamais dans Git.
 Essais Android/runit/USB/montages et KPI toujours REPORTÉS, pas réussis implicitement.
+
+## Liens temporaires FR-E06 — lot 0016
+
+Double opt-in `NAS_ENABLED` + `NAS_SHARES_ENABLED=false` par défaut. La création
+via panneau « Partages temporaires NAS » exige rôle opérateur/admin, fichier privé
+régulier sans lien, confirmation humaine, taille ≤64 Mio, expiration 60 s–7 jours
+et 1–100 demandes acceptées. Huit liens actifs/compte et 32 globalement. Catalogue
+lié au propriétaire ; lecteur refusé, pas de droit de lire les fichiers d'autrui.
+
+Le jeton aléatoire 256 bits n'est montré qu'une fois dans le lien `/shared#JETON` ;
+SQLite stocke uniquement SHA-256 du jeton (pas de jeton dans chemin HTTP/query).
+Le destinataire ouvre la page locale /shared, dont le JS efface le fragment de
+l'historique courant et ne transmet le secret que dans le corps du POST explicite
+`/api/v1/nas/shares/download`, sans cookies/referrer. Ne pas activer de journalisation
+des corps, analytics, extensions ou capture d'écran contenant le lien. Le fragment
+peut être vu par le navigateur/extensions avant effacement : ce n'est pas une
+protection contre un poste client compromis. Lien perdu : révoquer et en recréer un,
+pas de récupération du secret depuis le catalogue. Mot de passe facultatif ≥12
+caractères, hash Argon2id ; le communiquer par un canal séparé. HTTPS ou VPN de
+confiance requis en déploiement ; ne pas transmettre de secret sur réseau non fiable.
+
+Avant chaque demande : NAS/partage opt-ins, propriétaire actif encore opérateur/admin,
+expiration, révocation, limite, empreinte du fichier/dossier/racine sont revérifiés.
+Modifier/déplacer/remplacer le fichier ou son dossier invalide le lien. L'empreinte
+lie inode/device/taille/mtime/ctime ; pas une garantie contre l'attaquant même UID.
+Ouverture O_NOFOLLOW et fichier régulier nlink=1, pas de parcours libre côté invité.
+Nom de téléchargement fixe shared-file.bin pour ne pas divulguer de nom privé.
+
+Compteur et intention d'audit commis **avant le premier octet** ; une tentative
+acceptée interrompue ou sans livraison complète consomme une unité. Pas d'exactly-once
+réseau ni d'attestation de téléchargement achevé. La révocation ne coupe pas un flux
+déjà autorisé. Pas de Range/reprise invité à ce stade (chaque nouvelle demande valide
+consomme une unité). Mode mono-worker ; quatre flux invités maximum, admission
+5 essais/IP/minute et 32 globalement/minute, mémoire 128 IP maximum, deux slots
+Argon2 partagés. Limites d'admission en RAM remises à zéro au redémarrage ; quota
+de téléchargements en DB durable. Les IP proxy ne sont pas prises depuis un header
+arbitraire ; proxy de confiance à configurer correctement pour ne pas fusionner tous
+les clients. Aucun retry automatique après issue inconnue. Les plafonds mémoire/flux
+ne sont pas un test de résistance DoS ou un audit complet de l'exposition distante.
+
+`DELETE /shares/ID` révoque uniquement les liens de son compte, même flags off.
+Métadonnées historiques conservées (lecture 100 derniers), rétention physique non
+automatisée. Migration Alembic 0016 additive ; aucune donnée ni copie dans un cloud.
+Déploiement cloud : voir `CLOUD_OPTIONNEL.md` ; prévisualisation Vercel isolée du
+partage et NAS, Supabase non connecté au runtime. WebDAV/SFTP/sauvegardes et recette
+J4 restent ouverts, pas de clôture de Phase 3 par l'ajout du partage seulement.

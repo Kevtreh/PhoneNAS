@@ -25,7 +25,7 @@ def main() -> None:
         env["PHONENAS_DATABASE_URL"] = f"sqlite+aiosqlite:///{directory}/validation.db"
         run([str(BIN / "alembic"), "upgrade", "head"], BACKEND, env)
         run([str(BIN / "alembic"), "check"], BACKEND, env)
-    for task in ("lint", "typecheck", "format:check", "test", "build"):
+    for task in ("lint", "typecheck", "format:check", "test", "build", "build:preview"):
         run(["npm", "run", task], ROOT / "frontend")
     print("\nPC ET MOCK : OK. Matériel Pixel, APK, egress Telegram et performance NON validés.")
 
