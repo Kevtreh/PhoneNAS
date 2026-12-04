@@ -87,6 +87,9 @@ async def run() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    from app.nas_backups import recover as recover_backups
+
+    await recover_backups()
     await maintenance_mode.load()
     await load_policy()
     managed_logs.start()

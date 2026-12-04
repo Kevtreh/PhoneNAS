@@ -1,3 +1,4 @@
+import NasBackupsPanel from '../components/NasBackupsPanel'
 import NasSharesPanel from '../components/NasSharesPanel'
 import NasPanel from '../components/NasPanel'
 import DiagnosticsPanel from '../components/DiagnosticsPanel'
@@ -283,6 +284,7 @@ export default function Dashboard() {
           <DiagnosticsPanel token={token} />
           <NasPanel token={token} />
           <NasSharesPanel token={token} />
+          <NasBackupsPanel token={token} />
           <AutoRepairPanel token={token} />
           <LogsPanel token={token} />
           <MaintenancePanel token={token} />

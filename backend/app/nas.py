@@ -412,3 +412,25 @@ async def storage(user: CurrentUser, root: str) -> dict[str, object]:
             "free_bytes": space.f_bavail * space.f_frsize,
             "total_bytes": space.f_blocks * space.f_frsize,
         }
+
+
+@router.get("/protocols")
+async def protocols(user: Operator) -> dict[str, object]:
+    import shutil
+
+    if not settings.nas_enabled:
+        raise HTTPException(403, "NAS désactivé")
+    # Découverte uniquement : aucune exécution, installation, configuration ou écoute réseau.
+    installed = await asyncio.to_thread(
+        lambda: {
+            name: shutil.which(name) is not None
+            for name in ("sshd", "sftp-server", "smbd", "rsync")
+        }
+    )
+    return {
+        "installed": installed,
+        "webdav_readonly_enabled": settings.nas_webdav_enabled,
+        "sftp_smb_managed": False,
+        "isolation_validated": False,
+        "status": "explicit_host_isolation_and_network_approval_required",
+    }

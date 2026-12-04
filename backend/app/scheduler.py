@@ -232,6 +232,9 @@ async def loop() -> None:
             from app.nas import purge_trash
 
             await purge_trash()
+            from app.nas_backups import tick as backup_tick
+
+            await backup_tick()
             scheduler_status = (
                 "ok"
                 if (

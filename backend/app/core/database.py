@@ -299,3 +299,16 @@ class NasShare(Base):
     max_downloads: Mapped[int] = mapped_column(Integer)
     downloads: Mapped[int] = mapped_column(Integer)
     revoked: Mapped[bool] = mapped_column(Boolean)
+
+
+class NasBackupRun(Base):
+    __tablename__ = "nas_backup_runs"
+    id: Mapped[str] = mapped_column(String(48), primary_key=True)
+    profile: Mapped[str] = mapped_column(String(32))
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    operation: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_key: Mapped[str | None] = mapped_column(String(80), unique=True, nullable=True)
+    bytes: Mapped[int] = mapped_column(Integer, default=0)

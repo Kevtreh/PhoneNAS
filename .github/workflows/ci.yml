@@ -26,6 +26,8 @@ jobs:
           ruff format --check .
       - name: mypy (strict)
         run: mypy
+      - name: Fournisseur rsync réel requis pour la recette PC
+        run: command -v rsync && rsync --version
       - name: Pytest + coverage
         run: pytest --cov=app --cov-report=term-missing --cov-fail-under=70
 

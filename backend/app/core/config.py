@@ -10,13 +10,19 @@ from typing import Literal
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.backup_config import BackupProfile
 from app.check_config import Check
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
 
+    nas_backups_enabled: bool = False
+    nas_backup_directory: str = Field(default="", repr=False)
+    nas_backup_profiles: tuple[BackupProfile, ...] = Field(default=(), max_length=8)
+    nas_backup_max_snapshots: int = Field(default=32, ge=1, le=128)
     nas_trash_retention_days: int = Field(default=30, ge=1, le=365)
+    nas_webdav_enabled: bool = False
     nas_shares_enabled: bool = False
     nas_enabled: bool = False
     nas_roots: dict[str, str] = Field(default_factory=dict, repr=False)
@@ -44,6 +50,23 @@ class Settings(BaseSettings):
             for key, value in self.nas_roots.items()
         ):
             raise ValueError("Racines NAS invalides")
+        if len({p.name for p in self.nas_backup_profiles}) != len(self.nas_backup_profiles):
+            raise ValueError("Profils sauvegarde dupliqués")
+        if any(p.root not in self.nas_roots for p in self.nas_backup_profiles):
+            raise ValueError("Racine sauvegarde inconnue")
+        if self.nas_backup_directory:
+            backup = Path(self.nas_backup_directory)
+            if not backup.is_absolute() or ".." in backup.parts:
+                raise ValueError("Destination sauvegarde absolue requise")
+            for value in [
+                *self.nas_roots.values(),
+                str(Path.home()),
+                str(Path.cwd()),
+                str(Path(__file__).resolve().parents[3]),
+            ]:
+                other = Path(value)
+                if backup == other or backup in other.parents or other in backup.parents:
+                    raise ValueError("Destination sauvegarde chevauchante")
         roots = [Path(value) for value in self.nas_roots.values()]
         protected = [Path.cwd(), Path.home(), Path(__file__).resolve().parents[3]]
         protected += [Path(value) for value in self.cleanup_roots.values()]

@@ -203,3 +203,11 @@ automatisée. Migration Alembic 0016 additive ; aucune donnée ni copie dans un 
 Déploiement cloud : voir `CLOUD_OPTIONNEL.md` ; prévisualisation Vercel isolée du
 partage et NAS, Supabase non connecté au runtime. WebDAV/SFTP/sauvegardes et recette
 J4 restent ouverts, pas de clôture de Phase 3 par l'ajout du partage seulement.
+
+### Suite FR-E07–E10
+
+Implémentation DAV lecture seule, profils rsync/snapshots/restauration, rapports et
+SHA-256 : voir `NAS_PROTOCOLS_BACKUPS.md`. API, politique de copie sans écrasement,
+cron UTC, limites, preuves mock et écarts de compatibilité y sont explicités.
+Aucune clôture globale implicite : le service SFTP/SMB reste BLOQUÉ sur isolation et
+accord réseau ; montage client DAV et rsync réel doivent être prouvés séparément.

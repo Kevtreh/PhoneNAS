@@ -362,3 +362,22 @@ async def test_duplicates_and_storage_read_only(nas_space) -> None:  # type: ign
     assert result.json()["mountpoint"] == "private"
     assert str(root) not in result.text
     assert (home / "a").read_bytes() == b"equal"
+
+
+async def test_protocol_feasibility_discovery_no_execution(
+    nas_space, monkeypatch: pytest.MonkeyPatch
+) -> None:  # type: ignore[no-untyped-def]
+    import shutil
+
+    client, headers, _root = nas_space
+    monkeypatch.setattr(shutil, "which", lambda name: "/not/disclosed" if name == "rsync" else None)
+    response = await client.get("/api/v1/nas/protocols", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["installed"] == {
+        "sshd": False,
+        "sftp-server": False,
+        "smbd": False,
+        "rsync": True,
+    }
+    assert response.json()["sftp_smb_managed"] is False
+    assert "/not/disclosed" not in response.text

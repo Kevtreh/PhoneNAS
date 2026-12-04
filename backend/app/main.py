@@ -18,8 +18,10 @@ from app.maintenance_mode import router as maintenance_mode_router
 from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
 from app.nas import router as nas_router
+from app.nas_backups import router as backups_router
 from app.nas_shares import router as shares_router
 from app.nas_uploads import router as uploads_router
+from app.nas_webdav import router as dav_router
 from app.notification_tests import router as notification_tests_router
 from app.power import router as power_router
 from app.process_advice import router as process_advice_router
@@ -107,3 +109,7 @@ app.include_router(nas_router)
 app.include_router(uploads_router)
 
 app.include_router(shares_router)
+
+app.include_router(dav_router)
+
+app.include_router(backups_router)
