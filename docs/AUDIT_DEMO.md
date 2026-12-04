@@ -82,3 +82,8 @@ avec une version FastAPI compatible avec la nouvelle signature. Validation :
 Ruff/format/mypy verts. Audit Python sans vulnérabilité connue après mise à niveau
 des outils pip/setuptools locaux comme dans la CI. Premier audit local détectait
 les anciennes versions des outils de l'environnement, pas des paquets livrés.
+
+Preuve finale correctif : commit8b79068, **CI47387799793 SUCCESS**. Frontend
+d0c99f6 déployé **READY/PROMOTED** sur https://phonenas-mock-demo.vercel.app ;
+page récupérée avec diagnostic et lien d'accès clavier servis.103tests frontend
+locaux réussis/27fichiers ; contrôles lint/types/format/builds/checkPWA verts.
