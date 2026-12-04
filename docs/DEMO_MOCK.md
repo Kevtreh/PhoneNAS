@@ -296,3 +296,19 @@ pour le hors-ligne ; appliquer la mise à jour PWA si elle est proposée. Pas de
 routeur ni de nouvelle preuve physique. CI47372770917 encore en cours au contrôle
 initial de livraison (audit réussi, frontend/backend en cours) : ne pas en déduire
 une CI globale verte.
+
+## Planification de maintenance simulée
+
+Maintenance dispose d'un planificateur en mémoire : tâches quotidiennes de type
+sauvegarde/nettoyage/optimisation (liste fermée), heure HH:mm valide,10tâches maximum,
+pas de doublon type/horaire. Ajout, pause/reprise, retrait confirmé et exécution
+manuelle confirmée ; annuler ne change rien. La pause empêche la simulation.
+Historique borné aux10dernières réussites **synthétiques**. Les horaires sont
+illustratifs, heure locale du navigateur, sans moteur de déclenchement automatique.
+Pas de sauvegarde, suppression, commande shell, accèsSQLite ou timer réel ; état
+conservé entre rubriques, réinitialisé au rechargement, libellés FR/EN.
+Les boutons historiques de nettoyage/optimisation restent des aperçus/notifications
+mock distincts. Aucune conformité à un ordonnanceur backend opérationnel déduite.
+Recette : Maintenance → Planifier une tâche → choisir type/heure sans doublon,
+ajouter ; pause/reprise ; Simuler maintenant → Annuler puis confirmer ; vérifier
+historique ; retirer avec confirmation ; naviguer ailleurs/revenir, changer langue.
