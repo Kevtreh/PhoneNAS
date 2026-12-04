@@ -13,10 +13,10 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
-| Phase courante | Phase 2 — développement FAIT, recette PC/mock validée ; J3 réel REPORTÉ ; Phase 3 NAS EN COURS |
+| Phase courante | Phase 3 — FAIT logiciel PC/mock avec réserve E08 explicitement acceptée ; J4 matériel REPORTÉ |
 | Dernière mise à jour | 2026-11-30 |
-| Avancement global | Phases 1–2 : fonctions validées PC/mock ; matériel REPORTÉ par accord ; Phase 3 EN COURS, phases 4–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Phase 3 : recette logicielle M/S validée PC/mock ; décision E08 Could BLOQUÉ sur isolation/service, matériel REPORTÉ. NAS off, aucun effet production. Recette Phase 2 conservée : docs/RECETTE_PHASE2.md. |
+| Avancement global | Phases 1–3 : logiciel validé PC/mock ; Phase 3 clôturée avec réserve E08 BLOQUÉ (PHO-6) acceptée ; matériel REPORTÉ ; phases 4–6 À FAIRE |
+| Prochaine action | Phase 4 sécurité : À FAIRE ; réserve E08 suivie dans PHO-6, matériel final REPORTÉ. Aucun démarrage de Phase 4 ni effet production dans cette clôture. Recette Phase 3 : docs/RECETTE_PHASE3.md. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -24,7 +24,7 @@
 | 0 — Cadrage et faisabilité | 60 % | J1 | EN COURS — exécution Pixel faite le 2026-11-30 |
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
 | 2 — Administration et optimisation | développement + recette PC/mock complets, y compris Should/Could ; effets matériels REPORTÉS | J3 simulé validé ; réel REPORTÉ | FAIT (périmètre PC/mock autorisé) |
-| 3 — NAS | socle privé API/UI/tests ; partage/WebDAV/sauvegardes absents | J4 non acquis | EN COURS |
+| 3 — NAS | logiciel M/S validé PC/mock ; réserve E08 acceptée (service BLOQUÉ/PHO-6) | J4 PC/mock démontré ; physique REPORTÉ | FAIT — logiciel avec réserve explicite |
 | 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
 | 6 — Stabilisation et 1.0 | 0 % | J6 | À FAIRE |
@@ -106,7 +106,7 @@
 | FR-E05 | Cloisonnement : racines autorisées, aucune traversée, quotas par utilisateur | M | 3 | FAIT | PC/mock : dir_fd/nofollow/nlink et quota agrégé toutes racines upload/restauration ; tests nas/uploads/backups/trash ; limites même UID documentées | 2026-11-30 |
 | FR-E06 | Liens de partage temporaires (expiration, mot de passe optionnel, limite de téléchargements) | S | 3 | FAIT | PC/mock : test_nas_shares.py + NasSharesPanel.test.tsx, expiration/révocation/Argon2id/compteur durable ; docs/NAS_PHASE3.md | 2026-11-30 |
 | FR-E07 | Serveur WebDAV intégré | S | 3 | FAIT | PC : vrai client webdav4/fsspec ls/open/read/seek + révocation ; HTTPX→ASGI sans socket, lecture seule bornée ; pas FUSE/Windows natif ; recette Phase3 | 2026-11-30 |
-| FR-E08 | Partage SFTP ou SMB selon faisabilité | C | 3 | BLOQUÉ | Étude/diagnostic réalisés, service SFTP/SMB non implémenté : isolation UID et accord nouveau service/réseau ; option Could non abandonnée ; décision de clôture demandée | 2026-11-30 |
+| FR-E08 | Partage SFTP ou SMB selon faisabilité | C | 3 | BLOQUÉ | Étude/diagnostic réalisés, service SFTP/SMB non implémenté : isolation UID et accord nouveau service/réseau ; option Could non abandonnée ; réserve acceptée à la clôture, PHO-6 | 2026-11-30 |
 | FR-E09 | Sauvegardes planifiées (rsync ou restic), source locale ou distante vers le Pixel | S | 3 | FAIT | PC/mock : profils rsync locaux/cron UTC, occurrence durable sans replay ; test_nas_backups.py ; rsync réel CI47305500997 ; source distante non implémentée (alternative locale réalisée) | 2026-11-30 |
 | FR-E10 | Rapport d'exécution des sauvegardes et vérification d'intégrité | S | 3 | FAIT | PC/mock : rapports durables/SHA-256/corruption/restauration exclusive+quota ; test_nas_backups.py dont J4 ; snapshots non chiffrés locaux ; matériel REPORTÉ | 2026-11-30 |
 | FR-E11 | Détection de doublons par empreinte (hash) | C | 3 | FAIT | PC/mock : SHA-256 borné lecture seule et refus liens ; test_nas.py ; pas de suppression automatique ; docs/RECETTE_PHASE3.md | 2026-11-30 |
@@ -236,9 +236,9 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - [x] Sauvegardes locales rsync planifiées, rapports et SHA-256, restauration exclusive — tests backups ; fournisseur réel CI47305500997
 - [x] Tests dédiés traversée/symlinks/hardlinks/quotas/revocation verts — suites NAS
 - [x] **J4 PC/mock** : envoyé/partagé/sauvegardé/corbeille/restauré/téléchargé identique — test_j4_upload_share_backup_restore_download
-- [ ] FR-E08 Could : service SFTP/SMB BLOQUÉ sur isolation et autorisation, non implémenté ; décision explicite de clôture avec réserve encore requise
+- [x] Décision utilisateur : clôturer le logiciel avec réserve FR-E08 Could ; service SFTP/SMB toujours BLOQUÉ/non implémenté/non abandonné, suivi PHO-6 (coche = décision, pas réalisation E08)
 - [ ] **J4 matériel/USB/Termux/performances/codecs réels : REPORTÉ** par accord jusqu'à recette matérielle finale
-- [ ] Clôture globale Phase3/v0.3 : pas encore déclarée ; pas de renommage de phase pour masquer E08
+- [x] Clôture Phase3 **logiciel PC/mock avec réserve E08** explicitement acceptée ; J4 physique REPORTÉ ; aucun tag/release v0.3, déploiement ou merge main implicite
 
 ### Phase 4 — Sécurité et accès distant (J5)
 - [ ] 2FA TOTP (FR-F02) + gestion/révocation des sessions (FR-F08)
@@ -811,3 +811,10 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - État de sortie : périmètre M/S implémenté et validé PC/mock dans ses bornes documentées ; FR-E08 Could **BLOQUÉ service non implémenté**, pas abandonné. Demande de décision explicite de clôture logicielle avec réserve, pour éviter changement de périmètre silencieux. J4 physique et budgets/USB/Android REPORTÉS comme convenu ; aucune release v0.3 ni clôture globale déclarée avant décision.
 - Preuve distante **affc923** : `gh run watch 47308666354 --exit-status` success ; frontend lint/TS/format/tests/builds verts, backend Ruff/mypy/presence rsync réel/pytest+coverage verts. Audit informatif `|| true` inchangé, avertissement wrappers actions Node20→24 non bloquant (pas la version de build front Node22). PHO-5 commentaire de preuves ajouté, ticket reste In Progress tant que décision E08 non prise.
 - Bilan session2026-11-30, durée approximative18min : recette cliente tierce, récupération sûre corbeille, correction quota cumulatif, média Range sécurisé, sonde USB bornée et matrice de sortie. Fichiers backend nas_media/nas_trash_identity/nas/nas_fs/nas_webdav/nas_backups/auth inchangé/configDB+migration0018/tests/extra dev ; frontend NasPanel/tests ; docs NAS/RECETTE_PHASE3/SUIVI. Commits36dcd6a,a5bec27,affc923 poussés arena uniquement, PR#1 brouillon, main inchangée. Risques/écarts : SFTP/SMB non implémenté/bloqué, lecture seule DAV sans montage noyau, sameUID, legacy corbeille non adopté, budgets Android non mesurés. Prochaines étapes(max5) : 1) décision explicite sur clôture avec réserve E08 ; 2) si retenue, tracer réserve/état global sans prétendre E08 fait ; 3) si E08 exigé maintenant, concevoir isolation approuvée avant service/réseau ; 4) recette matérielle finale REPORTÉE ; 5) Figma lecture à reconnecter seulement si maquette utile. Aucune option payante activée.
+
+### Session 2026-11-30 — Décision de clôture Phase 3 avec réserve E08
+- EN COURS avant mise à jour : consigner le choix explicite utilisateur « Clôturer avec réserve E08 ». Décision : **Phase3 FAIT logiciel PC/mock avec réserve**, et non conformité matérielle/intégrale sans réserve. E08 demeure BLOQUÉ/non implémenté/non abandonné ; matériel REPORTÉ inchangé.
+- Preuves inchangées : code affc923 + recette docs/RECETTE_PHASE3.md ; 316 backend passed/1 skip local rsync absent, couverture87%,59 frontend ; Alembic0018 sans dérive ; CI47308666354 success avec vrai rsync requis et pytest success. Changements de cette clôture documentaires uniquement, pas de faux rerun prétendu.
+- PHO-6 créé après recherche sans doublon SFTP : réserve dédiée BLOQUÉ (titre/description ; workflow Backlog car aucun statut Blocked dans l'équipe). PHO-5 clôturé uniquement pour recette logicielle avec réserve et preuves, pas pour réalisation E08. Pas de nouveau service/réseau/installation ni activation cloud, aucun coût Figma ; refus Invalid scope reste documenté.
+- Index Git de snapshot rétabli seulement après comparaison octet par octet de tous fichiers suivis distants58b05f4 (Differences:[]) ; aucune modification utilisateur écrasée, branche inchangée.
+- Bilan daté2026-11-30, durée non chronométrée : fichiers SUIVI_PROJET.md et docs/RECETTE_PHASE3.md, PR#1 et Linear ; pas de changement runtime ni version0.2.0, pas de tag/release/merge/main/déploiement. Risques : E08 isolation/service, mêmes UID, inventaires synchrones, matériel/USB/codec/performance toujours non prouvés comme décrits. Prochaines étapes(max5) : 1) Phase4 sécurité À FAIRE ; 2) conserver PHO-6 bloqué jusqu'à isolation et accord service/réseau ; 3) recette matérielle finale reportée ; 4) reconnecter Figma lecture seulement si utile.

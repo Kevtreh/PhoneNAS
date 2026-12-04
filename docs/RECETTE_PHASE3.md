@@ -80,3 +80,20 @@ ouvertes par une clôture implicite ; pas de tag/release v0.3 à ce stade.
 Figma optionnel : lecture dossiers refusée Invalid scope ; aucune maquette lue,
 aucun paiement, pas de webhook ni données NAS envoyées. Reconnexion lecture requise
 pour exploiter un fichier de design ultérieurement ; aucun effet sur la recette NAS.
+
+## Décision utilisateur de clôture avec réserve
+
+L'utilisateur a explicitement choisi **« Clôturer avec réserve E08 »**. En
+conséquence, la phase3 est **FAIT logiciel PC/mock avec réserve E08**. Les passages
+historiques ci-dessus demandant une décision décrivent l'état avant ce choix.
+FR-E08 reste **BLOQUÉ, non implémenté, non abandonné**, suivi séparément dans
+**Linear PHO-6** ; PHO-5 clôture la recette logicielle seulement. Aucun serveur
+SFTP/SMB n'est installé/activé ni implicitement autorisé. Le workflow Linear ne
+possède pas de statut Blocked : PHO-6 reste Backlog avec blocage explicite dans
+son titre/description, SUIVI gardant le statut de référence BLOQUÉ.
+
+J4 physique et essais Android/USB/codecs/performance restent **REPORTÉS**, non
+réussis. CI du code affc923 : **47308666354 success**, notamment rsync réel requis
+puis pytest success. Aucune nouvelle exécution de tests n'est revendiquée pour
+la seule modification documentaire de décision. Version runtime0.2.0 inchangée ;
+pas de tag/release v0.3, fusion main, déploiement ni ouverture de Phase4 implicites.
