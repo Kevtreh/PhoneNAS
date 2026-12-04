@@ -57,6 +57,23 @@ export default function Demo() {
               <span className="rounded-full bg-slate-800 px-3 py-2 text-xs">AD · Demo</span>
             </div>
           </header>
+          {model.maintenance && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-600 bg-amber-950/50 p-4 text-sm text-amber-200"
+            >
+              <strong>{t('Maintenance simulée active', 'Simulated maintenance active')}</strong>
+              <p className="mt-2">
+                {t(
+                  'Actions des services, sauvegardes, optimisation, tâches et nettoyage simulés bloqués. Consultation, aperçu et export restent disponibles. Ce mode ne protège aucun système réel.',
+                  'Simulated service actions, backups, optimization, tasks and cleanup are blocked. Viewing, preview and export remain available. This mode protects no actual system.',
+                )}
+              </p>
+              <button className={`${button} mt-3`} onClick={() => model.setMaintenance(false)}>
+                {t('Quitter la maintenance simulée', 'Exit simulated maintenance')}
+              </button>
+            </div>
+          )}
           {notice && (
             <div
               role="status"

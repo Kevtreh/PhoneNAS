@@ -50,6 +50,18 @@ export function useDemoState() {
     setNotice(message)
     setEvents((previous) => [message, ...previous].slice(0, 12))
   }
+  function runHeavy(action: () => void) {
+    if (maintenance) {
+      act(
+        t(
+          'Maintenance active : opération lourde simulée bloquée',
+          'Maintenance active: simulated heavy operation blocked',
+        ),
+      )
+      return
+    }
+    action()
+  }
   useEffect(() => {
     const timer = window.setInterval(() => setTick((value) => value + 1), 5000)
     const update = () => setOnline(navigator.onLine)
@@ -109,6 +121,7 @@ export function useDemoState() {
     backups,
     setBackups,
     maintenance,
+    runHeavy,
     setMaintenance,
     profile,
     setProfile,

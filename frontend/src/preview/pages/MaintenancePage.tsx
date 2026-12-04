@@ -1,3 +1,4 @@
+import CleanupPanel from '../components/CleanupPanel'
 import DiagnosticPanel from '../components/DiagnosticPanel'
 import TaskPlanner from '../components/TaskPlanner'
 import type { DemoState } from '../hooks/useDemoState'
@@ -34,26 +35,17 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
           >
             {t('Maintenance', 'Maintenance')} : {maintenance ? 'ON' : 'OFF'}
           </button>
+
           <button
             className={button}
+            disabled={maintenance}
             onClick={() =>
-              act(
-                t(
-                  'Aperçu nettoyage : 124 Mo de caches fictifs. Aucune suppression.',
-                  'Cleanup preview: 124 MB synthetic cache. Nothing deleted.',
-                ),
-              )
-            }
-          >
-            {t('Aperçu nettoyage', 'Preview cleanup')}
-          </button>
-          <button
-            className={button}
-            onClick={() =>
-              act(
-                t(
-                  'Optimisation SQLite simulée terminée',
-                  'Simulated SQLite optimization completed',
+              model.runHeavy(() =>
+                act(
+                  t(
+                    'Optimisation SQLite simulée terminée',
+                    'Simulated SQLite optimization completed',
+                  ),
                 ),
               )
             }
@@ -68,7 +60,8 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
           )}
         </p>
       </section>
-      <TaskPlanner english={model.english} onEvent={act} />
+      <CleanupPanel english={model.english} blocked={maintenance} onEvent={act} />
+      <TaskPlanner english={model.english} blocked={maintenance} onEvent={act} />
       <DiagnosticPanel english={model.english} />
     </div>
   )

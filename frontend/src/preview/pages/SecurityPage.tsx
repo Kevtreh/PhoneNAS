@@ -83,25 +83,31 @@ export default function SecurityPage({ model }: { model: DemoState }) {
             <div className="flex flex-wrap gap-2">
               <button
                 className={button}
+                disabled={model.maintenance || backups >= 20}
                 onClick={() => {
-                  setBackups((value) => value + 1)
-                  act(
-                    t(
-                      'Snapshot fictif créé, aucun chiffrement exécuté',
-                      'Synthetic snapshot created, no encryption executed',
-                    ),
-                  )
+                  model.runHeavy(() => {
+                    setBackups((value) => Math.min(value + 1, 20))
+                    act(
+                      t(
+                        'Snapshot fictif créé, aucun chiffrement exécuté',
+                        'Synthetic snapshot created, no encryption executed',
+                      ),
+                    )
+                  })
                 }}
               >
                 {t('Sauvegarder', 'Back up')}
               </button>
               <button
                 className={button}
+                disabled={model.maintenance}
                 onClick={() =>
-                  act(
-                    t(
-                      'Recette de restauration simulée : empreintes et SQLite OK. Aucune base remplacée.',
-                      'Simulated restore: checksums and SQLite OK. No database replaced.',
+                  model.runHeavy(() =>
+                    act(
+                      t(
+                        'Recette de restauration simulée : empreintes et SQLite OK. Aucune base remplacée.',
+                        'Simulated restore: checksums and SQLite OK. No database replaced.',
+                      ),
                     ),
                   )
                 }

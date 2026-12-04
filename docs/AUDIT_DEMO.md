@@ -87,3 +87,14 @@ Preuve finale correctif : commit8b79068, **CI47387799793 SUCCESS**. Frontend
 d0c99f6 déployé **READY/PROMOTED** sur https://phonenas-mock-demo.vercel.app ;
 page récupérée avec diagnostic et lien d'accès clavier servis.103tests frontend
 locaux réussis/27fichiers ; contrôles lint/types/format/builds/checkPWA verts.
+
+## Suivi du lot maintenance (après audit)
+
+C08 : bannière globale + source maintenance unique et gardes désormais réalisées
+pour actions services/backups/restauration/optimisation/tâches/nettoyage mock.
+C01 : aperçu détaillé, sélection, confirmation et résultat en mémoire réalisés.
+Les constats P1 du tableau restent historiques. Ce lot ne termine pas C08 réel
+(sauvegarde avant redémarrage et garde universelle non prouvées), C02 rétention
+configurable/purge automatique ni C05 rapport d'optimisation structuré. Actions
+NAS/hotspot hors garde explicite ; aucun système réel protégé. Prochaine priorité
+mock : règles/filtrage/résolution alertes puis Paramètres/thème clair/import-export.

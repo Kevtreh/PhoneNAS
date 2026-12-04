@@ -22,27 +22,32 @@ export default function ServicesPage({ model }: { model: DemoState }) {
               <div className="flex flex-wrap gap-2">
                 <button
                   className={button}
-                  onClick={() => {
-                    setServices((items) =>
-                      items.map((item) =>
-                        item.name === service.name ? { ...item, running: !item.running } : item,
-                      ),
-                    )
-                    act(
-                      t(
-                        'État du service modifié en simulation',
-                        'Service state changed in simulation',
-                      ),
-                    )
-                  }}
+                  disabled={model.maintenance}
+                  onClick={() =>
+                    model.runHeavy(() => {
+                      setServices((items) =>
+                        items.map((item) =>
+                          item.name === service.name ? { ...item, running: !item.running } : item,
+                        ),
+                      )
+                      act(
+                        t(
+                          'État du service modifié en simulation',
+                          'Service state changed in simulation',
+                        ),
+                      )
+                    })
+                  }
                 >
                   {service.running ? t('Arrêter', 'Stop') : t('Démarrer', 'Start')}
                 </button>
                 <button
                   className={button}
-                  disabled={!service.running}
+                  disabled={model.maintenance || !service.running}
                   onClick={() =>
-                    act(t('Redémarrage simulé terminé', 'Simulated restart completed'))
+                    model.runHeavy(() =>
+                      act(t('Redémarrage simulé terminé', 'Simulated restart completed')),
+                    )
                   }
                 >
                   {t('Redémarrer', 'Restart')}

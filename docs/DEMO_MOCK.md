@@ -327,3 +327,33 @@ champs fixes : copie locale, secours texte et téléchargement en cas de refus d
 presse-papiers. Ne collecte aucune URL/IP/UA, aucun fichier/identifiant/texte saisi ;
 aucune requête réseau. Dépendances du téléphone explicitement non sondées. Ajout
 d'un lien clavier Aller au contenu et limite50alertes mock en mémoire.
+
+## Maintenance globale et nettoyage détaillé
+
+La bannière maintenance est visible dans toutes les rubriques et permet de quitter
+le mode. Source unique : model.maintenance. Garde runHeavy du modèle pour actions
+services, snapshots et restauration/optimisation ; TaskPlanner et CleanupPanel
+reçoivent le même état et revérifient la garde à la confirmation (y compris si
+elle était déjà ouverte). Mode maintenance bloque les actions start/stop/restart,
+sauvegarde/restauration, optimisation, simulation de tâche et nettoyage ; laisse
+consulter, prévisualiser, exporter et configurer/retirer des tâches. Les actions
+NAS purement mémoire et hotspot ne sont pas couvertes par cette garde : ce n'est
+pas un verrou système réel ni un blocage universel des mutations.
+
+Nettoyage : aperçu volontaire d'un inventaire fermé et prédéfini de44fichiers,
+124Mo synthétiques répartis caches80Mo/24fichiers, temporaires28Mo/12fichiers,
+logs16Mo/8fichiers. Sélection par catégories, volume/nombre sélectionnés, aucune
+sélection par défaut. Confirmation détaillée et annulation sans effet ; après
+confirmation, retrait uniquement des catégories choisies et résultat explicite,
+sans changer l'espace disque réel affiché ailleurs. Impossible de retraiter une
+catégorie supprimée en mémoire. Inventaire vide explicite ; rechargement reset.
+Aucun parcours de répertoire, chemin utilisateur, suppression, upload ou commande.
+Snapshot fictif borné20 pour éviter croissance infinie. Optimisation DB reste
+notification simulée, pas un VACUUM ni une opération réelle.
+
+Recette : Maintenance → Aperçu nettoyage → sélectionner → simuler → annuler puis
+confirmer ; vérifier totaux/reste et persistance en changeant de rubrique. Activer
+Maintenance : consulter/aperçu disponibles, actions lourdes listées désactivées,
+bannière sur Services/Sécurité ; quitter la maintenance réactive les contrôles.
+Tests logiciels incluent aussi le changement de garde sur confirmation ouverte,
+inventaire vide et absence de requête fetch. Aucun essai physique requis ou déduit.

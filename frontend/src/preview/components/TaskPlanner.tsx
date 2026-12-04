@@ -7,7 +7,9 @@ const button =
 export default function TaskPlanner({
   english,
   onEvent,
+  blocked = false,
 }: {
+  blocked?: boolean
   english: boolean
   onEvent: (message: string) => void
 }) {
@@ -78,9 +80,11 @@ export default function TaskPlanner({
               </button>
               <button
                 className={button}
-                disabled={!task.enabled}
+                disabled={blocked || !task.enabled}
                 aria-label={`${t('Simuler la tâche', 'Simulate task')} ${task.id}`}
-                onClick={() => setAction({ task, kind: 'run' })}
+                onClick={() => {
+                  if (!blocked) setAction({ task, kind: 'run' })
+                }}
               >
                 {t('Simuler maintenant', 'Simulate now')}
               </button>
@@ -214,7 +218,9 @@ export default function TaskPlanner({
             </button>
             <button
               className={button}
+              disabled={action.kind === 'run' && blocked}
               onClick={() => {
+                if (action.kind === 'run' && blocked) return
                 if (action.kind === 'remove')
                   setTasks((rows) => rows.filter((row) => row.id !== action.task.id))
                 else {
