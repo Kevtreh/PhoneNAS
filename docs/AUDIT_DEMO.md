@@ -66,3 +66,19 @@ matériel. La PWA ne garantit pas l'offline métier, seulement les ressources st
 
 Ces travaux restent proposés, non déclarés réalisés. Ne pas ajouter de fournisseur
 réel, service ou action routeur pour « compléter » une maquette sans accord distinct.
+
+## Incident de dépendance découvert et corrigé pendant cet audit
+
+CI47386959970 : frontend/audit réussis, backend en échec. Reproduction avec une
+installation fraîche : FastAPI0.165.1 appelle `get_logger` avec des arguments
+positionnels incompatibles avec opentelemetry-api1.46.0. Exception middleware
+sur les requêtes, avant logique de login. Les annotations seules ne suffisaient
+pas à conclure ; reproduction locale requise et effectuée.
+
+Correctif : borne>=1.44,<1.46 sur **opentelemetry-api déjà transitive**, aucun SDK
+ni exporteur ajouté, pas de désactivation des tests/auth. À lever après preuve
+avec une version FastAPI compatible avec la nouvelle signature. Validation :
+351tests backend réussis,2ignorés(fournisseurs externes absents),86,45%couverture,
+Ruff/format/mypy verts. Audit Python sans vulnérabilité connue après mise à niveau
+des outils pip/setuptools locaux comme dans la CI. Premier audit local détectait
+les anciennes versions des outils de l'environnement, pas des paquets livrés.
