@@ -284,3 +284,15 @@ notification distante ou nouveau fournisseur backend. Aucune nouvelle dépendanc
 Tests : création/révocation vouchers, confirmations/annulation, filtres/recherche,
 validation alias, cascade désactivation sessions, clavier onglets, borne20vouchers
 et préservation état entre rubriques. Pas de recette du routeur physique déduite.
+
+### Déploiement hotspot interactif
+
+Code `eaaf57c11dc5bbbc6c56bfe632fa77e5b08791b9`, Vercel
+`dpl_6gV3q9pmCFXoudsBaeHJZUWSYmES` **READY/PROMOTED**, build19,620s,
+https://phonenas-mock-demo.vercel.app.95tests frontend locaux réussis ; page servie
+avec un query de recette pour éviter le cache de navigation, nouveau panneau
+Hotspot/sessions/compteurs synthétiques vérifié. L'URL racine reste recommandée
+pour le hors-ligne ; appliquer la mise à jour PWA si elle est proposée. Pas de test
+routeur ni de nouvelle preuve physique. CI47372770917 encore en cours au contrôle
+initial de livraison (audit réussi, frontend/backend en cours) : ne pas en déduire
+une CI globale verte.

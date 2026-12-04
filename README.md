@@ -41,7 +41,7 @@ Aucun secret dans ce dépôt. Copier `.env.example` → `.env` et
 
 - FR/EN : bouton de langue, données prédéfinies traduites ; noms saisis conservés.
 - Fichiers → Documents : exemple PDF avec aperçu/alternative texte/téléchargement.
-- Réseau : rapport hebdomadaire PDF et e-mail **simulé**, aucun message envoyé.
+- Réseau : sessions/vouchers/abonnés interactifs en mémoire et export CSV ; rapport hebdomadaire PDF fixe et e-mail **simulé**, aucun message envoyé.
 - PWA : installation si proposée par le navigateur ; hors-ligne limité à la démo
   statique après premier chargement en ligne et précache réussi. Aucun fichier
   personnel mis en cache. Mise à jour volontaire avec rechargement.
