@@ -53,6 +53,7 @@ elif operation=='backup':
 elif operation=='restore':
  identifier=args[args.index('restore')+1]
  target=pathlib.Path(args[args.index('--target')+1])
+ assert not target.is_symlink(), 'Restic restore requires a directory, not an FD symlink'
  assert args[args.index('--include')+1]=='/configdb.tar'
  (target/'configdb.tar').write_bytes((repo/(identifier+'.tar')).read_bytes())
  (target/'configdb.tar').chmod(0o644)

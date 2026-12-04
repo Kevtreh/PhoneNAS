@@ -455,11 +455,11 @@ async def operate(
                     "restore",
                     snapshot,
                     "--target",
-                    f"/proc/self/fd/{restored}",
+                    f"/proc/self/fd/{parent}/{destination.name}",
                     "--include",
                     f"/{ARCHIVE}",
                 ],
-                extra_fds=(restored,),
+                extra_fds=(parent,),
             )
             os.fchmod(restored, 0o700)
             validate_restore(destination, spec.max_bytes)
