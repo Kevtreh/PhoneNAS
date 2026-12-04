@@ -397,24 +397,23 @@ async def duplicates(user: Operator, root: str) -> dict[str, object]:
 
 @router.get("/storage")
 async def storage(user: CurrentUser, root: str) -> dict[str, object]:
-    from pathlib import Path
-
     target = root_path(root)
     async with guarded():
         with nas_fs.directory(target, user.id) as fd:
             info = os.fstat(fd)
             space = os.fstatvfs(fd)
-        # Le mountpoint configuré est identifié par son alias, jamais auto-monté.
-        device = Path(f"/sys/dev/block/{os.major(info.st_dev)}:{os.minor(info.st_dev)}/device")
-
-        def identify() -> str:
-            return str(device.resolve()) if device.exists() else ""
-
-        resolved = await asyncio.to_thread(identify)
+        # Sonde isolée bornée, sans droit de montage ni exposition de chemin système.
+        try:
+            usb = await asyncio.wait_for(
+                asyncio.to_thread(nas_fs.usb_probe, os.major(info.st_dev), os.minor(info.st_dev)),
+                timeout=0.2,
+            )
+        except TimeoutError:
+            usb = None
         return {
             "root": root,
             "mounted": True,
-            "usb": True if "/usb" in resolved else None,
+            "usb": usb,
             "mountpoint": root,
             "mountpoint_is_alias": True,
             "free_bytes": space.f_bavail * space.f_frsize,

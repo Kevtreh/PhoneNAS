@@ -16,7 +16,7 @@
 | Phase courante | Phase 2 — développement FAIT, recette PC/mock validée ; J3 réel REPORTÉ ; Phase 3 NAS EN COURS |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | Phases 1–2 : fonctions validées PC/mock ; matériel REPORTÉ par accord ; Phase 3 EN COURS, phases 4–6 À FAIRE (pas de pourcentage artificiel) |
-| Prochaine action | Phase 3 : compléter la robustesse transferts et le partage/WebDAV/sauvegardes. NAS off, aucun montage/effet production. Recette Phase 2 conservée : docs/RECETTE_PHASE2.md. |
+| Prochaine action | Phase 3 : recette logicielle M/S validée PC/mock ; décision E08 Could BLOQUÉ sur isolation/service, matériel REPORTÉ. NAS off, aucun effet production. Recette Phase 2 conservée : docs/RECETTE_PHASE2.md. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -99,18 +99,18 @@
 
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
-| FR-E01 | Explorateur web : navigation, création de dossier, renommage, déplacement, suppression | M | 3 | PARTIEL | explorateur/dossiers/move/corbeille API/UI ; test_nas.py ; revue finale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E02 | Upload (multi-fichiers, reprise) et téléchargement avec support `Range` | M | 3 | PARTIEL | réservations ORM 0015/offset après fsync/reprise second processus ; Range suffixe/HEAD ; rétention/crash-revue globale ouverts ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E03 | Aperçus (images, PDF, texte, audio/vidéo en lecture directe) | S | 3 | PARTIEL | texte/PNG/JPEG/PDF/Ogg/MP4 bornés ; revue médias/streaming ouvert ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E04 | Corbeille avec restauration et purge automatique | M | 3 | PARTIEL | corbeille ORM 0014/restauration/purge bornée testées ; crash/réconciliation ouverts ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E05 | Cloisonnement : racines autorisées, aucune traversée, quotas par utilisateur | M | 3 | PARTIEL | dir_fd/no-follow/nlink/quota cumulatif tests ; revue sécurité globale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E06 | Liens de partage temporaires (expiration, mot de passe optionnel, limite de téléchargements) | S | 3 | À FAIRE | | |
-| FR-E07 | Serveur WebDAV intégré | S | 3 | À FAIRE | | |
-| FR-E08 | Partage SFTP ou SMB selon faisabilité | C | 3 | À FAIRE | | |
-| FR-E09 | Sauvegardes planifiées (rsync ou restic), source locale ou distante vers le Pixel | S | 3 | À FAIRE | | |
-| FR-E10 | Rapport d'exécution des sauvegardes et vérification d'intégrité | S | 3 | À FAIRE | | |
-| FR-E11 | Détection de doublons par empreinte (hash) | C | 3 | PARTIEL | SHA-256 borné lecture seule testé ; recette globale ouverte ; docs/NAS_PHASE3.md | 2026-11-30 |
-| FR-E12 | Gestion disque USB-OTG : détection, point de montage, espace | C | 3 | PARTIEL | statvfs + USB sysfs sur racines configurées ; montage/réalité USB non validés ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E01 | Explorateur web : navigation, création de dossier, renommage, déplacement, suppression | M | 3 | FAIT | PC/mock : test_nas.py API dossiers/move/corbeille et NasPanel ; recette docs/RECETTE_PHASE3.md ; matériel REPORTÉ | 2026-11-30 |
+| FR-E02 | Upload (multi-fichiers, reprise) et téléchargement avec support `Range` | M | 3 | FAIT | PC/mock : test_nas_uploads.py reprise nouveau processus/crash/offset/fsync/Range et NasPanel.test.tsx ; recette Phase3 ; matériel REPORTÉ | 2026-11-30 |
+| FR-E03 | Aperçus (images, PDF, texte, audio/vidéo en lecture directe) | S | 3 | FAIT | PC/mock : aperçu image/PDF/texte borné + média HTTP Range grant HttpOnly60s ; test_nas_media.py et UI ; codecs/navigateur matériel REPORTÉS | 2026-11-30 |
+| FR-E04 | Corbeille avec restauration et purge automatique | M | 3 | FAIT | PC/mock : migration0018 identité persistante, tests panne/reconcile sans replay et purge ; legacy sans empreinte inspection manuelle ; recette Phase3 | 2026-11-30 |
+| FR-E05 | Cloisonnement : racines autorisées, aucune traversée, quotas par utilisateur | M | 3 | FAIT | PC/mock : dir_fd/nofollow/nlink et quota agrégé toutes racines upload/restauration ; tests nas/uploads/backups/trash ; limites même UID documentées | 2026-11-30 |
+| FR-E06 | Liens de partage temporaires (expiration, mot de passe optionnel, limite de téléchargements) | S | 3 | FAIT | PC/mock : test_nas_shares.py + NasSharesPanel.test.tsx, expiration/révocation/Argon2id/compteur durable ; docs/NAS_PHASE3.md | 2026-11-30 |
+| FR-E07 | Serveur WebDAV intégré | S | 3 | FAIT | PC : vrai client webdav4/fsspec ls/open/read/seek + révocation ; HTTPX→ASGI sans socket, lecture seule bornée ; pas FUSE/Windows natif ; recette Phase3 | 2026-11-30 |
+| FR-E08 | Partage SFTP ou SMB selon faisabilité | C | 3 | BLOQUÉ | Étude/diagnostic réalisés, service SFTP/SMB non implémenté : isolation UID et accord nouveau service/réseau ; option Could non abandonnée ; décision de clôture demandée | 2026-11-30 |
+| FR-E09 | Sauvegardes planifiées (rsync ou restic), source locale ou distante vers le Pixel | S | 3 | FAIT | PC/mock : profils rsync locaux/cron UTC, occurrence durable sans replay ; test_nas_backups.py ; rsync réel CI47305500997 ; source distante non implémentée (alternative locale réalisée) | 2026-11-30 |
+| FR-E10 | Rapport d'exécution des sauvegardes et vérification d'intégrité | S | 3 | FAIT | PC/mock : rapports durables/SHA-256/corruption/restauration exclusive+quota ; test_nas_backups.py dont J4 ; snapshots non chiffrés locaux ; matériel REPORTÉ | 2026-11-30 |
+| FR-E11 | Détection de doublons par empreinte (hash) | C | 3 | FAIT | PC/mock : SHA-256 borné lecture seule et refus liens ; test_nas.py ; pas de suppression automatique ; docs/RECETTE_PHASE3.md | 2026-11-30 |
+| FR-E12 | Gestion disque USB-OTG : détection, point de montage, espace | C | 3 | FAIT | PC/mock : sysfs USB positif/inconnu, timeout200ms, statvfs et mountpoint alias ; test_nas.py ; USB réel/permissions Termux REPORTÉS ; aucun montage automatique | 2026-11-30 |
 
 ### 2.6 Module F — Sécurité et administration
 
@@ -228,13 +228,17 @@
 - [ ] **REPORTÉ (accord demandeur)** — J3 sur Pixel/runit, builds natifs, transports réels, RAM/CPU et stabilité longue. Pas de validation réelle inventée.
 
 ### Phase 3 — NAS (J4)
-- [ ] Explorateur de fichiers sécurisé (racines autorisées, normalisation, refus `..`, refus liens symboliques sortants, quotas)
-- [ ] Upload reprenable + téléchargement avec `Range` + aperçus (FR-E02, FR-E03)
-- [ ] Corbeille avec restauration et purge automatique (FR-E04)
-- [ ] Liens de partage temporaires + WebDAV (FR-E06, FR-E07)
-- [ ] Sauvegardes planifiées (rsync/restic) avec rapport et vérification d'intégrité (FR-E09, FR-E10)
-- [ ] Tests de sécurité dédiés traversée de chemin / symlinks / quotas (RC-04) — tous verts
-- [ ] **J4** : fichier envoyé, partagé, sauvegardé et restauré — démontré avec preuve
+Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique déduit des coches.
+- [x] Explorateur sécurisé PC/mock, racines/normalisation/refus liens/quota agrégé — tests NAS
+- [x] Upload durable/reprise nouveau processus + Range et aperçus/média Range — tests uploads/media/UI
+- [x] Corbeille/restauration/purge et inspection crash par identité — tests NAS/trash_recovery (legacy sans empreinte non adopté)
+- [x] Partage temporaire et WebDAV lecture seule, client virtuel tiers réel — tests shares/dav_client
+- [x] Sauvegardes locales rsync planifiées, rapports et SHA-256, restauration exclusive — tests backups ; fournisseur réel CI47305500997
+- [x] Tests dédiés traversée/symlinks/hardlinks/quotas/revocation verts — suites NAS
+- [x] **J4 PC/mock** : envoyé/partagé/sauvegardé/corbeille/restauré/téléchargé identique — test_j4_upload_share_backup_restore_download
+- [ ] FR-E08 Could : service SFTP/SMB BLOQUÉ sur isolation et autorisation, non implémenté ; décision explicite de clôture avec réserve encore requise
+- [ ] **J4 matériel/USB/Termux/performances/codecs réels : REPORTÉ** par accord jusqu'à recette matérielle finale
+- [ ] Clôture globale Phase3/v0.3 : pas encore déclarée ; pas de renommage de phase pour masquer E08
 
 ### Phase 4 — Sécurité et accès distant (J5)
 - [ ] 2FA TOTP (FR-F02) + gestion/révocation des sessions (FR-F08)
@@ -802,3 +806,6 @@
 - EN COURS avant code FR-E04/E05 : fermer le manque de preuve crash de corbeille. Ajouter empreintes espace/objet persistantes avant déplacement, fsync dossiers, restauration/purge liées à l'identité enregistrée et réconciliation confirmée sans replay de rename/unlink. Anciennes entrées sans empreinte refusées en purge/restauration automatique : aucune adoption aveugle. Migration additive et tests panne requis avant FAIT.
 - FR-E04/E05 lot codé, tests ciblés7/7 corbeille et test UI Inspecter réussis ; quota restauration corrigé pour agréger **toutes** les racines comme les uploads (test2racines ajouté). Lint/format/mypy50modules OK ; validation globale encore à relancer avant clôture. Pas de purge/adoption legacy, migration0018 additive documentée.
 - EN COURS avant code FR-E03 : lecture média HTTP Range réelle sans fichier complet en Blob navigateur. Grant signé60s HttpOnly/SameSite strict, scope média distinct, lié session révocable/fichier/empreinte ; aucune clé/bearer dans URL. Grant court et média isolé des autres API, off avec NAS, pas de nouveau service/DB ni exposition publique.
+- FAIT logiciel PC/mock après validation globale : média Range grant HttpOnly/type-audience séparés/TTL60s limité bearer/session révocable/fichier lié, aucune capacité URL ; tests11 backend+UI. Sonde USB isolée200ms positif/inconnu et alias/statvfs testés, pas de montage ni matériel prétendu. Corbeille migration0018/crash sans replay et quota cross-root validés globalement. Revue sécurité locale et matrice docs/RECETTE_PHASE3.md ajoutées ; table courante E01–E07/E09–E12 actualisée avec preuves, historique des PARTIEL préservé dans journaux.
+- Preuve complète finale de ce lot : Ruff104fichiers/mypy51modules ; 316 backend passed/1 skipped (rsync absent local) en61,02s, couverture87% (5143 instructions/680 manquantes), 59 frontend/17fichiers ; Alembic0001→0018/check sans dérive ; formats/lint/TS/deux builds OK. JS346,47kB/108,63gzip, preview155,59kB/50,32gzip. Aucun nouveau service permanent/port/installation téléphone/cloud payant, main inchangée. Journaux /tmp éphémères, pas livrés comme données.
+- État de sortie : périmètre M/S implémenté et validé PC/mock dans ses bornes documentées ; FR-E08 Could **BLOQUÉ service non implémenté**, pas abandonné. Demande de décision explicite de clôture logicielle avec réserve, pour éviter changement de périmètre silencieux. J4 physique et budgets/USB/Android REPORTÉS comme convenu ; aucune release v0.3 ni clôture globale déclarée avant décision.

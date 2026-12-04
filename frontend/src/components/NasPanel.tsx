@@ -174,6 +174,18 @@ export default function NasPanel({ token }: { token: string }) {
   }
   async function showPreview(name: string) {
     setPreview(null)
+    if (/\.(mp4|ogg|wav)$/i.test(name)) {
+      const response = await api('/nas/media/grant', {
+        method: 'POST',
+        body: JSON.stringify({ root, path: child(name) }),
+      })
+      const grant = (await response.json()) as { url: string; type: string; expires_in: number }
+      setPreview({ url: grant.url, type: grant.type, text: '' })
+      setMessage(
+        `Lecture HTTP Range ; autorisation limitée à ${grant.expires_in} secondes. Rouvrir l’aperçu après expiration.`,
+      )
+      return
+    }
     const response = await api(
       `/nas/preview?root=${encodeURIComponent(root)}&path=${encodeURIComponent(child(name))}`,
     )

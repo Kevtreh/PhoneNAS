@@ -270,3 +270,15 @@ def duplicates(root: str, user_id: int) -> dict[str, object]:
         "algorithm": "sha256",
         "read_bytes": 67108864 - remaining[0],
     }
+
+
+SYS_BLOCK = Path("/sys/dev/block")
+
+
+def usb_probe(major: int, minor: int) -> bool | None:
+    """Sonde lecture seule sysfs ; absence/inaccessible ne signifie pas USB absent."""
+    try:
+        device = SYS_BLOCK / f"{major}:{minor}" / "device"
+        return True if device.exists() and "/usb" in str(device.resolve()) else None
+    except OSError:
+        return None

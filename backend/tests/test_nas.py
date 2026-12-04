@@ -381,3 +381,33 @@ async def test_protocol_feasibility_discovery_no_execution(
     }
     assert response.json()["sftp_smb_managed"] is False
     assert "/not/disclosed" not in response.text
+
+
+def test_usb_probe_positive_unknown_and_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = tmp_path / "sys"
+    entry = base / "8:1"
+    entry.mkdir(parents=True)
+    device = tmp_path / "usb1" / "block"
+    device.mkdir(parents=True)
+    (entry / "device").symlink_to(device)
+    monkeypatch.setattr(nas_fs, "SYS_BLOCK", base)
+    assert nas_fs.usb_probe(8, 1) is True
+    assert nas_fs.usb_probe(8, 2) is None
+    (entry / "device").unlink()
+    assert nas_fs.usb_probe(8, 1) is None
+
+
+async def test_usb_storage_returns_alias_not_host_path(
+    nas_space, monkeypatch: pytest.MonkeyPatch
+) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root = nas_space
+    monkeypatch.setattr(nas_fs, "usb_probe", lambda *_: True)
+    response = await client.get("/api/v1/nas/storage?root=private", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["usb"] is True and data["mounted"] is True
+    assert data["mountpoint"] == "private" and data["mountpoint_is_alias"] is True
+    assert data["free_bytes"] >= 0 and data["total_bytes"] > 0
+    assert str(root) not in response.text

@@ -213,3 +213,33 @@ test('corbeille interrompue : inspection confirmée et aucun replay de suppressi
     { path: '/api/v1/nas/trash/trash-id/reconcile', body: { confirm: true } },
   ])
 })
+
+test('aperçu média Range utilise une URL sans bearer et ne charge pas le fichier en Blob', async () => {
+  const requests: { path: string; body?: string }[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const path = String(input)
+    requests.push({ path, body: typeof init?.body === 'string' ? init.body : undefined })
+    if (path.endsWith('/auth/me')) return new Response('{"role":"reader"}')
+    if (path.endsWith('/nas/roots'))
+      return new Response(
+        '{"enabled":true,"items":["private"],"quota_bytes":1000,"upload_max_bytes":100}',
+      )
+    if (path.endsWith('/nas/trash')) return new Response('[]')
+    if (path.endsWith('/nas/media/grant'))
+      return new Response(
+        '{"url":"/api/v1/nas/media/stream/public-id","type":"video/mp4","expires_in":60}',
+      )
+    return new Response('{"items":[{"name":"film.mp4","kind":"file","bytes":10000000}]}')
+  })
+  const view = render(<NasPanel token="private-access" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir mon espace NAS' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Aperçu film.mp4' }))
+  await screen.findByText(/Lecture HTTP Range/)
+  const video = view.container.querySelector('video')
+  expect(video?.getAttribute('src')).toBe('/api/v1/nas/media/stream/public-id')
+  expect(requests.find((item) => item.path.endsWith('/nas/media/grant'))?.body).toBe(
+    JSON.stringify({ root: 'private', path: 'film.mp4' }),
+  )
+  expect(requests.some((item) => item.path.includes('/nas/preview'))).toBe(false)
+  expect(screen.queryByText('private-access')).not.toBeInTheDocument()
+})

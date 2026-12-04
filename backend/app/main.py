@@ -19,6 +19,7 @@ from app.monitoring import lifespan
 from app.monitoring import router as monitoring_router
 from app.nas import router as nas_router
 from app.nas_backups import router as backups_router
+from app.nas_media import router as media_router
 from app.nas_shares import router as shares_router
 from app.nas_uploads import router as uploads_router
 from app.nas_webdav import router as dav_router
@@ -113,3 +114,5 @@ app.include_router(shares_router)
 app.include_router(dav_router)
 
 app.include_router(backups_router)
+
+app.include_router(media_router)

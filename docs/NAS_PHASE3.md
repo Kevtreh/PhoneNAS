@@ -232,3 +232,29 @@ commit après rename et absence de replay, purge/remplacement/racine/legacy ajou
 L'identité inode n'est pas un hash de contenu et ne corrige ni attaquant même UID
 ni réutilisation volontaire d'inode ; conserver les permissions privées. Les états
 inconnus requièrent inspection, pas de bouton de suppression aveugle.
+
+### Lecture directe audio/vidéo Range (complément FR-E03)
+
+Pour `.ogg`, `.wav`, `.mp4`, l'UI obtient explicitement via bearer un grant média
+60s maximum (jamais plus long que le bearer courant), puis `<audio>/<video>` lit
+par requêtes HTTP GET/HEAD/Range sans charger le fichier complet en Blob. Pas de
+transcodage ; signature Ogg/WAV/MP4 vérifiée côté serveur, pas de confiance dans
+l'extension. Les autres aperçus image/PDF/texte conservent les bornes historiques.
+Un codec absent du navigateur n'est pas rendu compatible par une signature MIME ;
+validation de décodage réelle navigateur/téléphone et codec à distinguer des tests
+protocolaires. Fermer/rouvrir l'aperçu à expiration ; pas de renouvellement caché.
+
+Le grant JWT a audience/type distincts des tokens API et n'est **jamais** dans
+l'URL/réponse JSON : cookie HttpOnly, SameSite Strict, Secure en production, Path
+limité à /api/v1/nas/media/stream, cache no-store. L'URL contient seulement un
+identifiant public non autorisant ; sans cookie associé elle donne401. Grant lié
+session révocable/propriétaire actif/root/path/empreinte inode/mtime/ctime/taille.
+Le cookie média n'authentifie aucune autre API. Pas de corps/cookie/headers sensibles
+dans les logs. Connexion HTTPS de confiance requise en production ; SameSite n'est
+pas une garantie contre XSS ou client compromis. CORP same-origin sur flux pour
+refuser l'incorporation cross-origin. Un seul aperçu actif par navigateur : nouveau
+grant remplace le cookie et rend les anciennes URLs non autorisées. La révocation
+et l'identité sont revérifiées à chaque nouvelle requête Range ; un flux déjà ouvert
+n'est pas interrompu instantanément. Aucun cookie permanent, aucune migration DB,
+aucun nouveau service, réseau local toujours requis. Aucun lien de partage n'est
+converti en authentification média.
