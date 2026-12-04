@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import jwt
+import pyotp
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from argon2.low_level import Type
@@ -36,6 +37,7 @@ dummy_hash = hasher.hash(secrets.token_urlsafe(32))
 class Credentials(BaseModel):
     username: str = Field(min_length=1, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
     password: str = Field(min_length=1, max_length=256, repr=False)
+    otp: str = Field(default="", max_length=6, pattern=r"^(|[0-9]{6})$", repr=False)
 
 
 class Identity(BaseModel):
@@ -46,6 +48,11 @@ class Identity(BaseModel):
 
 def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def mfa_policy(user_id: int) -> str:
+    seed = settings.totp_secrets.get(user_id)
+    return digest("totp:" + seed.get_secret_value()) if seed else ""
 
 
 def access(user: User, session_id: str) -> str:
@@ -103,6 +110,7 @@ async def current_user(
                 or not user
                 or not user.is_active
                 or session.user_id != user.id
+                or session.mfa_policy != mfa_policy(user.id)
                 or session.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC)
             ):
                 raise ValueError
@@ -162,6 +170,29 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
                 )
         except VerificationError:
             valid = False
+        if user:
+            await db.refresh(user)
+        required = bool(user and settings.totp_secrets.get(user.id))
+        counter: int | None = None
+        if valid and user and user.is_active and required:
+            seed = settings.totp_secrets[user.id].get_secret_value()
+            current = int(time.time()) // 30
+            matches = [
+                candidate
+                for candidate in range(current - 1, current + 2)
+                if secrets.compare_digest(pyotp.TOTP(seed).at(candidate * 30), body.otp)
+            ]
+            if matches:
+                candidate = max(matches)
+                counter = await db.scalar(
+                    update(User)
+                    .where(
+                        User.id == user.id, User.is_active.is_(True), User.totp_counter < candidate
+                    )
+                    .values(totp_counter=candidate)
+                    .returning(User.totp_counter)
+                )
+            valid = counter is not None
         if not valid or not user or not user.is_active:
             for key in keys:
                 count, ts = failures.get(key, (0, now))
@@ -178,6 +209,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
                 id=sid,
                 user_id=user.id,
                 token_hash=digest(token),
+                mfa_policy=mfa_policy(user.id),
                 expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_ttl_days),
             )
         )
@@ -203,7 +235,7 @@ async def refresh(request: Request, response: Response) -> dict[str, str]:
         ):
             raise HTTPException(401, "Session expirée")
         user = await db.get(User, session.user_id)
-        if not user or not user.is_active:
+        if not user or not user.is_active or session.mfa_policy != mfa_policy(user.id):
             raise HTTPException(401, "Session expirée")
         new_token = secrets.token_urlsafe(48)
         result = await db.execute(
@@ -244,3 +276,51 @@ async def logout(request: Request, response: Response, user: CurrentUser) -> Non
 @router.get("/me", response_model=Identity)
 async def me(user: CurrentUser) -> Identity:
     return Identity(id=user.id, username=user.username, role=user.role)
+
+
+@router.get("/sessions")
+async def sessions(user: CurrentUser, request: Request) -> dict[str, object]:
+    credentials = request.headers.get("authorization", "").split(" ", 1)[-1]
+    try:
+        claims = jwt.decode(
+            credentials, signing_key, algorithms=["HS256"], issuer="phonenas", audience="phonenas"
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "Session expirée") from None
+    async with Session() as db:
+        rows = await db.scalars(
+            select(LoginSession)
+            .where(
+                LoginSession.user_id == user.id,
+                LoginSession.revoked.is_(False),
+                LoginSession.expires_at > datetime.now(UTC),
+            )
+            .order_by(LoginSession.expires_at.desc())
+            .limit(100)
+        )
+        return {
+            "items": [
+                {"id": row.id, "expires_at": row.expires_at, "current": row.id == claims["sid"]}
+                for row in rows
+            ],
+            "limit": 100,
+        }
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+async def revoke_session(session_id: str, user: CurrentUser, request: Request) -> None:
+    async with Session() as db:
+        row = await db.get(LoginSession, session_id)
+        if not row or row.user_id != user.id:
+            raise HTTPException(404, "Session absente")
+        row.revoked = True
+        db.add(
+            Audit(
+                user_id=user.id,
+                action="session.revoke",
+                target=f"session:{row.id}",
+                status="ok",
+                ip=request.client.host if request.client else None,
+            )
+        )
+        await db.commit()

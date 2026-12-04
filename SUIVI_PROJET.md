@@ -13,10 +13,10 @@
 | Élément | Valeur |
 |---|---|
 | Version courante | 0.2.0 — développement Phase 2 livré, pas de déploiement matériel attesté |
-| Phase courante | Phase 3 — FAIT logiciel PC/mock avec réserve E08 explicitement acceptée ; J4 matériel REPORTÉ |
+| Phase courante | Phase 4 — sécurité EN COURS ; Phase 3 FAIT logiciel PC/mock avec réserve E08 acceptée ; matériel REPORTÉ |
 | Dernière mise à jour | 2026-11-30 |
 | Avancement global | Phases 1–3 : logiciel validé PC/mock ; Phase 3 clôturée avec réserve E08 BLOQUÉ (PHO-6) acceptée ; matériel REPORTÉ ; phases 4–6 À FAIRE |
-| Prochaine action | Phase 4 sécurité : À FAIRE ; réserve E08 suivie dans PHO-6, matériel final REPORTÉ. Aucun démarrage de Phase 4 ni effet production dans cette clôture. Recette Phase 3 : docs/RECETTE_PHASE3.md. |
+| Prochaine action | Phase 4 : terminer exposition et sauvegarde chiffrée/restauration ; décider dépendance crypto avant ajout ; phases 5–6 À FAIRE ; réserve E08 PHO-6 maintenue. |
 | Bloquants | J1 PARTIEL : `pydantic-core` sans wheel Android (Rust refusé par rustup) ; `argon2-cffi` non validé (build interrompu ~10 min) ; capteurs sysfs/`/proc` majoritairement illisibles (R2) ; Termux:API absente. Historique `origin/main` squashé réconcilié (merge `ours`, commit 2110819) |
 
 | Phase | Avancement | Jalon | Statut |
@@ -25,7 +25,7 @@
 | 1 — MVP Monitoring | recette PC/mock acquise | J2 | PARTIEL — matériel REPORTÉ, finitions en Phase 6 |
 | 2 — Administration et optimisation | développement + recette PC/mock complets, y compris Should/Could ; effets matériels REPORTÉS | J3 simulé validé ; réel REPORTÉ | FAIT (périmètre PC/mock autorisé) |
 | 3 — NAS | logiciel M/S validé PC/mock ; réserve E08 acceptée (service BLOQUÉ/PHO-6) | J4 PC/mock démontré ; physique REPORTÉ | FAIT — logiciel avec réserve explicite |
-| 4 — Sécurité et accès distant | 0 % | J5 | À FAIRE |
+| 4 — Sécurité et accès distant | TOTP/sessions/durcissement logiciel validés ; exposition/chiffrement encore ouverts | J5 non acquis | EN COURS |
 | 5 — Intégration réseau (MikroTik/hotspot) | 0 % | — | À FAIRE |
 | 6 — Stabilisation et 1.0 | 0 % | J6 | À FAIRE |
 
@@ -117,15 +117,15 @@
 | ID | Exigence (résumé) | Prio | Phase | Statut | Preuve | Date |
 |---|---|---|---|---|---|---|
 | FR-F01 | Authentification identifiant + mot de passe (Argon2id) | M | 1 | À FAIRE | | |
-| FR-F02 | Authentification à deux facteurs (TOTP) | S | 4 | À FAIRE | | |
+| FR-F02 | Authentification à deux facteurs (TOTP) | S | 4 | FAIT | PC/mock : test_totp.py/prepare + TotpLogin.test.tsx ; seeds locaux privés hors API, anti-rejeu durable0019, politique invalide sessions ; authenticator réel REPORTÉ | 2026-11-30 |
 | FR-F03 | Rôles et permissions (admin, opérateur, lecteur), RBAC serveur | M | 1 | À FAIRE | | |
 | FR-F04 | Jetons d'accès courts + refresh révocable | M | 1 | À FAIRE | | |
 | FR-F05 | Journal d'audit : qui, quoi, quand, IP, résultat | M | 1→2 | À FAIRE | Minimal en Phase 1, complet (exploitable, filtrable) en Phase 2 | |
 | FR-F06 | Limitation de débit + blocage temporaire après échecs de connexion | M | 1 | À FAIRE | | |
 | FR-F07 | Panneau « Exposition » : ports ouverts, services accessibles, tentatives échouées | S | 4 | À FAIRE | | |
-| FR-F08 | Gestion des sessions actives et révocation | S | 4 | À FAIRE | | |
+| FR-F08 | Gestion des sessions actives et révocation | S | 4 | FAIT | PC/mock : test_sessions.py + SessionsPanel.test.tsx ; sessions propres/révocation auditée access+refresh ; catalogue100 ; flux ouverts non coupés instantanément | 2026-11-30 |
 | FR-F09 | Sauvegarde chiffrée de la configuration et de la base + test de restauration | S | 4 | À FAIRE | | |
-| FR-F10 | Guide d'accès distant via WireGuard ou Tailscale (aucun port exposé) | S | 4 | À FAIRE | | |
+| FR-F10 | Guide d'accès distant via WireGuard ou Tailscale (aucun port exposé) | S | 4 | PARTIEL | docs/ACCES_DISTANT_VPN.md réalisé ; aucun changement réseau, VPN réel non testé et REPORTÉ matériel | 2026-11-30 |
 
 ### 2.7 Module G — Intégration réseau MikroTik / hotspot (Phase 5)
 
@@ -241,7 +241,7 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - [x] Clôture Phase3 **logiciel PC/mock avec réserve E08** explicitement acceptée ; J4 physique REPORTÉ ; aucun tag/release v0.3, déploiement ou merge main implicite
 
 ### Phase 4 — Sécurité et accès distant (J5)
-- [ ] 2FA TOTP (FR-F02) + gestion/révocation des sessions (FR-F08)
+- [x] 2FA TOTP et sessions **logiciel PC/mock** (FR-F02/F08) : tests totp/sessions/UI, migration0019 ; activation/authenticator réel non attestés
 - [ ] Panneau « Exposition » : ports ouverts réels vs liste attendue, alerte sur écart (FR-F07)
 - [ ] Sauvegarde chiffrée de la configuration et de la base + test de restauration (FR-F09)
 - [ ] En-têtes de sécurité (HSTS, CSP, X-Content-Type-Options, Referrer-Policy), CORS strict
@@ -818,3 +818,16 @@ Preuves logiciel PC/mock : `docs/RECETTE_PHASE3.md`. Aucun résultat physique d�
 - PHO-6 créé après recherche sans doublon SFTP : réserve dédiée BLOQUÉ (titre/description ; workflow Backlog car aucun statut Blocked dans l'équipe). PHO-5 clôturé uniquement pour recette logicielle avec réserve et preuves, pas pour réalisation E08. Pas de nouveau service/réseau/installation ni activation cloud, aucun coût Figma ; refus Invalid scope reste documenté.
 - Index Git de snapshot rétabli seulement après comparaison octet par octet de tous fichiers suivis distants58b05f4 (Differences:[]) ; aucune modification utilisateur écrasée, branche inchangée.
 - Bilan daté2026-11-30, durée non chronométrée : fichiers SUIVI_PROJET.md et docs/RECETTE_PHASE3.md, PR#1 et Linear ; pas de changement runtime ni version0.2.0, pas de tag/release/merge/main/déploiement. Risques : E08 isolation/service, mêmes UID, inventaires synchrones, matériel/USB/codec/performance toujours non prouvés comme décrits. Prochaines étapes(max5) : 1) Phase4 sécurité À FAIRE ; 2) conserver PHO-6 bloqué jusqu'à isolation et accord service/réseau ; 3) recette matérielle finale reportée ; 4) reconnecter Figma lecture seulement si utile.
+
+### Session 2026-11-30 — Demande terminer les phases 4 à 6
+- EN COURS avant code : phase4 sécurité après clôture explicite phase3 PC/mock avec réserve PHO-6. Audit cahier/checklist : TOTP, exposition, sauvegarde chiffrée, sessions/UI, durcissement et VPN restent à traiter ; phases5–6 non ouvertes prématurément. Les fonctions absentes ne sont pas déclarées REPORTÉES matériel.
+- Premier lot isolé FR-F08 : catalogue des sessions propres et révocation individuelle auditée (access+refresh invalidés côté serveur), UI et tests ownership/revocation ; aucun changement DB/secret/réseau/service. Puis validation complète avant FAIT. Demande globale phases4–6 EN COURS, pas satisfaite par ce seul lot.
+- FR-F08 API/UI codées et tests ciblés2/2 backend verts (ownership même admin, révocation access+refresh, audit, catalogue100 sans hash/token). Aucun statut FAIT global avant tests UI/recette finale. Suite isolée FR-F02 EN COURS avant code : TOTP pyotp déjà dépendance runtime, secrets provisionnés localement hors API et hors Git en configuration privée, fenêtre ±1 et anti-rejeu durable, changement de politique invalide les sessions ; migration additive0019, pas de nouveau service/dépendance lourde.
+- Validation globale lot auth (avant durcissement HTTP) réussie : journal /tmp/phonenas-phase4-auth-validation.log ; TOTP requis/anti-rejeu concurrent/politique/revocation/lockout et sessions/UI verts. Détails métriques à relever avant bilan. EN COURS avant code : middleware ASGI en-têtes sans tamponner flux/SSE, CORS non activé (même origine), HSTS uniquement production HTTPS effectif, docs interactives désactivées en production ; exemple nginx non appliqué. Aucun certificat/proxy/service réseau modifié.
+
+- FAIT logiciel PC/mock FR-F02 et FR-F08 après recette globale : 332 backend passed/1 skip rsync local en63,05s, couverture86% (5212 instructions/710 manquantes), 62 frontend/19 fichiers ; Ruff110fichiers, mypy52modules ; Alembic0001→0019/check sans dérive ; TS/lint/format/deux builds OK. JS348,69kB/109,14gzip. Script prepare_totp.py linté séparément, test subprocess création exclusive0600/sans sortie secrète et aucun écrasement vert. Initial test lockout corrigé pour conserver l'échec IP précédent (pas de blanchiment au succès).
+- Durcissement HTTP ASGI testé6cas (réponses/erreurs traitées, HSTS HTTPSproduction seulement, refus CORS, CSP spécifique préservée et chunks transmis sans buffering). Exemple nginx durci NON appliqué ; docs Swagger seulement dev/CDN inline explicitement documenté. TLS/proxy réel et réponses500 hors middleware restent à vérifier, pas de J5 acquis.
+- Audits exécutés : npm0 avis ; pip-audit initial21 avis dans pip23.0.1/setuptools66.1.1 uniquement, corrigés par mise à jour outils locaux pip26.3/setuptools84.2.1 ; nouvel audit0 avis connus. CI modifiée pour audit bloquant et versions outils corrigées, pas de `|| true`, pas de dépendance runtime native ajoutée. Rapport public sans secret à résumer dans docs/SECURITE_PHASE4.md ; aucune installation téléphone.
+- Guide docs/ACCES_DISTANT_VPN.md ajouté sans configuration réseau ; FR-F10 PARTIEL (guide réalisé, VPN réel non testé). FR-F07 panneau exposition/alertes et FR-F09 sauvegarde chiffrée/restauration restent À FAIRE. Phases5–6 À FAIRE ; aucune clôture globale de convenance. Avant chiffrement : demander accord sur dépendance éprouvée/compatible Termux, pas de crypto maison ni ajout lourd implicite.
+
+- Suivi Linear : PHO-7 créé In Progress après recherche « Phase 4 » sans doublon ; PHO-6 reste réserve E08 inchangée. Lot codé TOTP/sessions/headers/audit à pousser ; demande terminer toutes phases toujours EN COURS. Aucun hardware/VPN/routeur activé, ne pas extrapoler résultat0avis local aux environnements futurs.

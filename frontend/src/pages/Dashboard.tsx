@@ -1,3 +1,4 @@
+import SessionsPanel from '../components/SessionsPanel'
 import NasBackupsPanel from '../components/NasBackupsPanel'
 import NasSharesPanel from '../components/NasSharesPanel'
 import NasPanel from '../components/NasPanel'
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const [token, setToken] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [otp, setOtp] = useState('')
   const [error, setError] = useState('')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [history, setHistory] = useState<Snapshot[]>([])
@@ -118,9 +120,10 @@ export default function Dashboard() {
       const response = await fetch(`${base}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username, password, otp }),
       })
       setPassword('')
+      setOtp('')
       if (!response.ok) {
         setError(
           response.status === 429
@@ -133,6 +136,7 @@ export default function Dashboard() {
       setToken(data.access_token)
     } catch {
       setPassword('')
+      setOtp('')
       setError('Serveur inaccessible')
     }
   }
@@ -225,6 +229,20 @@ export default function Dashboard() {
               maxLength={256}
             />
           </label>
+          <label className="block">
+            Code TOTP (si configuré)
+            <input
+              className="mt-2 w-full rounded bg-neutral-800 p-3"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              minLength={6}
+              maxLength={6}
+              value={otp}
+              onChange={(event) => setOtp(event.target.value)}
+            />
+          </label>
           <button className="w-full rounded bg-teal-400 p-3 font-semibold text-neutral-950">
             Se connecter
           </button>
@@ -291,6 +309,7 @@ export default function Dashboard() {
           <AlertsPanel token={token} />
           <AutomationsPanel token={token} />
           <NotificationTestPanel token={token} />
+          <SessionsPanel token={token} />
           <UsersPanel token={token} />
         </>
       )}

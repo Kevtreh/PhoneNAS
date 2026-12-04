@@ -27,6 +27,7 @@ from app.notification_tests import router as notification_tests_router
 from app.power import router as power_router
 from app.process_advice import router as process_advice_router
 from app.scheduler import router as scheduler_router
+from app.security_headers import SecurityHeaders
 from app.service_actions import router as actions_router
 from app.service_logs import router as logs_router
 from app.service_ports import router as ports_router
@@ -42,10 +43,13 @@ app = FastAPI(
     title="PhoneNAS",
     lifespan=lifespan,
     version=__version__,
-    docs_url="/api/v1/docs",
+    docs_url=None if settings.env == "production" else "/api/v1/docs",
+    redoc_url=None,
     openapi_url="/api/v1/openapi.json",
 )
 
+
+app.add_middleware(SecurityHeaders)
 
 app.include_router(router)
 app.include_router(audit_router)

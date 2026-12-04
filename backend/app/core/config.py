@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.backup_config import BackupProfile
@@ -15,8 +15,11 @@ from app.check_config import Check
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="PHONENAS_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="PHONENAS_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
+    totp_secrets: dict[int, SecretStr] = Field(default_factory=dict, repr=False)
     nas_backups_enabled: bool = False
     nas_backup_directory: str = Field(default="", repr=False)
     nas_backup_profiles: tuple[BackupProfile, ...] = Field(default=(), max_length=8)
@@ -34,6 +37,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def unique_checks(self) -> "Settings":
+        if len(self.totp_secrets) > 128 or any(
+            user_id < 1 or not re.fullmatch(r"[A-Z2-7]{32}", secret.get_secret_value())
+            for user_id, secret in self.totp_secrets.items()
+        ):
+            raise ValueError("Configuration TOTP invalide (IDs positifs, secrets base32 160 bits)")
         if len({check.name for check in self.health_checks}) != len(self.health_checks):
             raise ValueError("Identifiants des sondes dupliqués")
         for names in (self.supervised_services, self.managed_services):

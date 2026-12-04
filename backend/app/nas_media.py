@@ -143,6 +143,7 @@ async def stream(resource: str, request: Request) -> StreamingResponse:
                 or not user
                 or not user.is_active
                 or session.user_id != user.id
+                or session.mfa_policy != auth.mfa_policy(user.id)
                 or session.expires_at.replace(tzinfo=UTC) <= datetime.now(UTC)
             ):
                 raise ValueError("Session révoquée")
