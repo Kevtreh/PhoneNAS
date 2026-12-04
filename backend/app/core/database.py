@@ -265,6 +265,7 @@ class NasTrash(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     root: Mapped[str] = mapped_column(String(32))
     original_path: Mapped[str] = mapped_column(String(1024))
+    fingerprint: Mapped[str] = mapped_column(String(64), default="", server_default="")
     status: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

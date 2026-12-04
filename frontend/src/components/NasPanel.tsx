@@ -509,6 +509,29 @@ export default function NasPanel({ token }: { token: string }) {
             {trash.map((item) => (
               <li key={item.id}>
                 {item.root}/{item.path} — {item.status}
+                {canWrite &&
+                  ['pending', 'restoring', 'purging', 'unknown'].includes(item.status) && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            'Inspecter les identités enregistrées sans rejouer déplacement ou suppression ? Une ancienne entrée sans empreinte exige une inspection manuelle.',
+                          )
+                        )
+                          return
+                        void perform(async () => {
+                          await api(`/nas/trash/${item.id}/reconcile`, {
+                            method: 'POST',
+                            body: JSON.stringify({ confirm: true }),
+                          })
+                          await refresh()
+                        })
+                      }}
+                    >
+                      Inspecter {item.path}
+                    </button>
+                  )}
                 {canWrite && item.status === 'trashed' && (
                   <button
                     disabled={busy}
@@ -527,8 +550,9 @@ export default function NasPanel({ token }: { token: string }) {
           </ul>
           <p>
             La corbeille conserve les fichiers et dossiers bornés. Les résultats
-            pending/restoring/purging après interruption demandent une inspection, jamais une
-            répétition aveugle.
+            pending/restoring/purging après interruption demandent une inspection confirmée, jamais
+            une répétition aveugle. Une purge commencée reste inconnue ; aucune adoption d’une
+            ancienne entrée sans empreinte.
           </p>
         </>
       )}

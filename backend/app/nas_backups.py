@@ -166,12 +166,15 @@ async def execute(
                                 raise ValueError("Intégrité snapshot refusée")
                             if command.operation == "restore":
                                 folder, name = nas.parent(command.destination)
-                                with nas_fs.directory(target, owner.id) as home:
-                                    quota = settings.nas_user_quotas.get(
-                                        owner.id, settings.nas_default_quota_bytes
-                                    )
-                                    if nas_fs.usage(home) + size > quota:
-                                        raise ValueError("Quota restauration")
+                                used = 0
+                                for quota_root in settings.nas_roots.values():
+                                    with nas_fs.directory(quota_root, owner.id) as home:
+                                        used += nas_fs.usage(home)
+                                quota = settings.nas_user_quotas.get(
+                                    owner.id, settings.nas_default_quota_bytes
+                                )
+                                if used + size > quota:
+                                    raise ValueError("Quota restauration")
                                 with nas_fs.directory(target, owner.id, folder) as parent:
                                     # Exclusif : jamais de restauration dans une cible préexistante.
                                     os.mkdir(name, mode=0o700, dir_fd=parent)

@@ -334,3 +334,20 @@ async def test_real_rsync_backup_verify_restore(
         )
     )["status"] == "ok"
     assert (root / "user-1" / "real-restored" / "a.txt").read_bytes() == b"valuable"
+
+
+async def test_restore_quota_aggregates_all_roots(
+    backup_space, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:  # type: ignore[no-untyped-def]
+    client, headers, root, _store, _source = backup_space
+    snapshot = (await run(client, headers))["id"]
+    other = tmp_path / "second-root"
+    other.mkdir(mode=0o700)
+    (other / "user-1").mkdir(mode=0o700)
+    (other / "user-1" / "consumes-quota").write_bytes(b"x" * 90)
+    monkeypatch.setattr(settings, "nas_roots", {"private": str(root), "second": str(other)})
+    monkeypatch.setattr(settings, "nas_user_quotas", {1: 100})
+    assert (
+        await run(client, headers, operation="restore", snapshot=snapshot, destination="restored")
+    )["status"] == "failed"
+    assert not (root / "user-1" / "restored").exists()

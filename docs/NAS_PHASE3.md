@@ -211,3 +211,24 @@ SHA-256 : voir `NAS_PROTOCOLS_BACKUPS.md`. API, politique de copie sans écrasem
 cron UTC, limites, preuves mock et écarts de compatibilité y sont explicités.
 Aucune clôture globale implicite : le service SFTP/SMB reste BLOQUÉ sur isolation et
 accord réseau ; montage client DAV et rsync réel doivent être prouvés séparément.
+
+### Corbeille : identité durable et inspection après interruption (0018)
+
+Les nouvelles entrées enregistrent avant rename l'identité de l'espace et de l'objet
+(racine configurée, dev/inode espace, dev/inode/type objet). fsync des dossiers après
+rename. Restauration et purge vérifient cette identité : changement de racine,
+fichier remplacé, lien ou ancien enregistrement sans empreinte → refus fermé. Les
+anciennes entrées 0014–0017 ont empreinte vide et **ne sont plus purgées/restaurées
+automatiquement** : conserver les données, inspection manuelle avant toute action.
+Aucune adoption automatique n'est proposée pour ces objets non identifiables.
+
+`POST /nas/trash/ID/reconcile {"confirm":true}` et bouton Inspecter (opérateur
+propriétaire) inspectent pending/restoring : objet attendu dans corbeille seulement
+→trashed ; dans emplacement d'origine seulement →cancelled/restored. Pas de replay
+de déplacement/suppression. Identité ambiguë/absente →409 ; purging/unknown ne sont
+jamais réarmés en purge automatique (unknown/missing restent visibles). Une purge
+interrompue n'est jamais présentée comme complètement réussie. Tests de pannes de
+commit après rename et absence de replay, purge/remplacement/racine/legacy ajoutés.
+L'identité inode n'est pas un hash de contenu et ne corrige ni attaquant même UID
+ni réutilisation volontaire d'inode ; conserver les permissions privées. Les états
+inconnus requièrent inspection, pas de bouton de suppression aveugle.

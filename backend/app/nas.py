@@ -14,7 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from app import nas_fs
+from app import nas_fs, nas_trash_identity
 from app.core.auth import CurrentUser
 from app.core.config import settings
 from app.core.database import Audit, NasTrash, Session, User
@@ -202,28 +202,29 @@ async def trash(body: Folder, user: Operator) -> dict[str, str]:
         folder, name = parent(body.path)
         token = secrets.token_hex(24)
         await audit(user, "nas.trash", body.root, "requested")
-        async with Session() as db:
-            db.add(
-                NasTrash(
+        with (
+            nas_fs.directory(target, user.id, folder) as src,
+            nas_fs.directory(target, user.id) as home,
+        ):
+            nas_fs.deletable(src, name)
+            fingerprint = nas_trash_identity.identity(target, home, src, name)
+            async with Session() as db:
+                row = NasTrash(
                     id=token,
                     owner_id=user.id,
                     root=body.root,
                     original_path=body.path,
                     status="pending",
+                    fingerprint=fingerprint,
                     created_at=datetime.now(UTC),
                 )
-            )
-            await db.commit()
-            row = await db.get(NasTrash, token)
-            assert row
-            with (
-                nas_fs.directory(target, user.id, folder) as src,
-                nas_fs.directory(target, user.id) as home,
-            ):
-                nas_fs.deletable(src, name)
+                db.add(row)
+                await db.commit()
                 nas_fs.rename_no_replace(src, name, home, ".trash-" + token, internal=True)
-            row.status = "trashed"
-            await db.commit()
+                os.fsync(src)
+                os.fsync(home)
+                row.status = "trashed"
+                await db.commit()
         await audit(user, "nas.trash", body.root, "ok")
         return {"id": token, "status": "trashed"}
 
@@ -237,7 +238,9 @@ async def trash_list(user: CurrentUser) -> list[dict[str, object]]:
             select(NasTrash)
             .where(
                 NasTrash.owner_id == user.id,
-                NasTrash.status.in_(["pending", "trashed", "restoring", "purging"]),
+                NasTrash.status.in_(
+                    ["pending", "trashed", "restoring", "purging", "unknown", "missing"]
+                ),
             )
             .order_by(NasTrash.created_at.desc())
             .limit(100)
@@ -263,21 +266,21 @@ async def restore(token: str, user: Operator) -> dict[str, str]:
         target = root_path(row.root)
         folder, name = parent(row.original_path)
         await audit(user, "nas.restore", row.root, "requested")
-        row.status = "restoring"
-        await db.commit()
+        if not row.fingerprint:
+            raise HTTPException(409, "Entrée ancienne sans identité ; inspection manuelle requise")
         try:
             with (
                 nas_fs.directory(target, user.id) as home,
                 nas_fs.directory(target, user.id, folder) as dst,
             ):
-                # Noms internes seulement ; la source n'est jamais fournie par le client.
                 temp = ".trash-" + row.id
-                info = os.stat(temp, dir_fd=home, follow_symlinks=False)
-                import stat
-
-                if stat.S_ISLNK(info.st_mode) or info.st_dev != os.fstat(home).st_dev:
-                    raise ValueError("Corbeille modifiée")
+                if not nas_trash_identity.matches(row.fingerprint, target, home, home, temp):
+                    raise ValueError("Identité corbeille modifiée")
+                row.status = "restoring"
+                await db.commit()
                 nas_fs.rename_no_replace(home, temp, dst, name, internal=True)
+                os.fsync(home)
+                os.fsync(dst)
         except FileExistsError:
             row.status = "trashed"
             await db.commit()
@@ -309,7 +312,7 @@ async def purge_trash() -> None:
             )
         )
         for row in rows:
-            if row.root not in settings.nas_roots:
+            if row.root not in settings.nas_roots or not row.fingerprint:
                 continue
             row.status = "purging"
             db.add(
@@ -323,7 +326,12 @@ async def purge_trash() -> None:
             await db.commit()
             try:
                 with nas_fs.directory(root_path(row.root), row.owner_id) as home:
+                    if not nas_trash_identity.matches(
+                        row.fingerprint, root_path(row.root), home, home, ".trash-" + row.id
+                    ):
+                        raise ValueError("Identité corbeille modifiée")
                     nas_fs.remove_tree(home, ".trash-" + row.id)
+                    os.fsync(home)
                 row.status = "purged"
             except (OSError, ValueError):
                 row.status = "unknown"
@@ -434,3 +442,44 @@ async def protocols(user: Operator) -> dict[str, object]:
         "isolation_validated": False,
         "status": "explicit_host_isolation_and_network_approval_required",
     }
+
+
+class TrashReconcile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm: bool = False
+
+
+@router.post("/trash/{token}/reconcile")
+async def reconcile_trash(token: str, body: TrashReconcile, user: Operator) -> dict[str, str]:
+    if not body.confirm:
+        raise HTTPException(422, "Confirmer l'inspection sans replay")
+    async with guarded(), lock, Session() as db:
+        row = await db.get(NasTrash, token)
+        if not row or row.owner_id != user.id:
+            raise HTTPException(404, "Entrée absente")
+        if row.status not in {"pending", "restoring", "purging", "unknown"} or not row.fingerprint:
+            raise HTTPException(409, "Entrée non réconciliable automatiquement")
+        target = root_path(row.root)
+        await audit(user, "nas.trash.reconcile", row.root, "requested")
+        with nas_fs.directory(target, user.id) as home:
+            folder, name = parent(row.original_path)
+            internal = nas_trash_identity.matches(
+                row.fingerprint, target, home, home, ".trash-" + row.id
+            )
+            original = False
+            try:
+                with nas_fs.directory(target, user.id, folder) as src:
+                    original = nas_trash_identity.matches(row.fingerprint, target, home, src, name)
+            except FileNotFoundError:
+                pass
+            # Une purge commencée n'est jamais rendue éligible à une nouvelle purge automatique.
+            if row.status in {"purging", "unknown"}:
+                row.status = "unknown" if internal or original else "missing"
+            elif internal and not original:
+                row.status = "trashed"
+            elif original and not internal:
+                row.status = "restored" if row.status == "restoring" else "cancelled"
+            else:
+                raise HTTPException(409, "Identité absente ou ambiguë ; inspection requise")
+            await db.commit()
+            return {"status": row.status}

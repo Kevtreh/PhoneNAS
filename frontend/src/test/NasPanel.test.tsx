@@ -183,3 +183,33 @@ test('préfixe refusé par le serveur : aucun bloc ni publication envoyé', asyn
   )
   vi.unstubAllGlobals()
 })
+
+test('corbeille interrompue : inspection confirmée et aucun replay de suppression', async () => {
+  const writes: unknown[] = []
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const path = String(input)
+    if (init?.method === 'POST') {
+      writes.push({ path, body: JSON.parse(String(init.body)) as unknown })
+      return new Response('{"status":"trashed"}')
+    }
+    if (path.endsWith('/auth/me')) return new Response('{"role":"operator"}')
+    if (path.endsWith('/nas/roots'))
+      return new Response(
+        '{"enabled":true,"items":["private"],"quota_bytes":1000,"upload_max_bytes":100}',
+      )
+    if (path.endsWith('/nas/uploads')) return new Response('[]')
+    if (path.endsWith('/nas/trash'))
+      return new Response(
+        '[{"id":"trash-id","root":"private","path":"file.txt","status":"pending"}]',
+      )
+    return new Response('{"items":[]}')
+  })
+  render(<NasPanel token="mock" />)
+  fireEvent.click(screen.getByRole('button', { name: 'Ouvrir mon espace NAS' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Inspecter file.txt' }))
+  await screen.findByRole('button', { name: 'Inspecter file.txt' })
+  expect(writes).toEqual([
+    { path: '/api/v1/nas/trash/trash-id/reconcile', body: { confirm: true } },
+  ])
+})
