@@ -167,3 +167,16 @@ exécutable rsync success, puis pytest+coverage success, frontend success. Cela 
 une preuve d'intégration fournisseur sur runner PC, distincte du skip local et de
 la compatibilité Termux non validée. Les logs bruts n'ont pas pu être téléchargés
 (redirection hors hôtes accessibles) ; aucun nombre exact de tests distant inventé.
+
+### Complément recette cliente (session suivante)
+
+`tests/test_dav_client.py` utilise réellement webdav4 0.11.0 et son filesystem
+fsspec pour ls/open/read/seek, noms UTF-8/espaces/& ; refus mkdir et révocation
+propriétaire vérifiés. Seul le transport HTTP sync→ASGI est adapté pour ne pas
+ouvrir de socket : protocole, parsing client, filesystem et backend ne sont pas
+mockés. Dépendances ajoutées à l'extra **dev**, aucune dépendance runtime Termux.
+C'est une preuve de montage **virtuel applicatif PC**, pas FUSE/kernel ni Windows
+natif. Compatibilité corrigée : PROPFIND sans Depth →0 (déviation bornée explicite
+au défaut RFC infinity), infinity explicite toujours refusé. Cette preuve remplace
+le manque de recette cliente applicative historique, sans changer le mode lecture
+seule ni promettre tous les clients OS. Aucun service permanent ou port ouvert.

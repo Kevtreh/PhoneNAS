@@ -78,7 +78,7 @@ async def dav(request: Request, user: CurrentUser, resource: str = "") -> Respon
         if not root or not path:
             raise HTTPException(405, "Collection sans contenu", headers={"Allow": ALLOW})
         return await nas.download(user, request, root, path)
-    depth = request.headers.get("depth", "infinity")
+    depth = request.headers.get("depth", "0")
     if depth not in {"0", "1"}:
         raise HTTPException(403, "Depth 0 ou 1 requis")
     # XML UTF-8 borné ; DTD/entités/commentaires et encodages à octets nuls refusés.
