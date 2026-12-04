@@ -129,3 +129,11 @@ refusée au démarrage, pas silencieusement tronquée). Une signature valide ne 
 pas : les access tokens dont exp-iat dépasse900s sont refusés, y compris d'anciens
 jetons trop longs émis avant ce durcissement. Les refresh restent révocables. Cela
 peut exiger reconnexion si une ancienne installation utilisait une durée excessive.
+
+### Mise à jour FR-F09
+
+L'accord Restic a été obtenu après le présent état initial. L'implémentation locale
+et sa procédure sont dans [SAUVEGARDE_CHIFFREE.md](SAUVEGARDE_CHIFFREE.md).
+Les mentions précédentes « dépendance à choisir » sont historiques ; aucune
+installation/activation téléphone ou réseau n'est autorisée par cet accord.
+Validation réelle PC/CI à suivre dans SUIVI ; J5/VPN/Android restent non validés.

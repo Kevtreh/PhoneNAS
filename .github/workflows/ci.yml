@@ -28,8 +28,12 @@ jobs:
           ruff format --check .
       - name: mypy (strict)
         run: mypy
-      - name: Fournisseur rsync réel requis pour la recette PC
-        run: command -v rsync && rsync --version
+      - name: Fournisseurs réels rsync et Restic (PC isolé uniquement)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic rsync
+          command -v rsync && rsync --version
+          command -v restic && restic version
       - name: Pytest + coverage
         run: pytest --cov=app --cov-report=term-missing --cov-fail-under=70
 
