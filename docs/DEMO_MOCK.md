@@ -87,3 +87,12 @@ elle n'annule pas un transfert réel (il n'y en a pas).
 
 L'état Fichiers reste en mémoire lors du changement de rubrique ; recharger le
 site réinitialise tout. Aucun fetch/API ni nouvelle dépendance ajoutée.
+
+### Déploiement de la refonte Drive
+
+Commit `c31f786458ffacc5c27ac80156e201271c036d2c`, déploiement
+`dpl_JCw7WYVp2nSPYSDQDoP1FpjkNJZc` **READY/PROMOTED**, même alias
+https://phonenas-mock-demo.vercel.app. Remplace la livraison149b974 ci-dessus
+qui reste historique.73tests frontend verts et builds validés ; récupération
+publique confirme les nouvelles chaînes de l'explorateur. Cliquer **Fichiers**
+pour ouvrir le module ; données toujours synthétiques.
