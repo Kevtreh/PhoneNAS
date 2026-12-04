@@ -99,7 +99,7 @@ async def current_user(
             audience="phonenas",
             options={"require": ["exp", "iat", "sub", "sid", "type"]},
         )
-        if claims["type"] != "access":
+        if claims["type"] != "access" or int(claims["exp"]) - int(claims["iat"]) > 900:
             raise ValueError
         async with Session() as db:
             session = await db.get(LoginSession, claims["sid"])

@@ -123,3 +123,9 @@ déployées ; un résultat local à date ne prédit pas tous les futurs builds.
 FR-F09 reste absent : une implémentation de chiffrement doit utiliser une primitive
 éprouvée, pas un assemblage cryptographique maison. Une nouvelle dépendance native
 ou un outil externe permanent nécessite le choix/accord utilisateur avant ajout.
+
+Le TTL access est désormais validé entre1et15min en configuration (valeur invalide
+refusée au démarrage, pas silencieusement tronquée). Une signature valide ne suffit
+pas : les access tokens dont exp-iat dépasse900s sont refusés, y compris d'anciens
+jetons trop longs émis avant ce durcissement. Les refresh restent révocables. Cela
+peut exiger reconnexion si une ancienne installation utilisait une durée excessive.

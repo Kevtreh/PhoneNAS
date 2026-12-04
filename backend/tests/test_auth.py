@@ -450,3 +450,31 @@ async def test_service_command_mapping(
         await service_actions.ServiceActions(fake).execute("test-api", action, 1, None)
     assert error.value.status_code == 429
     assert len(calls) == 6
+
+
+async def test_signed_long_access_token_rejected_even_for_valid_session(
+    client: httpx.AsyncClient,
+) -> None:
+    import jwt
+
+    response = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    token = response.json()["access_token"]
+    claims = jwt.decode(
+        token, auth.signing_key, algorithms=["HS256"], audience="phonenas", issuer="phonenas"
+    )
+    claims["exp"] = claims["iat"] + 3600
+    long_token = jwt.encode(claims, auth.signing_key, algorithm="HS256")
+    assert (
+        await client.get("/api/v1/auth/me", headers={"Authorization": "Bearer " + long_token})
+    ).status_code == 401
+
+
+def test_access_ttl_cannot_exceed_fifteen_minutes() -> None:
+    from pydantic import ValidationError
+
+    from app.core.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(access_token_ttl_min=16, _env_file=None)

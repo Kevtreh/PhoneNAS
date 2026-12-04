@@ -101,7 +101,7 @@ class Settings(BaseSettings):
         default="", repr=False
     )  # vide en dev ; obligatoire en production (vérifié au démarrage Phase 1)
     database_url: str = Field(default="sqlite+aiosqlite:///./phonenas.db", repr=False)
-    access_token_ttl_min: int = 15
+    access_token_ttl_min: int = Field(default=15, ge=1, le=15)
     refresh_token_ttl_days: int = 30
     log_level: str = "INFO"
     latency_host: str | None = Field(default=None, max_length=253, pattern=r"^[A-Za-z0-9.-]+$")
