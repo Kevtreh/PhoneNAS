@@ -255,3 +255,32 @@ CI code **47370467626 SUCCESS** : backend/frontend/audit bloquants verts, inclua
 check:demo.89tests frontend locaux verts, parsing strict du PDF vert ; pas de
 nombre distant de tests inventé. Les mentions antérieures sans PDF/PWA/FR-EN
 complet restent historiques et sont remplacées pour le périmètre de cette démo.
+
+## Réseau/hotspot : parcours interactifs supplémentaires
+
+Le panneau Réseau reste désormais monté entre rubriques pour préserver son état
+de simulation, et utilise `network/useHotspot.ts` + `HotspotPanel.tsx`.
+
+- Onglets Sessions/Vouchers/Abonnés, navigation clavier flèches/Home/End,
+  recherche et filtres actifs/inactifs, état vide explicite, disposition mobile.
+-8sessions et3abonnés synthétiques initiaux ; IP de documentation192.0.2.0/24.
+  Déconnexion confirmée ou annulable ; compteurs actifs mis à jour en mémoire.
+- Création de vouchers fictifs : durée illustrative1h/24h/7j et profil1/5/10Mb/s
+  en listes fermées ; codes déterministes `DEMO-0001…`, **pas des credentials**.
+  Révocation confirmée et état désactivé. Limite20vouchers ; aucune expiration
+  automatique, consommation de voucher ni authentification routeur simulée.
+- Abonnés : alias synthétique unique `demo-` +2–20lettres/chiffres/tirets ; pas de
+  champ e-mail ni de nom personnel demandé, maximum20. Désactivation confirmée
+  déconnecte aussi leurs sessions mock ; réactivation ne reconnecte pas les clients.
+- Export CSV local des sessions (noms/alias déterminés ou validés avec préfixe
+  synthétique, pas de valeurs arbitraires commençant par une formule tableur).
+- Rapports PDF du lot précédent : explicitement signalés comme **exemples fixes**,
+  pas un rapport en direct des changements du bac à sable. CSV = état courant.
+
+Les durées, débits, trafic et12clientsDHCP sont des exemples, jamais des mesures
+réseau. Les modifications restent en mémoire et le rechargement les réinitialise.
+Aucune requête MikroTik, création de compte réel, changement DNS/NAT/hotspot,
+notification distante ou nouveau fournisseur backend. Aucune nouvelle dépendance.
+Tests : création/révocation vouchers, confirmations/annulation, filtres/recherche,
+validation alias, cascade désactivation sessions, clavier onglets, borne20vouchers
+et préservation état entre rubriques. Pas de recette du routeur physique déduite.
