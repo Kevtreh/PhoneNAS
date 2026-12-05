@@ -17,7 +17,7 @@ lots issus de la liste demandée, sans remplacer MoSCoW ni effacer l'historique.
 
 | Lot | Amélioration demandée | Statut actuel | Critère de sortie restant |
 |---|---|---|---|
-| 1 | Rôles lecteur/opérateur/admin simulés | EN COURS livraison | Matrice fermée, contrôles/gardes, refus explicites et confirmations revérifiées ; code/tests réalisés, CI/déploiement à consigner |
+| 1 | Rôles lecteur/opérateur/admin simulés | FAIT (mock) | 141 tests ; CI47565111748 SUCCESS ; commit1d6b931 ; Vercel READY/PROMOTED (preuves dans SUIVI) |
 | 2 | Accessibilité clavier/focus/noms/contrastes/annonces | PARTIEL | Audit logiciel dédié deux thèmes/dialogues/tableaux et corrections ; ne pas réclamer conformité exhaustive physique |
 | 2 | États chargement/indisponible/échec/retry | PARTIEL | Inventorier parcours sans état d'erreur ; scénarios déterministes cohérents, retry annulable sans effet dupliqué ; import/PWA/capteur en couvrent déjà certains |
 | 2 | Recette transversale | PARTIEL | Étendre la matrice rôles/langue/thème/maintenance/navigation aux confirmations, erreurs et exports ; tests existants ne sont pas une recette de tous les cas |
