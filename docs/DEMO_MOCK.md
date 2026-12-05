@@ -558,3 +558,9 @@ FR/EN/PDFborné, gel/refresh/persistance, compteursintermodules, e-mail sansfetc
 PDFdynamique généré réellement puis relu strictement avec pypdf(1page, services1/3,
 sessions7/8, instantané#2) ; aucune preuve de rendu natif physique déduite.
 Outil pypdf local ignoré/non livré, aucune dépendance runtime nouvelle.
+
+Livraison rapportdynamique :e2ed881, Vercel
+`dpl_FiKCnnwZmUXf1zF1ZxxjNCw8ajbv` **READY/PROMOTED**23,272s,
+https://phonenas-mock-demo.vercel.app ; pagepublique récupérée/instantané#1 et
+commandesrapport servis. **CI47542613488 SUCCESS**,135tests frontend locaux réussis.
+Appliquer updatePWA si proposée ; pas de renduPDFphysique ou collecte réelle déduit.
