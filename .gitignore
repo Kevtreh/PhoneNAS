@@ -32,3 +32,9 @@ playwright-report/
 *.db
 *.db-wal
 *.db-shm
+
+# Prévisualisation cloud synthétique (artefacts générés)
+frontend/dist-preview/
+
+# Outils de recette locaux non livrés
+.cache/

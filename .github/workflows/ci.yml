@@ -19,15 +19,36 @@ jobs:
           cache: pip
           cache-dependency-path: backend/pyproject.toml
       - name: Install
-        run: pip install -e ".[dev]"
+        run: |
+          python -m pip install --upgrade 'pip>=26.2,<27' 'setuptools>=84.1,<85'
+          pip install -e ".[dev]"
       - name: Ruff (lint + format)
         run: |
           ruff check .
           ruff format --check .
       - name: mypy (strict)
         run: mypy
+      - name: Fournisseurs réels rsync et Restic (PC isolé uniquement)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic rsync
+          command -v rsync && rsync --version
+          command -v restic && restic version
       - name: Pytest + coverage
-        run: pytest --cov=app --cov-report=term-missing
+        run: |
+          pytest --cov=app --cov-report=term-missing --cov-fail-under=70 --junitxml=/tmp/phonenas-tests.xml
+      - name: Diagnostic CI borné sans contenu de configuration
+        if: failure()
+        run: |
+          python - <<'PYDIAG'
+          import pathlib, re, xml.etree.ElementTree as ET
+          path = pathlib.Path('/tmp/phonenas-tests.xml')
+          if path.exists():
+              for case in ET.parse(path).iter('testcase'):
+                  for failure in case.findall('failure') + case.findall('error'):
+                      locations = re.findall(r'(?:app|tests)/[a-zA-Z0-9_/]+\.py:\d+', failure.text or '')
+                      print('::error::Test ' + case.get('name', '') + '; ' + ','.join(locations))
+          PYDIAG
 
   frontend:
     runs-on: ubuntu-latest
@@ -45,20 +66,26 @@ jobs:
         run: npm ci
       - name: Lint + types + format
         run: npm run lint && npm run typecheck && npm run format:check
+      - name: Audit dépendances (high/critical bloquants)
+        run: npm audit --audit-level=high
       - name: Tests
         run: npm test
       - name: Build (bundle cible < 400 Ko compressés)
         run: |
           npm run build
+          npm run build:preview
+          npm run check:demo
           du -k dist/assets/*.js | awk '{print $1" Ko JS (non compressé)"}'
 
   audit:
-    # Informatif : ne bloque pas la CI (dépendances transitives), à traiter en Phase 4 (FR-F07/§14.2)
-    continue-on-error: true
+    # Phase4 : audit bloquant, aucun succès masqué avec || true.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install pip-audit && cd backend && pip-audit || true
+      - run: |
+          python -m pip install --upgrade 'pip>=26.2,<27' 'setuptools>=84.1,<85'
+          pip install -e 'backend[dev]'
+          pip-audit --vulnerability-service pypi

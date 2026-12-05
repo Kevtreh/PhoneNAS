@@ -112,9 +112,10 @@ echo
 echo "--- 3. Installation des dépendances Python (venv jetable) ---"
 VENV_DIR="$HOME/phonenas-feasibility-venv"
 DEPS=(
-  "fastapi<0.100"   # ADR-10 : 0.100+ impose Pydantic v2 (pydantic-core/Rust indisponible sur Termux)
+  fastapi
   uvicorn
-  "pydantic<2"      # ADR-10 : pure Python
+  pydantic
+  pydantic-settings
   "SQLAlchemy[asyncio]"
   aiosqlite
   alembic
@@ -145,7 +146,7 @@ else
     info "Test d'import de chaque module :"
     python - <<'PY'
 import importlib
-modules = ["fastapi", "uvicorn", "pydantic", "sqlalchemy",
+modules = ["fastapi", "uvicorn", "pydantic", "pydantic_settings", "sqlalchemy",
            "aiosqlite", "alembic", "apscheduler", "httpx", "argon2", "jwt",
            "pyotp", "aiofiles"]
 for m in modules:
