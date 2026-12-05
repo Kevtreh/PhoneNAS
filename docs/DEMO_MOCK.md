@@ -517,3 +517,44 @@ Livraison Monitoring :74fc181, Vercel
 https://phonenas-mock-demo.vercel.app ; page publique récupérée/exploration et
 statistiques servies. **CI47536638121 SUCCESS**,130tests frontend locaux réussis.
 Appliquer updatePWA si proposée ; aucune recettephysique/collecte réelle déduite.
+
+## Rapport dynamique à instantané explicite
+
+Le rapport Réseau ne repose plus sur le PDFfixe précédent. État hotspot remonté
+au NetworkPage(useHotspot unique) et transmis à HotspotWorkspace+agrégats rapport ;
+le composant HotspotPanel autonome reste disponible pour tests. Pas de copie de
+l'état métier ni d'abonnement réseau. ReportsPanel capture au chargement un
+instantané#1, détecte les changements des agrégats et propose Actualiser l'instantané
+(#2,etc). Aperçu, PDFtéléchargé, JSON et récapitulatif d'e-mail restent sur le même
+instantané jusqu'à actualisation volontaire, même si les compteurs source évoluent.
+Langue peut changer la présentation sans modifier les valeurs. État mémoire/reset.
+
+Agrégats capturés par listefermée numérique/boolean uniquement : services actifs/
+total, alertes ouvertes/acquittées/résolues et critiques nonrésolues, snapshots
+configuration fictifs, maintenance, sessionshotspot actives/total, abonnésactifs,
+vouchersdisponibles et traficfictif total. Aucun nom/alias saisi, adresseIP, contenu
+fichier, titre d'alerte, historiqueévénements, identifiantpersonnel ou secret.
+Capture copie/fige les valeurs, bornées ; JSONexporté(version1, mode synthetic-only)
+est distinct du fichier de préférencesJSON et n'est pas importable dans Paramètres.
+
+Tendances CPUmoyenne/variationpremier-dernier en pointsde% et températurebatterie
+moyenne : mêmes sériesdéterministes Monitoring7j/48points entières, tempsrelatifsT0,
+sans dépendre du zoom/scénario capteur sélectionné dans Monitoring. Lacunes exclues
+des moyennes, pas remplacées par0. Compteurs = session courante, **pas des incidents
+hebdomadaires historiques** ; trafic total exemple, pas un débit réseau mesuré.
+Le titre hebdomadaire est illustratif, aucun planning ou envoi automatique.
+
+PdfPreview accepte les lignes/fichier du rapport fourni ; BlobURL révoquée à
+fermeture/changement. PDFborné1page19lignes/24maximum120caractères, ASCIIHelvetica
+avec translittération, sans liens/JS/champs. Documents garde son propre PDFexemple
+**fixe**, non un instantané de l'app. E-mail uniquement destinataire
+`demo@example.invalid`, même révision/compteurs affichés, sans saisie/transport.
+
+Recette : Réseau→déconnecter session, vérifier avertissement rapportpérimé ; ouvrir
+aperçu sans actualiser(données anciennes), actualiser puis aperçu/JSON/PDF/e-mail
+(même révision/compteurs). Arrêter service, acquitter/résoudre alerte, créersnapshot
+configuration puis revenir et actualiser. Tests : copiefermée/absencealiassecret,
+FR/EN/PDFborné, gel/refresh/persistance, compteursintermodules, e-mail sansfetch.
+PDFdynamique généré réellement puis relu strictement avec pypdf(1page, services1/3,
+sessions7/8, instantané#2) ; aucune preuve de rendu natif physique déduite.
+Outil pypdf local ignoré/non livré, aucune dépendance runtime nouvelle.

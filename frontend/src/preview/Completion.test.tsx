@@ -6,6 +6,22 @@ import ReportsPanel from './components/ReportsPanel'
 import FileWorkspace from './files/FileWorkspace'
 import PwaPanel from './components/PwaPanel'
 
+const reportSource = {
+  servicesRunning: 2,
+  servicesTotal: 3,
+  alertsOpen: 2,
+  alertsAcknowledged: 0,
+  alertsResolved: 0,
+  criticalOpen: 0,
+  backups: 3,
+  maintenance: false,
+  hotspotActive: 8,
+  hotspotTotal: 8,
+  subscribersActive: 3,
+  vouchersAvailable: 1,
+  trafficMb: 1844,
+}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -39,17 +55,17 @@ describe('PDF et traductions de démonstration', () => {
   })
   it('ouvre un aperçu PDF local et libère son URL', () => {
     urls()
-    render(<ReportsPanel english={false} onEvent={vi.fn()} />)
+    render(<ReportsPanel english={false} onEvent={vi.fn()} source={reportSource} />)
     fireEvent.click(screen.getByRole('button', { name: 'Aperçu PDF' }))
     expect(screen.getByTitle('Aperçu du PDF fictif')).toHaveAttribute('src', 'blob:demo-pdf')
-    expect(screen.getByText('Clients DHCP : 12')).toBeInTheDocument()
+    expect(screen.getByText('Services actifs : 2 / 3')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Fermer la fenêtre' }))
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:demo-pdf')
   })
   it('simule e-mail sans saisie ni envoi réseau', () => {
     const network = vi.spyOn(globalThis, 'fetch')
     const event = vi.fn()
-    render(<ReportsPanel english onEvent={event} />)
+    render(<ReportsPanel english onEvent={event} source={reportSource} />)
     fireEvent.click(screen.getByRole('button', { name: 'Simulate email delivery' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('demo@example.invalid')
     expect(within(screen.getByRole('dialog')).queryByRole('textbox')).not.toBeInTheDocument()

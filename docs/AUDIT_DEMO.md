@@ -139,3 +139,13 @@ Overview garde synthèse/illustrationCPU avec accès à l'exploration, anciens
 sélecteurs de période décoratifs retirés. Pas de collecte réelle ni exhaustivité
 A01–A12, synchronisation entre simulations ou conformitéWCAGAA revendiquées.
 Prochain lot recommandé : rapport dynamique à partir d'un instantané de donnéesmock.
+
+## Suivi du lot rapport dynamique (après audit)
+
+H02 renforcé **mock** : rapportRéseaudynamique depuis agrégatscourants, instantané
+figé/actualisationexplicite et détectionpérimé, même données aperçu/PDF/JSON/e-mail.
+Tendances démosynthétiques7j, incidents nonhistoriques clairement distingués.
+PDFDocumentsresteexemplefixe. Aucun planningmail/transport/collectehebdomadaire
+réels ni donnéespersonnelles inclus. Constatsinitiaux conservés comme historique.
+Prochaine priorité : recette transverse permissionssimulées/accessibilité/limites
+et inventaire des mocks encore superficiels, sans nouveau fournisseur réel.

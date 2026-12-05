@@ -1,8 +1,26 @@
 import ReportsPanel from '../components/ReportsPanel'
-import HotspotPanel from '../network/HotspotPanel'
+import { HotspotWorkspace } from '../network/HotspotPanel'
+import { useHotspot } from '../network/useHotspot'
+import type { ReportSource } from '../reports/snapshot'
 import type { DemoState } from '../hooks/useDemoState'
 export default function NetworkPage({ model }: { model: DemoState }) {
   const { section, english, t, act, card } = model
+  const hotspot = useHotspot()
+  const source: ReportSource = {
+    servicesRunning: model.services.filter((row) => row.running).length,
+    servicesTotal: model.services.length,
+    alertsOpen: model.alerts.filter((row) => !row.resolved && !row.acknowledged).length,
+    alertsAcknowledged: model.alerts.filter((row) => !row.resolved && row.acknowledged).length,
+    alertsResolved: model.alerts.filter((row) => row.resolved).length,
+    criticalOpen: model.alerts.filter((row) => !row.resolved && row.severity === 'critical').length,
+    backups: model.backups,
+    maintenance: model.maintenance,
+    hotspotActive: hotspot.sessions.filter((row) => row.active).length,
+    hotspotTotal: hotspot.sessions.length,
+    subscribersActive: hotspot.subscribers.filter((row) => row.enabled).length,
+    vouchersAvailable: hotspot.vouchers.filter((row) => !row.revoked).length,
+    trafficMb: hotspot.sessions.reduce((sum, row) => sum + row.megabytes, 0),
+  }
   return (
     <div hidden={section !== 'Réseau'} className="space-y-5">
       <section className={card}>
@@ -18,14 +36,8 @@ export default function NetworkPage({ model }: { model: DemoState }) {
           <p>{t('12 clients DHCP fictifs', '12 synthetic DHCP clients')}</p>
         </div>
       </section>
-      <HotspotPanel english={english} onEvent={act} />
-      <p className="text-xs text-slate-500">
-        {t(
-          'Le rapport ci-dessous est un exemple hebdomadaire fixe, pas un export en direct des modifications du bac à sable.',
-          'The report below is a fixed weekly sample, not a live export of sandbox changes.',
-        )}
-      </p>
-      <ReportsPanel english={english} onEvent={act} />
+      <HotspotWorkspace english={english} onEvent={act} model={hotspot} />
+      <ReportsPanel english={english} onEvent={act} source={source} />
     </div>
   )
 }

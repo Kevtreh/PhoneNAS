@@ -12,8 +12,19 @@ export default function HotspotPanel({
   english: boolean
   onEvent: (message: string) => void
 }) {
-  const t = (fr: string, en: string) => (english ? en : fr)
   const model = useHotspot()
+  return <HotspotWorkspace english={english} onEvent={onEvent} model={model} />
+}
+export function HotspotWorkspace({
+  english,
+  onEvent,
+  model,
+}: {
+  english: boolean
+  onEvent: (message: string) => void
+  model: ReturnType<typeof useHotspot>
+}) {
+  const t = (fr: string, en: string) => (english ? en : fr)
   const {
     sessions,
     subscribers,
