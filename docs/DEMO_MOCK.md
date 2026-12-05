@@ -363,3 +363,35 @@ Livraison maintenance/nettoyage : e72bc87 ; Vercel
 https://phonenas-mock-demo.vercel.app ; page publique récupérée avec nouveau
 panneau de nettoyage. **CI47398455858 SUCCESS**,108tests frontend locaux réussis.
 Appliquer la mise à jour PWA si proposée. Aucune validation physique déduite.
+
+## Alertes : règles, filtres et épisodes simulés
+
+Règles dans `preview/alerts` : maximum10, métriques CPU/stockage utilisé(0–100%)
+ou température batterie(0–80°C), opérateurs≥/≤, seuil fini, durée entière0–3600s,
+sévérité info/avertissement/critique. Aucun champ nom personnel. Ajout sans doublon
+métrique/opérateur/seuil/durée ; pause/réactivation. Pas d'édition/suppression des
+règles dans ce lot ; recharger réinitialise les exemples.
+
+Bouton Tester le scénario : valeur et durée **déclarées** manuellement, aucune
+mesure collectée ni temps réellement attendu. Si condition et durée atteintes :
+création d'une alerte liée, sauf si un épisode non résolu existe déjà. Durée trop
+courte : rien créé ; retour à condition normale : résolution de l'épisode lié.
+Pause règle résout son épisode. Acquitter ne résout pas et ne permet pas de créer
+un doublon. Résoudre manuellement ferme l'épisode et permet un nouvel épisode
+au prochain test. Pas de cooldown temporel, hystérésis, DND ou automatisation
+réelle ; D04 reste PARTIEL mock, aucune notification réelle pour D02.
+
+Centre : identifiants stables, filtres texte/état/sévérité combinables, compteur
+filtré/total, état vide, acquittement et résolution avec trace conservée tant
+qu'elle n'est pas évincée par la limite50. Nouveaux tests/alertes et historique
+précédent partagent cette borne ; aucune persistance serveur, accèsAPI ou canal.
+La limite50 peut évincer un ancien épisode ; un nouveau test pourra alors en créer
+un autre. L'état des règles/filtres/épisodes reste en mémoire entre rubriques.
+FR/EN pour libellés/messages ; identifiants techniques métriques conservés dans
+les détails d'événements. Module inchangé par le mode maintenance (évaluation
+locale légère, sans action lourde ni notification).
+
+Recette : Alertes → Ajouter une règle (valider bornes/doublon) → Tester la règle,
+valeur≥seuil et durée insuffisante puis suffisante, rejouer (pas de doublon),
+condition normale(résolution), relancer(nouvel épisode). Vérifier acquittement,
+filtres/recherche/état vide, pause de règle et conservation en changeant rubrique.

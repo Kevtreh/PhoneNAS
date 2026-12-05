@@ -98,3 +98,13 @@ Les constats P1 du tableau restent historiques. Ce lot ne termine pas C08 réel
 configurable/purge automatique ni C05 rapport d'optimisation structuré. Actions
 NAS/hotspot hors garde explicite ; aucun système réel protégé. Prochaine priorité
 mock : règles/filtrage/résolution alertes puis Paramètres/thème clair/import-export.
+
+## Suivi du lot alertes (après audit)
+
+D01/D03/D07 renforcés **mock uniquement** : règles CPU/température/stockage à
+seuil/opérateur/durée validés, sévérité, acquittement/résolution et filtres combinés.
+Évaluation manuelle de scénarios, prévention doublon d'épisode non résolu et
+résolution sur condition normale/pause. D04 reste PARTIEL : ni cooldown temporel
+ni hystérésis ; D05/D06 non réalisés dans cette démo ; pas édition/suppression des
+règles ni notification réelle. Les constats initiaux du tableau sont historiques,
+non effacés. Prochaine priorité proposée : Paramètres/thème clair/import-export.

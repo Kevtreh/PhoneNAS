@@ -1,3 +1,4 @@
+import type { DemoAlert } from '../alerts/rules'
 import { translateKnown } from '../translations'
 import { useEffect, useState } from 'react'
 import { sections, type Section } from '../navigation'
@@ -16,13 +17,19 @@ export function useDemoState() {
     { name: 'nginx', running: true },
     { name: 'rsync-backup', running: false },
   ])
-  const [alerts, setAlerts] = useState([
+  const [alerts, setAlerts] = useState<DemoAlert[]>([
     {
+      id: 1,
+      severity: 'warning',
+      resolved: false,
       title: 'Température batterie élevée',
       detail: '41,2 °C · seuil 40 °C · il y a 12 min',
       acknowledged: false,
     },
     {
+      id: 2,
+      severity: 'info',
+      resolved: false,
       title: 'Sauvegarde terminée',
       detail: 'Configuration + SQLite · il y a 2 h',
       acknowledged: false,
