@@ -7,5 +7,6 @@ export const sections = [
   'Sécurité',
   'Réseau',
   'Maintenance',
+  'Paramètres',
 ] as const
 export type Section = (typeof sections)[number]

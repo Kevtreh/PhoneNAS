@@ -8,6 +8,7 @@ import {
   Menu,
   Network,
   Settings,
+  SlidersHorizontal,
   Shield,
   Smartphone,
 } from 'lucide-react'
@@ -15,7 +16,17 @@ import type { DemoState } from '../hooks/useDemoState'
 import { sections, type Section } from '../navigation'
 import Overlay from './Overlay'
 
-const icons = [LayoutDashboard, Activity, Settings, Folder, Bell, Shield, Network, HardDrive]
+const icons = [
+  LayoutDashboard,
+  Activity,
+  Settings,
+  Folder,
+  Bell,
+  Shield,
+  Network,
+  HardDrive,
+  SlidersHorizontal,
+]
 export default function Sidebar({ model }: { model: DemoState }) {
   const { section, setSection, setNotice, labels, t } = model
   const [open, setOpen] = useState(false)

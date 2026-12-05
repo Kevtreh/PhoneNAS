@@ -108,3 +108,14 @@ résolution sur condition normale/pause. D04 reste PARTIEL : ni cooldown tempore
 ni hystérésis ; D05/D06 non réalisés dans cette démo ; pas édition/suppression des
 règles ni notification réelle. Les constats initiaux du tableau sont historiques,
 non effacés. Prochaine priorité proposée : Paramètres/thème clair/import-export.
+
+## Suivi du lot Paramètres (après audit)
+
+H01/H03 et thèmeclair §8.4 réalisés **pour les préférences mock bornées** : page
+dédiée, langue/thème/intervalle, rétention et canaux explicitement illustratifs ;
+export/importJSONv1 local validé/limité4Kio et confirmé, reset préférences confirmé.
+L'intervalle modifie le timer de simulation ; pas purge ou transport réel, pas
+configuration complète du backend, pas restauration des données métier, pas de
+persistance. Thème scoped couvre app+overlays mais audit de contraste/états visuels
+exhaustif non réalisé. Constats initiaux conservés comme historique ; prochaine
+priorité : détails services/logs/ports, Monitoring distinct puis rapports dynamiques.

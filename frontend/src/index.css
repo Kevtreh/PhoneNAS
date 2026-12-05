@@ -40,3 +40,48 @@
     font-size: 16px;
   }
 }
+
+/* Demo light palette, also scoped to portalled dialogs. Never affects connected app. */
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) {
+  color: #1e293b;
+  color-scheme: light;
+}
+html[data-demo-theme='light'] .demo-app {
+  background: #f1f5f9;
+}
+html[data-demo-theme='light']
+  :is(.demo-app, .demo-overlay)
+  :is([class*='bg-slate-9'], [class*='bg-slate-8']) {
+  background-color: #ffffff;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) [class*='border-slate-'] {
+  border-color: #94a3b8;
+}
+html[data-demo-theme='light']
+  :is(.demo-app, .demo-overlay)
+  :is([class*='text-slate-'], .text-white) {
+  color: #334155;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) [class*='text-teal-'] {
+  color: #0f766e;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) [class*='bg-teal-'] {
+  background-color: #ccfbf1;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) [class*='text-amber-'] {
+  color: #78350f;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) [class*='bg-amber-'] {
+  background-color: #fef3c7;
+}
+html[data-demo-theme='light']
+  :is(.demo-app, .demo-overlay)
+  :is([class*='text-red-'], [class*='text-rose-']) {
+  color: #9f1239;
+}
+html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) :focus-visible {
+  outline-color: #0f766e;
+}
+html[data-demo-theme='light'] .demo-overlay [role='dialog'] {
+  color: #1e293b;
+}

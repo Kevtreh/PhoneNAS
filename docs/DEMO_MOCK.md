@@ -401,3 +401,38 @@ Livraison règles/alertes :04ec409 ; Vercel
 https://phonenas-mock-demo.vercel.app ; page publique récupérée avec règles et
 filtres/résolution. **CI47493649097 SUCCESS**,114tests frontend locaux réussis.
 Appliquer mise à jourPWA si proposée ; aucun test physique/envoi réel déduit.
+
+## Paramètres, thème et configuration locale
+
+Nouvelle rubrique Paramètres (FR/EN) : thème sombre/clair, langue, intervalle du
+graphe synthétique(5/10/30/60secondes), rétention illustrative(1/7/30jours) et
+préférences canaux email/telegram/ntfy/sms, sans adresse ni credential. L'intervalle
+agit vraiment sur le seul timer de simulation du graphe, avec nettoyage du timer
+précédent. Rétention ne purge rien et canaux ne configurent aucun transport :
+préférences exportables, tests d'alertes toujours fictifs indépendamment des choix.
+Limite50alertes reste active. Profil énergétique précédent ne reconfigure pas ces
+préférences automatiquement. État mémoire ; reload reset, pas localStorage.
+
+Thème clair : paletteCSS scoped `.demo-app` et `.demo-overlay` via attribut
+`data-demo-theme`, retiré au démontage. Navigation/drawers/modales portallées
+couverts ; aucune règle activée sur l'application connectée. Pas de conformité
+WCAGAA/exhaustivité visuelle physique revendiquée par les tests DOM ; contrastes
+et apparences de tous les sous-états restent à recetter séparément. Manifest/
+icônes PWA gardent leur palette statique ; pas de préférence système auto.
+
+ExportJSONv1 contient exactement : version, theme, language, intervalSeconds,
+retentionDays, channels. Pas de fichiers, alerts, historique, identifiants,
+URL/chemin/secret. Import fichier local maximum4096octets, vérification taille
+avant lecture puis tailleUTF8 du texte, JSONobjet non-tableau, clés exactes,
+version1 et valeurs typées en listes fermées, canaux sans doublon. Invalide :
+message générique sans réafficher contenu/nom du fichier, aucun effet. Valide :
+apercuJSON fixe/annuler/confirmation avant application. Nouvelle lecture ou reset
+invalide les réponses asynchrones périmées. Pas de requête réseau/import distant.
+Réinitialiser demande confirmation et ne touche que ces préférences, langueFR
+comprise, pas fichiers/tâches/alertes ; recharger réinitialise toute la démo.
+
+Recette : Paramètres→Clair→ouvrir une modale ; changer langue/intervalle ; exporter,
+importer le JSON exporté et annuler puis confirmer. Vérifier refus clé inconnue,
+versionfuture/type incorrect ou >4Kio. Reset confirmé remet préférences par défaut.
+Tests incluent schema/export, rejets, aperçu/cancel/apply, thème/overlay/nettoyage
+attribut, changement timer et absencefetch. Aucun backend/provider réel ajouté.

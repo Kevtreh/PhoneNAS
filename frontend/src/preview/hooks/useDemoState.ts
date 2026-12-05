@@ -1,3 +1,4 @@
+import { defaultConfig, type DemoConfig } from '../settings/config'
 import type { DemoAlert } from '../alerts/rules'
 import { translateKnown } from '../translations'
 import { useEffect, useState } from 'react'
@@ -10,6 +11,18 @@ const graph = Array.from(
 export function useDemoState() {
   const [section, setSection] = useState<Section>('Vue d’ensemble')
   const [english, setEnglish] = useState(false)
+  const [preferences, setPreferences] = useState<DemoConfig>(defaultConfig)
+  const config: DemoConfig = { ...preferences, language: english ? 'en' : 'fr' }
+  function applyConfig(value: DemoConfig) {
+    setPreferences(value)
+    setEnglish(value.language === 'en')
+  }
+  useEffect(() => {
+    document.documentElement.dataset.demoTheme = preferences.theme
+    return () => {
+      delete document.documentElement.dataset.demoTheme
+    }
+  }, [preferences.theme])
   const [notice, setNotice] = useState('')
   const [tick, setTick] = useState(0)
   const [services, setServices] = useState([
@@ -70,7 +83,10 @@ export function useDemoState() {
     action()
   }
   useEffect(() => {
-    const timer = window.setInterval(() => setTick((value) => value + 1), 5000)
+    const timer = window.setInterval(
+      () => setTick((value) => value + 1),
+      preferences.intervalSeconds * 1000,
+    )
     const update = () => setOnline(navigator.onLine)
     window.addEventListener('online', update)
     window.addEventListener('offline', update)
@@ -79,7 +95,7 @@ export function useDemoState() {
       window.removeEventListener('online', update)
       window.removeEventListener('offline', update)
     }
-  }, [])
+  }, [preferences.intervalSeconds])
   function download(name: string, content: string, type = 'text/plain') {
     const url = URL.createObjectURL(new Blob([content], { type }))
     const anchor = document.createElement('a')
@@ -99,6 +115,7 @@ export function useDemoState() {
         'Security',
         'Network',
         'Maintenance',
+        'Settings',
       ]
     : sections
   const card = 'min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-5'
@@ -106,6 +123,8 @@ export function useDemoState() {
     'min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:border-teal-400 hover:bg-slate-800 disabled:opacity-40'
   const cpu = Math.round(graph[tick % graph.length])
   return {
+    config,
+    applyConfig,
     graph,
     section,
     setSection,
