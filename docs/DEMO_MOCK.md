@@ -511,3 +511,9 @@ déplacer premier point, comparer tableau/CSV ; agrandir zoom48(clamp) ; choisir
 température puis scénario indisponible ; revenir après navigation/langue et
 vérifier préservation. Tests : bornes/déterminisme/périodes, lacunes/stats/CSV,
 absencefetch/distinction synthèse, zoom/clamp/tableau/persistance, indisponible/EN.
+
+Livraison Monitoring :74fc181, Vercel
+`dpl_9X8hvTSAHQEzrSgpPfKvxPqkLNL5` **READY/PROMOTED**19,956s,
+https://phonenas-mock-demo.vercel.app ; page publique récupérée/exploration et
+statistiques servies. **CI47536638121 SUCCESS**,130tests frontend locaux réussis.
+Appliquer updatePWA si proposée ; aucune recettephysique/collecte réelle déduite.
