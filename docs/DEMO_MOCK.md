@@ -442,3 +442,34 @@ Livraison Paramètres :3001915, Vercel
 https://phonenas-mock-demo.vercel.app. Page publique récupérée avec nouvelles
 préférences et export/import. **CI47518292240 SUCCESS**,120tests frontend locaux
 réussis. Appliquer mise à jourPWA si proposée ; aucun essai physique déduit.
+
+## Services : détails, logs et ports synthétiques
+
+ServicesPage reste monté entre rubriques pour conserver générations et logs.
+Liste fermée phonenas-api/nginx/rsync-backup, métadonnées dans services/data.ts.
+Boutons Détails/Logs ouvrent une modale avec vues détails/logs/ports. PID et durées
+initiales prédéfinis ; durée statique non chronométrée. Arrêt : PID/durée absents et
+aucun port en écoute dans le scénario ; start/restart incrémente génération/PID et
+remet durée0. Restart interdit à l'arrêt et toutes ces mutations restent bloquées
+par runHeavy/maintenance. Pas sv/runit, shell, lecture/proc, healthcheck ou auto-repair.
+
+Logs par service : messages fermés traduits FR/EN, séquence illustrative, filtre
+niveauINFO/WARN/ERROR + recherche combinés, compteur/vide explicites, limite50
+entrées(par éviction des plus anciennes). Actions start/stop/restart ajoutent
+une entrée ; bouton erreur fictive ajoute un exempleERROR sans arrêter le service.
+Aucun tail tempsréel ni timestamp système, aucune donnée personnelle. Export .log
+local des seules entrées filtrées, BlobURL révoquée. Exports/messages ne contiennent
+pas de valeur de recherche saisie. Lecture et ajout d'exemple léger autorisés en
+maintenance ; pas un accès aux logs personnels du téléphone.
+
+Ports : adresse de documentation192.0.2.20, TCP8000pour API/TCP443pournginx si
+running ; rsync-backup est batch sans port même démarré. Association prédéfinie
+et liée au PIDfictif courant, jamais un scan/lecture/proc ni preuve d'exposition.
+Ces vues ne remplacent pas les endpoints backend service_logs/service_ports.
+État et journaux remis à zéro au reload ; pas de dépendance/provider ajouté.
+
+Recette : Services→Détails→Ports/Logs, filtrer niveau/texte et exporter ; ajouter
+exemple erreur puis vérifier filtre et borne50 ; fermer, stop/start/restart et
+vérifier PID/durée/ports/logs ; revenir après autre rubrique ; consulter pendant
+maintenance (actions lourdes bloquées). Tests : listefermée/ports/absencefetch,
+mutations cohérentes/persistance, filtres/vide/borne50, export+revocation, batch/EN.

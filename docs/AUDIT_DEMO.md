@@ -119,3 +119,13 @@ configuration complète du backend, pas restauration des données métier, pas d
 persistance. Thème scoped couvre app+overlays mais audit de contraste/états visuels
 exhaustif non réalisé. Constats initiaux conservés comme historique ; prochaine
 priorité : détails services/logs/ports, Monitoring distinct puis rapports dynamiques.
+
+## Suivi du lot services (après audit)
+
+B01/B03/B06 renforcés **mock uniquement** : PID/durée illustratifs, modale
+Détails/Logs/Ports, recherche+niveaux, journal borné/export filtré et association
+ports/PIDfictifs. Restart crée une génération/PID nouveau et entrée de log,
+stop retire le port du scénario. Pas de tail tempsréel, capteur/proc/commande,
+healthcheck/auto-réparation, enregistrement de nouveau service ou scan réseau.
+Durée statique et logs synthétiques explicites ; backend existant non modifié.
+Prochaine priorité : distinguer Monitoring de Vue d'ensemble puis rapport dynamique.
