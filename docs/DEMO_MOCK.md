@@ -436,3 +436,9 @@ importer le JSON exporté et annuler puis confirmer. Vérifier refus clé inconn
 versionfuture/type incorrect ou >4Kio. Reset confirmé remet préférences par défaut.
 Tests incluent schema/export, rejets, aperçu/cancel/apply, thème/overlay/nettoyage
 attribut, changement timer et absencefetch. Aucun backend/provider réel ajouté.
+
+Livraison Paramètres :3001915, Vercel
+`dpl_djAXKtsP3XBYgxYamcb3wCm83eE1` **READY/PROMOTED**22,136s,
+https://phonenas-mock-demo.vercel.app. Page publique récupérée avec nouvelles
+préférences et export/import. **CI47518292240 SUCCESS**,120tests frontend locaux
+réussis. Appliquer mise à jourPWA si proposée ; aucun essai physique déduit.
