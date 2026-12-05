@@ -395,3 +395,9 @@ Recette : Alertes → Ajouter une règle (valider bornes/doublon) → Tester la 
 valeur≥seuil et durée insuffisante puis suffisante, rejouer (pas de doublon),
 condition normale(résolution), relancer(nouvel épisode). Vérifier acquittement,
 filtres/recherche/état vide, pause de règle et conservation en changeant rubrique.
+
+Livraison règles/alertes :04ec409 ; Vercel
+`dpl_3pbZLAWj8Z6TeaAEZzkwFJW7u52L` **READY/PROMOTED**20,315s,
+https://phonenas-mock-demo.vercel.app ; page publique récupérée avec règles et
+filtres/résolution. **CI47493649097 SUCCESS**,114tests frontend locaux réussis.
+Appliquer mise à jourPWA si proposée ; aucun test physique/envoi réel déduit.
