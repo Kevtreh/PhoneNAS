@@ -1,3 +1,6 @@
+import { useAccess } from '../access/context'
+import { useProtectedState } from '../access/useProtectedState'
+import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
 import Overlay from './Overlay'
 type Kind = 'backup' | 'cleanup' | 'database'
@@ -14,19 +17,23 @@ export default function TaskPlanner({
   onEvent: (message: string) => void
 }) {
   const t = (fr: string, en: string) => (english ? en : fr)
+  const access = useAccess()
   const labels: Record<Kind, string> = {
     backup: t('Sauvegarde fictive', 'Synthetic backup'),
     cleanup: t('Nettoyage fictif', 'Synthetic cleanup'),
     database: t('Optimisation fictive', 'Synthetic optimization'),
   }
-  const [tasks, setTasks] = useState<Task[]>([
+  const [tasks, setTasks] = useProtectedState<Task[]>('maintenance.configure', [
     { id: 1, kind: 'backup', time: '03:00', enabled: true },
   ])
   const [creating, setCreating] = useState(false)
   const [kind, setKind] = useState<Kind>('backup')
   const [time, setTime] = useState('03:00')
   const [action, setAction] = useState<{ task: Task; kind: 'run' | 'remove' } | null>(null)
-  const [history, setHistory] = useState<{ id: number; kind: Kind; time: string }[]>([])
+  const [history, setHistory] = useProtectedState<{ id: number; kind: Kind; time: string }[]>(
+    'maintenance.execute',
+    [],
+  )
   const nextId = useRef(2),
     runId = useRef(1)
   const valid =
@@ -40,9 +47,14 @@ export default function TaskPlanner({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t('Tâches planifiées fictives', 'Synthetic scheduled tasks')}</h2>
-        <button className={button} disabled={tasks.length >= 10} onClick={() => setCreating(true)}>
+        <PermissionButton
+          action="maintenance.configure"
+          className={button}
+          disabled={tasks.length >= 10}
+          onClick={() => setCreating(true)}
+        >
           {t('Planifier une tâche', 'Schedule task')}
-        </button>
+        </PermissionButton>
       </div>
       <p className="my-4 text-xs text-amber-200">
         {t(
@@ -63,7 +75,8 @@ export default function TaskPlanner({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <PermissionButton
+                action="maintenance.configure"
                 className={button}
                 aria-label={`${t('Activer la tâche', 'Enable task')} ${task.id}`}
                 aria-pressed={task.enabled}
@@ -77,8 +90,9 @@ export default function TaskPlanner({
                 }}
               >
                 {task.enabled ? t('Mettre en pause', 'Pause') : t('Activer', 'Enable')}
-              </button>
-              <button
+              </PermissionButton>
+              <PermissionButton
+                action="maintenance.execute"
                 className={button}
                 disabled={blocked || !task.enabled}
                 aria-label={`${t('Simuler la tâche', 'Simulate task')} ${task.id}`}
@@ -87,14 +101,15 @@ export default function TaskPlanner({
                 }}
               >
                 {t('Simuler maintenant', 'Simulate now')}
-              </button>
-              <button
+              </PermissionButton>
+              <PermissionButton
+                action="maintenance.configure"
                 className={button}
                 aria-label={`${t('Retirer la tâche', 'Remove task')} ${task.id}`}
                 onClick={() => setAction({ task, kind: 'remove' })}
               >
                 {t('Retirer', 'Remove')}
-              </button>
+              </PermissionButton>
             </div>
           </li>
         ))}
@@ -141,6 +156,7 @@ export default function TaskPlanner({
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault()
+              if (!access.require('maintenance.configure')) return
               if (!valid || !Object.prototype.hasOwnProperty.call(labels, kind)) return
               const id = nextId.current++
               setTasks((rows) => [...rows, { id, kind, time, enabled: true }])
@@ -184,9 +200,9 @@ export default function TaskPlanner({
               <button type="button" className={button} onClick={() => setCreating(false)}>
                 {t('Annuler', 'Cancel')}
               </button>
-              <button className={button} disabled={!valid}>
+              <PermissionButton action="maintenance.configure" className={button} disabled={!valid}>
                 {t('Ajouter la tâche fictive', 'Add synthetic task')}
-              </button>
+              </PermissionButton>
             </div>
           </form>
         </Overlay>
@@ -216,7 +232,8 @@ export default function TaskPlanner({
             <button className={button} onClick={() => setAction(null)}>
               {t('Annuler', 'Cancel')}
             </button>
-            <button
+            <PermissionButton
+              action={action.kind === 'run' ? 'maintenance.execute' : 'maintenance.configure'}
               className={button}
               disabled={action.kind === 'run' && blocked}
               onClick={() => {
@@ -239,7 +256,7 @@ export default function TaskPlanner({
               }}
             >
               {t('Confirmer', 'Confirm')}
-            </button>
+            </PermissionButton>
           </div>
         </Overlay>
       )}

@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import PdfPreview from '../components/PdfPreview'
 import { ArrowDownToLine } from 'lucide-react'
 import Overlay from '../components/Overlay'
@@ -112,7 +113,8 @@ export default function FileDialog({
             )}
           </p>
           {active?.shared && (
-            <button
+            <PermissionButton
+              action="files.write"
               className={btn}
               onClick={() => {
                 update(dialog.ids, { shared: false })
@@ -121,7 +123,7 @@ export default function FileDialog({
               }}
             >
               {t('Révoquer le partage', 'Revoke share')}
-            </button>
+            </PermissionButton>
           )}
         </div>
       )}
@@ -190,7 +192,8 @@ export default function FileDialog({
           <button className={btn} onClick={() => setDialog(null)}>
             {t('Annuler', 'Cancel')}
           </button>
-          <button
+          <PermissionButton
+            action="files.write"
             className="rounded-lg bg-teal-400 px-4 py-2 text-sm font-medium text-slate-950 disabled:opacity-40"
             disabled={!!validationError || !!moveError}
             onClick={submit}
@@ -198,7 +201,7 @@ export default function FileDialog({
             {dialog.action === 'share'
               ? t('Enregistrer le partage fictif', 'Save synthetic share')
               : t('Confirmer', 'Confirm')}
-          </button>
+          </PermissionButton>
         </div>
       )}
     </Overlay>

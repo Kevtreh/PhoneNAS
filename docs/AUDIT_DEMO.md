@@ -149,3 +149,13 @@ PDFDocumentsresteexemplefixe. Aucun planningmail/transport/collectehebdomadaire
 réels ni donnéespersonnelles inclus. Constatsinitiaux conservés comme historique.
 Prochaine priorité : recette transverse permissionssimulées/accessibilité/limites
 et inventaire des mocks encore superficiels, sans nouveau fournisseur réel.
+
+## Demande « tout » : état courant du programme
+
+Voir [PLAN_AMELIORATIONS.md](PLAN_AMELIORATIONS.md) pour tous les lots acceptés et
+non encore faits. **Programme EN COURS**, pas de clôture après la première livraison.
+F03mock renforcé : rôles centraux lecteur/opérateur/admin, contrôles+gardes,
+refus explicites et test de confirmation rétrogradée. Ce simulateur permet à
+quiconque de changer de rôle ; aucun RBACserveur/données sensibles protégé.
+Accessibilité complète, erreurs/retry et compléments métier avancés restent aux
+statuts explicités dans le plan. Réel/F07/E08/matériel restent réserves séparées.

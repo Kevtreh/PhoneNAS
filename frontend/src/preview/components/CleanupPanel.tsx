@@ -1,3 +1,5 @@
+import { useProtectedState } from '../access/useProtectedState'
+import PermissionButton from '../access/PermissionButton'
 import { useState } from 'react'
 import Overlay from './Overlay'
 const samples = [
@@ -19,7 +21,7 @@ export default function CleanupPanel({
   const t = (fr: string, en: string) => (english ? en : fr)
   const [preview, setPreview] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
-  const [removed, setRemoved] = useState<string[]>([])
+  const [removed, setRemoved] = useProtectedState<string[]>('maintenance.execute', [])
   const [confirm, setConfirm] = useState(false)
   const [result, setResult] = useState<{ mb: number; files: number } | null>(null)
   const candidates = samples.filter((row) => !removed.includes(row.id))
@@ -96,7 +98,8 @@ export default function CleanupPanel({
           <p className="text-sm text-teal-300" aria-live="polite">
             {t('Sélection', 'Selection')} : {files} {t('fichiers', 'files')} · {mb} {t('Mo', 'MB')}
           </p>
-          <button
+          <PermissionButton
+            action="maintenance.execute"
             className={button}
             disabled={blocked || !chosen.length}
             onClick={() => {
@@ -104,7 +107,7 @@ export default function CleanupPanel({
             }}
           >
             {t('Simuler le nettoyage sélectionné', 'Simulate selected cleanup')}
-          </button>
+          </PermissionButton>
         </div>
       )}
       {result && (
@@ -144,7 +147,8 @@ export default function CleanupPanel({
             <button className={button} onClick={() => setConfirm(false)}>
               {t('Annuler', 'Cancel')}
             </button>
-            <button
+            <PermissionButton
+              action="maintenance.execute"
               className={button}
               disabled={blocked || !chosen.length}
               onClick={() => {
@@ -162,7 +166,7 @@ export default function CleanupPanel({
               }}
             >
               {t('Confirmer la simulation', 'Confirm simulation')}
-            </button>
+            </PermissionButton>
           </div>
         </Overlay>
       )}

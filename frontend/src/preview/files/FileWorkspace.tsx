@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import { ChevronRight, Folder, Grid2X2, HardDrive, List, Search, Upload, X } from 'lucide-react'
 import FileCard from './FileCard'
 import FileDialog from './FileDialog'
@@ -137,7 +138,8 @@ export default function FileWorkspace({
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {place === 'files' && (
               <>
-                <button
+                <PermissionButton
+                  action="files.write"
                   className="flex items-center gap-2 rounded-lg bg-teal-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-teal-300"
                   onClick={() => {
                     const id = nextId.current++
@@ -167,10 +169,14 @@ export default function FileWorkspace({
                 >
                   <Upload size={15} />
                   {t('Ajouter un exemple', 'Add sample')}
-                </button>
-                <button className={btn} onClick={() => open('new', [])}>
+                </PermissionButton>
+                <PermissionButton
+                  action="files.write"
+                  className={btn}
+                  onClick={() => open('new', [])}
+                >
                   {t('Nouveau dossier', 'New folder')}
-                </button>
+                </PermissionButton>
               </>
             )}
             <label className="relative order-first w-full min-w-0 sm:order-none sm:min-w-40 sm:flex-1">
@@ -229,21 +235,37 @@ export default function FileWorkspace({
             {selected.length > 0 &&
               (place === 'trash' ? (
                 <>
-                  <button className={btn} onClick={() => restore(selected)}>
+                  <PermissionButton
+                    action="files.write"
+                    className={btn}
+                    onClick={() => restore(selected)}
+                  >
                     {t('Restaurer', 'Restore')}
-                  </button>
-                  <button className={btn} onClick={() => open('delete', selected)}>
+                  </PermissionButton>
+                  <PermissionButton
+                    action="files.write"
+                    className={btn}
+                    onClick={() => open('delete', selected)}
+                  >
                     {t('Supprimer définitivement', 'Delete permanently')}
-                  </button>
+                  </PermissionButton>
                 </>
               ) : (
                 <>
-                  <button className={btn} onClick={() => open('move', selected)}>
+                  <PermissionButton
+                    action="files.write"
+                    className={btn}
+                    onClick={() => open('move', selected)}
+                  >
                     {t('Déplacer', 'Move')}
-                  </button>
-                  <button className={btn} onClick={() => trash(selected)}>
+                  </PermissionButton>
+                  <PermissionButton
+                    action="files.write"
+                    className={btn}
+                    onClick={() => trash(selected)}
+                  >
                     {t('Corbeille', 'Trash')}
-                  </button>
+                  </PermissionButton>
                 </>
               ))}
           </div>

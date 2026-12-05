@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import CleanupPanel from '../components/CleanupPanel'
 import DiagnosticPanel from '../components/DiagnosticPanel'
 import TaskPlanner from '../components/TaskPlanner'
@@ -12,8 +13,10 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
           {t('Profil énergétique', 'Energy profile')}
           <select
             className="rounded-lg border border-slate-700 bg-slate-950 p-2"
+            disabled={!model.access.can('maintenance.configure')}
             value={profile}
             onChange={(e) => {
+              if (!model.access.require('maintenance.configure')) return
               setProfile(e.target.value)
               act(t('Profil simulé appliqué', 'Simulated profile applied'))
             }}
@@ -26,7 +29,8 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
           </select>
         </label>
         <div className="flex flex-wrap gap-3">
-          <button
+          <PermissionButton
+            action="maintenance.execute"
             className={button}
             onClick={() => {
               setMaintenance(!maintenance)
@@ -34,9 +38,10 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
             }}
           >
             {t('Maintenance', 'Maintenance')} : {maintenance ? 'ON' : 'OFF'}
-          </button>
+          </PermissionButton>
 
-          <button
+          <PermissionButton
+            action="maintenance.execute"
             className={button}
             disabled={maintenance}
             onClick={() =>
@@ -51,7 +56,7 @@ export default function MaintenancePage({ model }: { model: DemoState }) {
             }
           >
             {t('Optimiser la base', 'Optimize database')}
-          </button>
+          </PermissionButton>
         </div>
         <p className="mt-6 text-xs text-slate-500">
           {t(

@@ -1,3 +1,5 @@
+import { useAccess } from '../access/context'
+import { useProtectedState } from '../access/useProtectedState'
 import { useRef, useState } from 'react'
 export type HotspotTab = 'sessions' | 'vouchers' | 'subscribers'
 export type Profile = '1' | '5' | '10'
@@ -6,7 +8,9 @@ export type HotspotAction = { kind: 'disconnect' | 'revoke' | 'subscriber'; id: 
 const profiles: Profile[] = ['1', '5', '10']
 const durations: Duration[] = ['1h', '24h', '7d']
 export function useHotspot() {
-  const [sessions, setSessions] = useState(
+  const access = useAccess()
+  const [sessions, setSessions] = useProtectedState(
+    'network.manage',
     Array.from({ length: 8 }, (_, i) => ({
       id: i + 1,
       subscriber: (i % 3) + 1,
@@ -16,12 +20,12 @@ export function useHotspot() {
       active: true,
     })),
   )
-  const [subscribers, setSubscribers] = useState([
+  const [subscribers, setSubscribers] = useProtectedState('network.manage', [
     { id: 1, alias: 'demo-alex', enabled: true },
     { id: 2, alias: 'demo-sam', enabled: true },
     { id: 3, alias: 'demo-team', enabled: true },
   ])
-  const [vouchers, setVouchers] = useState([
+  const [vouchers, setVouchers] = useProtectedState('network.manage', [
     {
       id: 1,
       code: 'DEMO-0001',
@@ -48,6 +52,7 @@ export function useHotspot() {
     setStatus('all')
   }
   function create() {
+    if (!access.require('network.manage')) return false
     if (creating === 'voucher') {
       if (vouchers.length >= 20 || !profiles.includes(profile) || !durations.includes(duration))
         return false
@@ -66,6 +71,7 @@ export function useHotspot() {
     return true
   }
   function confirm() {
+    if (!access.require('network.manage')) return false
     if (!action) return false
     if (action.kind === 'disconnect')
       setSessions((rows) =>

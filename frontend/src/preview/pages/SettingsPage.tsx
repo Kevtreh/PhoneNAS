@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import { useEffect, useRef, useState } from 'react'
 import Overlay from '../components/Overlay'
 import { saveBlob } from '../pdf'
@@ -65,6 +66,7 @@ export default function SettingsPage({ model }: { model: DemoState }) {
             {t('Rafraîchissement du graphe fictif', 'Synthetic graph refresh')}
             <select
               className={input}
+              disabled={!model.access.can('settings.configure')}
               value={config.intervalSeconds}
               onChange={(event) =>
                 change({
@@ -83,6 +85,7 @@ export default function SettingsPage({ model }: { model: DemoState }) {
             {t('Rétention illustrative des alertes', 'Illustrative alert retention')}
             <select
               className={input}
+              disabled={!model.access.can('settings.configure')}
               value={config.retentionDays}
               onChange={(event) =>
                 change({ retentionDays: Number(event.target.value) as DemoConfig['retentionDays'] })
@@ -111,6 +114,7 @@ export default function SettingsPage({ model }: { model: DemoState }) {
               <label key={channel} className="flex min-h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
+                  disabled={!model.access.can('settings.configure')}
                   checked={config.channels.includes(channel)}
                   onChange={(event) =>
                     change({
@@ -170,9 +174,10 @@ export default function SettingsPage({ model }: { model: DemoState }) {
               type="file"
               accept=".json,application/json"
               aria-label={t('Fichier de configuration JSON', 'JSON configuration file')}
-              disabled={busy}
+              disabled={busy || !model.access.can('settings.configure')}
               className="mt-2 block max-w-full text-xs"
               onChange={async (event) => {
+                if (!model.access.require('settings.configure')) return
                 const file = event.target.files?.[0]
                 event.target.value = ''
                 const id = ++request.current
@@ -195,7 +200,8 @@ export default function SettingsPage({ model }: { model: DemoState }) {
               }}
             />
           </label>
-          <button
+          <PermissionButton
+            action="settings.configure"
             className={button}
             onClick={() => {
               request.current++
@@ -205,7 +211,7 @@ export default function SettingsPage({ model }: { model: DemoState }) {
             }}
           >
             {t('Réinitialiser les préférences', 'Reset preferences')}
-          </button>
+          </PermissionButton>
         </div>
         {busy && (
           <p role="status" className="mt-4 text-sm">
@@ -255,7 +261,8 @@ export default function SettingsPage({ model }: { model: DemoState }) {
             >
               {t('Annuler', 'Cancel')}
             </button>
-            <button
+            <PermissionButton
+              action="settings.configure"
               className={button}
               onClick={() => {
                 request.current++
@@ -273,7 +280,7 @@ export default function SettingsPage({ model }: { model: DemoState }) {
               }}
             >
               {t('Appliquer les préférences', 'Apply preferences')}
-            </button>
+            </PermissionButton>
           </div>
         </Overlay>
       )}

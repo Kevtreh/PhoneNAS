@@ -1,3 +1,5 @@
+import AccessProvider from './access/AccessProvider'
+import RolePanel from './access/RolePanel'
 import MonitoringPage from './pages/MonitoringPage'
 import SettingsPage from './pages/SettingsPage'
 import PwaPanel from './components/PwaPanel'
@@ -12,6 +14,13 @@ import SecurityPage from './pages/SecurityPage'
 import NetworkPage from './pages/NetworkPage'
 import MaintenancePage from './pages/MaintenancePage'
 export default function Demo() {
+  return (
+    <AccessProvider>
+      <DemoContent />
+    </AccessProvider>
+  )
+}
+function DemoContent() {
   const model = useDemoState()
   const { section, english, setEnglish, notice, setNotice, online, t, labels, button } = model
   return (
@@ -59,6 +68,7 @@ export default function Demo() {
               <span className="rounded-full bg-slate-800 px-3 py-2 text-xs">AD · Demo</span>
             </div>
           </header>
+          <RolePanel english={english} />
           {model.maintenance && (
             <div
               role="status"
@@ -71,7 +81,11 @@ export default function Demo() {
                   'Simulated service actions, backups, optimization, tasks and cleanup are blocked. Viewing, preview and export remain available. This mode protects no actual system.',
                 )}
               </p>
-              <button className={`${button} mt-3`} onClick={() => model.setMaintenance(false)}>
+              <button
+                className={`${button} mt-3`}
+                disabled={!model.access.can('maintenance.execute')}
+                onClick={() => model.setMaintenance(false)}
+              >
                 {t('Quitter la maintenance simulée', 'Exit simulated maintenance')}
               </button>
             </div>

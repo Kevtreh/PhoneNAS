@@ -1,3 +1,5 @@
+import { useAccess } from '../access/context'
+import { useProtectedState } from '../access/useProtectedState'
 import { defaultConfig, type DemoConfig } from '../settings/config'
 import type { DemoAlert } from '../alerts/rules'
 import { translateKnown } from '../translations'
@@ -9,11 +11,17 @@ const graph = Array.from(
 )
 
 export function useDemoState() {
+  const access = useAccess()
   const [section, setSection] = useState<Section>('Vue d’ensemble')
   const [english, setEnglish] = useState(false)
   const [preferences, setPreferences] = useState<DemoConfig>(defaultConfig)
   const config: DemoConfig = { ...preferences, language: english ? 'en' : 'fr' }
   function applyConfig(value: DemoConfig) {
+    const restricted =
+      value.intervalSeconds !== preferences.intervalSeconds ||
+      value.retentionDays !== preferences.retentionDays ||
+      JSON.stringify(value.channels) !== JSON.stringify(preferences.channels)
+    if (restricted && !access.require('settings.configure')) return
     setPreferences(value)
     setEnglish(value.language === 'en')
   }
@@ -25,12 +33,12 @@ export function useDemoState() {
   }, [preferences.theme])
   const [notice, setNotice] = useState('')
   const [tick, setTick] = useState(0)
-  const [services, setServices] = useState([
+  const [services, setServices] = useProtectedState('services.control', [
     { name: 'phonenas-api', running: true },
     { name: 'nginx', running: true },
     { name: 'rsync-backup', running: false },
   ])
-  const [alerts, setAlerts] = useState<DemoAlert[]>([
+  const [alerts, setAlerts] = useProtectedState<DemoAlert[]>('alerts.respond', [
     {
       id: 1,
       severity: 'warning',
@@ -48,12 +56,12 @@ export function useDemoState() {
       acknowledged: false,
     },
   ])
-  const [extraPort, setExtraPort] = useState(false)
-  const [totp, setTotp] = useState(true)
-  const [sessionActive, setSessionActive] = useState(true)
-  const [backups, setBackups] = useState(3)
-  const [maintenance, setMaintenance] = useState(false)
-  const [profile, setProfile] = useState('Équilibré')
+  const [extraPort, setExtraPort] = useProtectedState('security.manage', false)
+  const [totp, setTotp] = useProtectedState('security.manage', true)
+  const [sessionActive, setSessionActive] = useProtectedState('security.manage', true)
+  const [backups, setBackups] = useProtectedState('maintenance.execute', 3)
+  const [maintenance, setMaintenance] = useProtectedState('maintenance.execute', false)
+  const [profile, setProfile] = useProtectedState('maintenance.configure', 'Équilibré')
   const [online, setOnline] = useState(navigator.onLine)
   const [events, setEvents] = useState([
     'Connexion à la démonstration',
@@ -70,6 +78,7 @@ export function useDemoState() {
     setEvents((previous) => [message, ...previous].slice(0, 12))
   }
   function runHeavy(action: () => void) {
+    if (!access.require('maintenance.execute')) return
     if (maintenance) {
       act(
         t(
@@ -122,6 +131,7 @@ export function useDemoState() {
     'min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:border-teal-400 hover:bg-slate-800 disabled:opacity-40'
   const cpu = Math.round(graph[tick % graph.length])
   return {
+    access,
     config,
     applyConfig,
     graph,

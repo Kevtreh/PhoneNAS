@@ -564,3 +564,47 @@ Livraison rapportdynamique :e2ed881, Vercel
 https://phonenas-mock-demo.vercel.app ; pagepublique récupérée/instantané#1 et
 commandesrapport servis. **CI47542613488 SUCCESS**,135tests frontend locaux réussis.
 Appliquer updatePWA si proposée ; pas de renduPDFphysique ou collecte réelle déduit.
+
+## Rôles simulés et programme complet « tout »
+
+Programme global EN COURS : [PLAN_AMELIORATIONS.md](PLAN_AMELIORATIONS.md), sans
+clôture implicite de tous les modules. Premier lot transversal : rôles mock,
+matrice et contrôles `preview/access`. Défaut admin pour compatibilité de la démo ;
+sélecteur visible permet à **tout visiteur** de devenir admin/opérateur/lecteur.
+Ce n'est pas une connexion, une protection de données réelles, un jeton ni un RBAC
+serveur. Backend existant non connecté/non modifié ; ses permissions restent
+indépendantes. Ne jamais réutiliser ce mécanisme pour autoriser des requêtes réelles.
+
+- Lecteur : consultation/navigation, previews, recherche/filtres/zoom, langue et
+  thème, exports locaux/diagnostic et captures de rapport sans mutation métier.
+- Opérateur : contrôles services, fichiers mock, réponse aux alertes et scénarios
+  d'évaluation, exécution des tâches existantes/nettoyage/backups/maintenance,
+  gestion hotspot. N'autorise pas de configurer règles/tâches/sécurité/préférences.
+- Admin : ces actions + configuration règles/tâches/profils d'énergie/sécurité et
+  import/reset/intervalles/rétention/canaux. Le rôle n'entre pas dans les JSON et
+  ne s'importe pas. Language/theme restent des réglages de présentation pour tous.
+
+`policy.ts` listefermée d'actions, unknown refuse ; PermissionButton désactive
+les mutations interdites et revérifie le rôle au clic. Gardes additionnelles dans
+helpers fichiers/hotspot, formulaires règles/tâches, scénarioalertes/runHeavy et
+dispatchsétat métier(protectedState). Contexte rôlecourant lu à la validation,
+ycompris ancienne référence et confirmation ouverte. Conditions de maintenance
+restent cumulatives ; avoir le rôle admin ne les contourne pas. Les contrôles
+annuler/fermer restent libres après rétrogradation. Les transferts mock déjà
+lancés peuvent terminer leur animation ; aucun nouveau fichier créé par ce timer.
+
+Le panneau Permissions offre matrice et test de refus **sans exécuter** ; refus
+annoncé explicitement et traduit. Contrôle interdit possède indication technique
+de permission dans title. D'autres contrôles de lecture/champ brouillon restent
+accessibles sans valider une mutation. L'état mémoire est conservé entre rôles ;
+changer de rôle ne réinitialise ni ne supprime les données mock. Reset reload
+rétablit le rôleadmin ; pas de revendication RBAC réelsecurity. Hors provider, le
+contexte par défautadmin sert les composants de démonstration autonomes/tests ;
+la racine Demo complète est toujours sous AccessProvider.
+
+Recette : rôlelecteur→services/logs/fichiers/alertes/hotspot/maintenance/paramètres,
+lecture/exports et apparence permis, mutations désactivées ; opérateur→actions
+métier autorisées mais config/règles/sécurité refusées ; admin rétablit contrôles.
+Tests couvrent toutes actionspolicy, rubriques, refusFR/EN, rétrogradationmodale,
+réactivationDOMartificielle bloquée et ancien dispatch refusé/helpers fichiers/
+hotspot. Aucun secret/env/API/backend auth réel utilisé, aucune dépendance ajoutée.

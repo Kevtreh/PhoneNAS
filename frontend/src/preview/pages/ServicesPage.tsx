@@ -1,3 +1,5 @@
+import { useProtectedState } from '../access/useProtectedState'
+import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
 import Overlay from '../components/Overlay'
 import { saveBlob } from '../pdf'
@@ -16,12 +18,15 @@ export default function ServicesPage({ model }: { model: DemoState }) {
   const [view, setView] = useState<'details' | 'logs' | 'ports'>('details')
   const [query, setQuery] = useState('')
   const [level, setLevel] = useState('all')
-  const [logs, setLogs] = useState(initialLogs)
-  const [generation, setGeneration] = useState<Record<ServiceName, number>>({
-    'phonenas-api': 0,
-    nginx: 0,
-    'rsync-backup': 0,
-  })
+  const [logs, setLogs] = useProtectedState('services.control', initialLogs)
+  const [generation, setGeneration] = useProtectedState<Record<ServiceName, number>>(
+    'services.control',
+    {
+      'phonenas-api': 0,
+      nginx: 0,
+      'rsync-backup': 0,
+    },
+  )
   const nextLog = useRef(3)
   const messages: Record<Message, string> = {
     ready: t('Service fictif prêt', 'Synthetic service ready'),
@@ -88,6 +93,7 @@ export default function ServicesPage({ model }: { model: DemoState }) {
           const name = service.name
           return (
             <article
+              aria-label={`${t('Actions du service', 'Service actions')} ${name}`}
               key={name}
               className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 py-5"
             >
@@ -104,20 +110,22 @@ export default function ServicesPage({ model }: { model: DemoState }) {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button
+                <PermissionButton
+                  action="services.control"
                   className={button}
                   disabled={model.maintenance}
                   onClick={() => change(name)}
                 >
                   {service.running ? t('Arrêter', 'Stop') : t('Démarrer', 'Start')}
-                </button>
-                <button
+                </PermissionButton>
+                <PermissionButton
+                  action="services.control"
                   className={button}
                   disabled={model.maintenance || !service.running}
                   onClick={() => change(name, true)}
                 >
                   {t('Redémarrer', 'Restart')}
-                </button>
+                </PermissionButton>
                 <button className={button} onClick={() => open(name, 'details')}>
                   {t('Détails', 'Details')}
                 </button>
@@ -272,9 +280,13 @@ export default function ServicesPage({ model }: { model: DemoState }) {
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button className={button} onClick={() => append(selected, 'sample', 'ERROR')}>
+                <PermissionButton
+                  action="services.control"
+                  className={button}
+                  onClick={() => append(selected, 'sample', 'ERROR')}
+                >
                   {t('Ajouter une erreur fictive', 'Add sample error')}
-                </button>
+                </PermissionButton>
                 <button
                   className={button}
                   disabled={!filtered.length}

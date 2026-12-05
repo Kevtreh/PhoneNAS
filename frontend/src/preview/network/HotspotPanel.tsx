@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import Overlay from '../components/Overlay'
 import { saveBlob } from '../pdf'
 import { useHotspot, type HotspotTab, type Duration, type Profile } from './useHotspot'
@@ -164,7 +165,8 @@ export function HotspotWorkspace({
             <option value="inactive">{t('Inactifs', 'Inactive')}</option>
           </select>
           {tab !== 'sessions' && (
-            <button
+            <PermissionButton
+              action="network.manage"
               className={button}
               disabled={tab === 'vouchers' ? vouchers.length >= 20 : subscribers.length >= 20}
               onClick={() => {
@@ -175,7 +177,7 @@ export function HotspotWorkspace({
               {tab === 'vouchers'
                 ? t('Créer un voucher fictif', 'Create sample voucher')
                 : t('Ajouter un abonné fictif', 'Add sample subscriber')}
-            </button>
+            </PermissionButton>
           )}
         </div>
         <div
@@ -208,14 +210,15 @@ export function HotspotWorkspace({
                     {row.megabytes} {t('Mo', 'MB')} · {label(row.active)}
                   </p>
                 </div>
-                <button
+                <PermissionButton
+                  action="network.manage"
                   className={button}
                   disabled={!row.active}
                   aria-label={`${t('Déconnecter', 'Disconnect')} ${row.device}`}
                   onClick={() => setAction({ kind: 'disconnect', id: row.id })}
                 >
                   {t('Déconnecter', 'Disconnect')}
-                </button>
+                </PermissionButton>
               </article>
             ))}
           {tab === 'vouchers' &&
@@ -233,14 +236,15 @@ export function HotspotWorkspace({
                       : t('Disponible · fictif', 'Available · synthetic')}
                   </p>
                 </div>
-                <button
+                <PermissionButton
+                  action="network.manage"
                   className={button}
                   disabled={row.revoked}
                   aria-label={`${t('Révoquer', 'Revoke')} ${row.code}`}
                   onClick={() => setAction({ kind: 'revoke', id: row.id })}
                 >
                   {t('Révoquer', 'Revoke')}
-                </button>
+                </PermissionButton>
               </article>
             ))}
           {tab === 'subscribers' &&
@@ -257,13 +261,14 @@ export function HotspotWorkspace({
                     {t('session(s)', 'session(s)')}
                   </p>
                 </div>
-                <button
+                <PermissionButton
+                  action="network.manage"
                   className={button}
                   aria-label={`${row.enabled ? t('Désactiver', 'Disable') : t('Activer', 'Enable')} ${row.alias}`}
                   onClick={() => setAction({ kind: 'subscriber', id: row.id })}
                 >
                   {row.enabled ? t('Désactiver', 'Disable') : t('Activer', 'Enable')}
-                </button>
+                </PermissionButton>
               </article>
             ))}
         </div>
@@ -301,7 +306,8 @@ export function HotspotWorkspace({
             <button className={button} onClick={() => setAction(null)}>
               {t('Annuler', 'Cancel')}
             </button>
-            <button
+            <PermissionButton
+              action="network.manage"
               className={button}
               onClick={() => {
                 if (confirm())
@@ -309,7 +315,7 @@ export function HotspotWorkspace({
               }}
             >
               {t('Confirmer la simulation', 'Confirm simulation')}
-            </button>
+            </PermissionButton>
           </div>
         </Overlay>
       )}
@@ -389,7 +395,8 @@ export function HotspotWorkspace({
               <button className={button} onClick={() => setCreating(null)}>
                 {t('Annuler', 'Cancel')}
               </button>
-              <button
+              <PermissionButton
+                action="network.manage"
                 className={button}
                 disabled={creating === 'subscriber' ? aliasError : vouchers.length >= 20}
                 onClick={() => {
@@ -400,7 +407,7 @@ export function HotspotWorkspace({
                 }}
               >
                 {t('Créer l’exemple', 'Create sample')}
-              </button>
+              </PermissionButton>
             </div>
           </div>
         </Overlay>

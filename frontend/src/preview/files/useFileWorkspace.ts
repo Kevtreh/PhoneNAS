@@ -1,3 +1,5 @@
+import { useAccess } from '../access/context'
+import { useProtectedState } from '../access/useProtectedState'
 import { demoPdfBlob, saveBlob } from '../pdf'
 import { useState, useRef, useEffect } from 'react'
 import { seed, drawing, fileName, type Item, type Place, type Action } from './data'
@@ -8,9 +10,10 @@ function invalidCharacters(value: string) {
 }
 
 export function useFileWorkspace(english: boolean, onEvent: (message: string) => void) {
+  const access = useAccess()
   const displayName = (item: Item) => fileName(item, english)
   const t = (fr: string, en: string) => (english ? en : fr)
-  const [items, setItems] = useState<Item[]>(seed)
+  const [items, setItems] = useProtectedState<Item[]>('files.write', seed)
   const [place, setPlace] = useState<Place>('files')
   const [folder, setFolder] = useState(0)
   const [grid, setGrid] = useState(true)
@@ -55,16 +58,19 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
     setSearch('')
   }
   function open(action: Action, ids: number[]) {
+    if (action !== 'preview' && !access.require('files.write')) return
     setMenu(null)
     setName(action === 'rename' ? (byId(ids[0]) ? displayName(byId(ids[0])!) : '') : '')
     setTarget(0)
     setDialog({ action, ids })
   }
   function update(ids: number[], patch: Partial<Item>) {
+    if (!access.require('files.write')) return
     setItems((rows) => rows.map((row) => (ids.includes(row.id) ? { ...row, ...patch } : row)))
     setSelected([])
   }
   function trash(ids: number[]) {
+    if (!access.require('files.write')) return
     const affected = items
       .filter((row) => ids.some((id) => inside(row.id, id)))
       .map((row) => row.id)
@@ -73,6 +79,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
     onEvent(t('Déplacé dans la corbeille fictive', 'Moved to synthetic trash'))
   }
   function restore(ids: number[]) {
+    if (!access.require('files.write')) return
     setItems((rows) =>
       rows.map((row) => {
         if (!ids.includes(row.id)) return row
@@ -123,6 +130,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
     onEvent(t('Exemple fictif téléchargé', 'Synthetic sample downloaded'))
   }
   function submit() {
+    if (!access.require('files.write')) return
     if (!dialog) return
     if (dialog.action === 'rename' || dialog.action === 'new') {
       const clean = name.trim()
@@ -253,6 +261,7 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
   return {
     english,
     displayName,
+    access,
     t,
     items,
     setItems,

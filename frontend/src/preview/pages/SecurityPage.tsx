@@ -1,3 +1,4 @@
+import PermissionButton from '../access/PermissionButton'
 import type { DemoState } from '../hooks/useDemoState'
 export default function SecurityPage({ model }: { model: DemoState }) {
   const {
@@ -29,7 +30,8 @@ export default function SecurityPage({ model }: { model: DemoState }) {
                 ? t('Écart détecté : port 8080 inattendu', 'Mismatch: unexpected port 8080')
                 : t('Ports conformes à la liste attendue', 'Ports match expected list')}
             </p>
-            <button
+            <PermissionButton
+              action="security.manage"
               className={`${button} mt-4`}
               onClick={() => {
                 setExtraPort(!extraPort)
@@ -42,7 +44,7 @@ export default function SecurityPage({ model }: { model: DemoState }) {
               }}
             >
               {t('Simuler / retirer un écart', 'Toggle mismatch scenario')}
-            </button>
+            </PermissionButton>
             <p className="mt-4 text-xs text-slate-500">
               {t(
                 'Aucune preuve de pare-feu, TLS ou VPN réel.',
@@ -52,7 +54,8 @@ export default function SecurityPage({ model }: { model: DemoState }) {
           </section>
           <section className={card}>
             <h2>{t('Authentification et sessions', 'Authentication & sessions')}</h2>
-            <button
+            <PermissionButton
+              action="security.manage"
               className={`${button} my-4`}
               onClick={() => {
                 setTotp(!totp)
@@ -60,10 +63,11 @@ export default function SecurityPage({ model }: { model: DemoState }) {
               }}
             >
               2FA : {totp ? 'ON' : 'OFF'}
-            </button>
+            </PermissionButton>
             <div className="flex items-center justify-between gap-3 text-sm">
               <span>Firefox · Demo {sessionActive ? '●' : '○'}</span>
-              <button
+              <PermissionButton
+                action="security.manage"
                 className={button}
                 disabled={!sessionActive}
                 onClick={() => {
@@ -72,7 +76,7 @@ export default function SecurityPage({ model }: { model: DemoState }) {
                 }}
               >
                 {t('Révoquer', 'Revoke')}
-              </button>
+              </PermissionButton>
             </div>
           </section>
           <section className={card}>
@@ -81,7 +85,8 @@ export default function SecurityPage({ model }: { model: DemoState }) {
               {backups} snapshots · Restic · {t('simulés uniquement', 'simulated only')}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button
+              <PermissionButton
+                action="maintenance.execute"
                 className={button}
                 disabled={model.maintenance || backups >= 20}
                 onClick={() => {
@@ -97,8 +102,9 @@ export default function SecurityPage({ model }: { model: DemoState }) {
                 }}
               >
                 {t('Sauvegarder', 'Back up')}
-              </button>
-              <button
+              </PermissionButton>
+              <PermissionButton
+                action="maintenance.execute"
                 className={button}
                 disabled={model.maintenance}
                 onClick={() =>
@@ -113,7 +119,7 @@ export default function SecurityPage({ model }: { model: DemoState }) {
                 }
               >
                 {t('Tester la restauration', 'Test restore')}
-              </button>
+              </PermissionButton>
             </div>
           </section>
           <section className={card}>

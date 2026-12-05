@@ -1,8 +1,11 @@
+import { useAccess } from '../access/context'
+import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
 import RulesPanel from '../alerts/RulesPanel'
 import { evaluateRule, severities, type Rule, type Severity } from '../alerts/rules'
 import type { DemoState } from '../hooks/useDemoState'
 export default function AlertsPage({ model }: { model: DemoState }) {
+  const access = useAccess()
   const { section, localize, alerts, setAlerts, t, act, card, button, english } = model
   const nextId = useRef(3)
   const [query, setQuery] = useState('')
@@ -28,6 +31,7 @@ export default function AlertsPage({ model }: { model: DemoState }) {
         .includes(query.trim().toLowerCase()),
   )
   function scenario(rule: Rule, value: number, elapsed: number) {
+    if (!access.require('alerts.respond')) return
     const evaluation = evaluateRule(rule, value, elapsed)
     if (evaluation === 'trigger') {
       const id = nextId.current++
@@ -74,7 +78,8 @@ export default function AlertsPage({ model }: { model: DemoState }) {
       <section className={card}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2>{t('Centre de notifications', 'Notification center')}</h2>
-          <button
+          <PermissionButton
+            action="alerts.respond"
             className={button}
             onClick={() => {
               const id = nextId.current++
@@ -101,7 +106,7 @@ export default function AlertsPage({ model }: { model: DemoState }) {
             }}
           >
             {t('Tester une alerte', 'Test alert')}
-          </button>
+          </PermissionButton>
         </div>
         <p className="mb-4 text-xs text-slate-500">
           {t(
@@ -176,7 +181,8 @@ export default function AlertsPage({ model }: { model: DemoState }) {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <PermissionButton
+                action="alerts.respond"
                 className={button}
                 disabled={alert.acknowledged || alert.resolved}
                 onClick={() => {
@@ -191,8 +197,9 @@ export default function AlertsPage({ model }: { model: DemoState }) {
                 {alert.acknowledged
                   ? t('Acquittée', 'Acknowledged')
                   : t('Acquitter', 'Acknowledge')}
-              </button>
-              <button
+              </PermissionButton>
+              <PermissionButton
+                action="alerts.respond"
                 className={button}
                 disabled={alert.resolved}
                 onClick={() => {
@@ -205,7 +212,7 @@ export default function AlertsPage({ model }: { model: DemoState }) {
                 }}
               >
                 {alert.resolved ? t('Résolue', 'Resolved') : t('Résoudre', 'Resolve')}
-              </button>
+              </PermissionButton>
             </div>
           </article>
         ))}

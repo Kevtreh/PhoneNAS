@@ -1,3 +1,6 @@
+import { useAccess } from '../access/context'
+import { useProtectedState } from '../access/useProtectedState'
+import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
 import Overlay from '../components/Overlay'
 import {
@@ -26,7 +29,8 @@ export default function RulesPanel({
   onDisable: (id: number) => void
 }) {
   const t = (fr: string, en: string) => (english ? en : fr)
-  const [rules, setRules] = useState<Rule[]>([
+  const access = useAccess()
+  const [rules, setRules] = useProtectedState<Rule[]>('alerts.configure', [
     {
       id: 1,
       metric: 'battery-temperature',
@@ -91,9 +95,14 @@ export default function RulesPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2>{t('Règles à seuil simulées', 'Simulated threshold rules')}</h2>
-        <button className={button} disabled={rules.length >= 10} onClick={() => setCreating(true)}>
+        <PermissionButton
+          action="alerts.configure"
+          className={button}
+          disabled={rules.length >= 10}
+          onClick={() => setCreating(true)}
+        >
           {t('Ajouter une règle', 'Add rule')}
-        </button>
+        </PermissionButton>
       </div>
       <p className="my-4 text-xs text-amber-200">
         {t(
@@ -118,7 +127,8 @@ export default function RulesPanel({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <PermissionButton
+                action="alerts.configure"
                 className={button}
                 aria-label={`${t('Basculer la règle', 'Toggle rule')} ${rule.id}`}
                 aria-pressed={rule.enabled}
@@ -132,8 +142,9 @@ export default function RulesPanel({
                 }}
               >
                 {rule.enabled ? t('Mettre en pause', 'Pause') : t('Activer', 'Enable')}
-              </button>
-              <button
+              </PermissionButton>
+              <PermissionButton
+                action="alerts.respond"
                 className={button}
                 disabled={!rule.enabled}
                 aria-label={`${t('Tester la règle', 'Test rule')} ${rule.id}`}
@@ -145,7 +156,7 @@ export default function RulesPanel({
                 }}
               >
                 {t('Tester le scénario', 'Test scenario')}
-              </button>
+              </PermissionButton>
             </div>
           </article>
         ))}
@@ -161,6 +172,7 @@ export default function RulesPanel({
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault()
+              if (!access.require('alerts.configure')) return
               if (!valid) return
               const id = nextId.current++
               setRules((rows) => [...rows, { ...draft, id, enabled: true }])
@@ -249,9 +261,9 @@ export default function RulesPanel({
               <button type="button" className={button} onClick={() => setCreating(false)}>
                 {t('Annuler', 'Cancel')}
               </button>
-              <button className={button} disabled={!valid}>
+              <PermissionButton action="alerts.configure" className={button} disabled={!valid}>
                 {t('Créer la règle fictive', 'Create synthetic rule')}
-              </button>
+              </PermissionButton>
             </div>
           </form>
         </Overlay>
@@ -274,7 +286,7 @@ export default function RulesPanel({
             className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault()
-              if (!testValid) return
+              if (!access.require('alerts.respond') || !testValid) return
               const evaluation = evaluateRule(testing, Number(value), Number(elapsed))
               onScenario(testing, Number(value), Number(elapsed))
               setResult(
@@ -324,9 +336,9 @@ export default function RulesPanel({
             <p role="status" className="text-sm text-teal-300">
               {result}
             </p>
-            <button className={button} disabled={!testValid}>
+            <PermissionButton action="alerts.respond" className={button} disabled={!testValid}>
               {t('Évaluer sans envoi', 'Evaluate without sending')}
-            </button>
+            </PermissionButton>
           </form>
         </Overlay>
       )}
