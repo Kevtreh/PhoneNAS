@@ -1,10 +1,9 @@
 import type { DemoState } from '../hooks/useDemoState'
 export default function OverviewPage({ model }: { model: DemoState }) {
-  const { localize, graph, section, period, setPeriod, events, t, download, card, button, cpu } =
-    model
+  const { localize, graph, section, events, t, download, card, button, cpu } = model
   return (
     <>
-      {(section === 'Vue d’ensemble' || section === 'Monitoring') && (
+      {section === 'Vue d’ensemble' && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
@@ -44,36 +43,15 @@ export default function OverviewPage({ model }: { model: DemoState }) {
             <section className={`${card} xl:col-span-2`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-medium">{t('Activité système', 'System activity')}</h2>
-                <div className="flex gap-1">
-                  {['1 h', '24 h', '7 j', '30 j'].map((value) => (
-                    <button
-                      className={`${button} ${period === value ? 'text-teal-300' : ''}`}
-                      key={
-                        value === '7 j'
-                          ? t('7 j', '7 d')
-                          : value === '30 j'
-                            ? t('30 j', '30 d')
-                            : value
-                      }
-                      onClick={() => setPeriod(value)}
-                    >
-                      {value === '7 j'
-                        ? t('7 j', '7 d')
-                        : value === '30 j'
-                          ? t('30 j', '30 d')
-                          : value}
-                    </button>
-                  ))}
-                </div>
+                <button className={button} onClick={() => model.setSection('Monitoring')}>
+                  {t('Explorer dans Monitoring', 'Explore in Monitoring')}
+                </button>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                CPU ·{' '}
-                {period === '7 j'
-                  ? t('7 j', '7 d')
-                  : period === '30 j'
-                    ? t('30 j', '30 d')
-                    : period}{' '}
-                · {t('historique synthétique', 'synthetic history')}
+                {t(
+                  'CPU · illustration synthétique fixe, pas un historique collecté. Monitoring propose une exploration distincte.',
+                  'CPU · fixed synthetic illustration, not collected history. Monitoring offers a separate exploration.',
+                )}
               </p>
               <svg
                 viewBox="0 0 600 180"
@@ -91,13 +69,11 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                   <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#1e293b" />
                 ))}
                 <path
-                  d={`M0,180 ${graph.map((v, i) => `L${(i * 600) / 47},${170 - v * (period === '1 h' ? 2 : 2.6)}`).join(' ')} L600,180Z`}
+                  d={`M0,180 ${graph.map((v, i) => `L${(i * 600) / 47},${170 - v * 2.6}`).join(' ')} L600,180Z`}
                   fill="url(#area)"
                 />
                 <polyline
-                  points={graph
-                    .map((v, i) => `${(i * 600) / 47},${170 - v * (period === '1 h' ? 2 : 2.6)}`)
-                    .join(' ')}
+                  points={graph.map((v, i) => `${(i * 600) / 47},${170 - v * 2.6}`).join(' ')}
                   fill="none"
                   stroke="#2dd4bf"
                   strokeWidth="2.5"

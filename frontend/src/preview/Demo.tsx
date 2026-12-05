@@ -1,3 +1,4 @@
+import MonitoringPage from './pages/MonitoringPage'
 import SettingsPage from './pages/SettingsPage'
 import PwaPanel from './components/PwaPanel'
 import Sidebar from './components/Sidebar'
@@ -87,6 +88,7 @@ export default function Demo() {
             </div>
           )}
           <OverviewPage model={model} />
+          <MonitoringPage model={model} />
           <ServicesPage model={model} />
           <FilesPage model={model} />
           <AlertsPage model={model} />

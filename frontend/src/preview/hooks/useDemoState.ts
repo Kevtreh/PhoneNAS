@@ -54,7 +54,6 @@ export function useDemoState() {
   const [backups, setBackups] = useState(3)
   const [maintenance, setMaintenance] = useState(false)
   const [profile, setProfile] = useState('Équilibré')
-  const [period, setPeriod] = useState('24 h')
   const [online, setOnline] = useState(navigator.onLine)
   const [events, setEvents] = useState([
     'Connexion à la démonstration',
@@ -151,8 +150,6 @@ export function useDemoState() {
     setMaintenance,
     profile,
     setProfile,
-    period,
-    setPeriod,
     online,
     events,
     t,

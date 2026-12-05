@@ -129,3 +129,13 @@ stop retire le port du scénario. Pas de tail tempsréel, capteur/proc/commande,
 healthcheck/auto-réparation, enregistrement de nouveau service ou scan réseau.
 Durée statique et logs synthétiques explicites ; backend existant non modifié.
 Prochaine priorité : distinguer Monitoring de Vue d'ensemble puis rapport dynamique.
+
+## Suivi du lot Monitoring (après audit)
+
+A12 renforcé **mock** : page Monitoring distincte, sixmétriques/quatrepériodes,
+48points déterministes, zoom12/24/48 et déplacement, statistiques/tableau alternatif
+et CSV même sélection. Données manquantes traitées sans zéro/interpolation.
+Overview garde synthèse/illustrationCPU avec accès à l'exploration, anciens
+sélecteurs de période décoratifs retirés. Pas de collecte réelle ni exhaustivité
+A01–A12, synchronisation entre simulations ou conformitéWCAGAA revendiquées.
+Prochain lot recommandé : rapport dynamique à partir d'un instantané de donnéesmock.

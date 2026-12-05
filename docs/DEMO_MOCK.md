@@ -479,3 +479,35 @@ Livraison services :1c1bfec, Vercel
 https://phonenas-mock-demo.vercel.app ; page publique récupérée avec PID/durées et
 Détails/Logs. **CI47525635440 SUCCESS**,125tests frontend locaux réussis. Appliquer
 updatePWA si proposée ; aucun test physique/OS réel déduit.
+
+## Monitoring distinct de la synthèse
+
+MonitoringPage est désormais séparé de OverviewPage et conserve sa sélection en
+mémoire entre rubriques. Synthèse garde cartes/santé/activité et illustrationCPU
+fixe, explicitement non collectée ; ses anciens boutons de période décoratifs
+sont remplacés par un lien vers Monitoring. Le timer configurable anime uniquement
+la carteCPU synthétique, pas un historique réel ni les séries Monitoring fixes.
+
+Monitoring : CPU, mémoire utilisée, stockage utilisé, niveau batterie, température
+batterie et débitdescendant.48points déterministes par métrique et période
+1h/24h/7j/30j ; temps relatifs en secondes à un instantfictifT0, aucune date actuelle
+ni mesure/capteur/API/provider. Fenêtre zoom48/24/12points, premier point au clavier
+via slider borné, clamp lors d'agrandissement. Courbe/statistiques/tableau/CSV
+utilisent exactement la sélection. Min/moyenne/max excluent les valeurs absentes.
+Température contient des lacunes ; bouton scénario capteur indisponible rend tous
+les pointsnull. Pas de substitution0, courbes scindées aux lacunes, points isolés
+visibles. Si tout est absent, statistiques indisponibles et message dédié.
+
+Tableau alternatif activable : en-têtes/légende/n°point/offsetT0/valeur(unité) ;
+scroll clavier, maximum48lignes. CSV local de la sélection : mode=synthetic,
+metric/period/offset_seconds/value/availability ; vide+unavailable aux lacunes,
+pas de texte utilisateur/identifiant. Échelles graphiques fixes par métrique,
+pas de vrai agrégat historique/zoomcontinu ou collecte à la volée. Les valeurs
+Monitoring ne sont pas synchronisées aux cartes synthétiques/alertes/rapports.
+FR/EN/clair-sombre, pas de conformitéWCAGAA physique exhaustive déduite des tests.
+
+Recette : Overview→Explorer dans Monitoring ; choisir métrique/période, zoom12 et
+déplacer premier point, comparer tableau/CSV ; agrandir zoom48(clamp) ; choisir
+température puis scénario indisponible ; revenir après navigation/langue et
+vérifier préservation. Tests : bornes/déterminisme/périodes, lacunes/stats/CSV,
+absencefetch/distinction synthèse, zoom/clamp/tableau/persistance, indisponible/EN.
