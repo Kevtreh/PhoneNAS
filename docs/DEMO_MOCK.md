@@ -473,3 +473,9 @@ exemple erreur puis vérifier filtre et borne50 ; fermer, stop/start/restart et
 vérifier PID/durée/ports/logs ; revenir après autre rubrique ; consulter pendant
 maintenance (actions lourdes bloquées). Tests : listefermée/ports/absencefetch,
 mutations cohérentes/persistance, filtres/vide/borne50, export+revocation, batch/EN.
+
+Livraison services :1c1bfec, Vercel
+`dpl_3ZLV3ycNgu7HqPjR9YiFM7bCupnt` **READY/PROMOTED**22,293s,
+https://phonenas-mock-demo.vercel.app ; page publique récupérée avec PID/durées et
+Détails/Logs. **CI47525635440 SUCCESS**,125tests frontend locaux réussis. Appliquer
+updatePWA si proposée ; aucun test physique/OS réel déduit.
