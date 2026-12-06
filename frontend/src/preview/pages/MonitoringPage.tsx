@@ -1,3 +1,4 @@
+import MetricChart from '../components/MetricChart'
 import SystemDetails from '../monitoring/SystemDetails'
 import LoadScenario from '../monitoring/LoadScenario'
 import { useState } from 'react'
@@ -5,7 +6,6 @@ import {
   metrics,
   periods,
   sampleSeries,
-  segments,
   seriesCsv,
   summarize,
   type Metric,
@@ -36,8 +36,6 @@ export default function MonitoringPage({ model }: { model: DemoState }) {
     value === null
       ? t('Indisponible', 'Unavailable')
       : `${value.toLocaleString(english ? 'en-GB' : 'fr-FR')} ${metadata.unit}`
-  const x = (index: number) => ((index - start) * 600) / Math.max(1, points.length - 1)
-  const y = (value: number) => 160 - (value / metadata.max) * 140
   return (
     <div hidden={section !== 'Monitoring'} className="space-y-5">
       <section className={card}>
@@ -171,57 +169,14 @@ export default function MonitoringPage({ model }: { model: DemoState }) {
             ))}
           </dl>
           {stats.available ? (
-            <svg
-              viewBox="0 0 640 200"
-              role="img"
-              aria-label={`${t('Courbe fictive', 'Synthetic chart')} · ${label} · ${periodLabel(period)}`}
-              className="my-5 w-full"
-            >
-              <title>
-                {label} · {metadata.unit}
-              </title>
-              <desc>
-                {t(
-                  'Résumé chiffré et tableau alternatif disponibles sous le graphique.',
-                  'Numeric summary and alternative table available below the chart.',
-                )}
-              </desc>
-              {[0, metadata.max / 2, metadata.max].map((value) => (
-                <g key={value}>
-                  <line x1={30} x2={630} y1={y(value)} y2={y(value)} stroke="#64748b" />
-                  <text x={0} y={y(value) + 4} fontSize={10} fill="currentColor">
-                    {value}
-                  </text>
-                </g>
-              ))}
-              {segments(points).map((group, index) => (
-                <g key={index}>
-                  <polyline
-                    points={group
-                      .map((point) => `${30 + x(point.index)},${y(point.value!)}`)
-                      .join(' ')}
-                    stroke="#0d9488"
-                    strokeWidth={2.5}
-                    fill="none"
-                  />
-                  {group.map((point) => (
-                    <circle
-                      key={point.index}
-                      cx={30 + x(point.index)}
-                      cy={y(point.value!)}
-                      r={2.5}
-                      fill="#0d9488"
-                    />
-                  ))}
-                </g>
-              ))}
-              <text x={30} y={190} fontSize={11} fill="currentColor">
-                T0 {points[0].offsetSeconds} s
-              </text>
-              <text x={630} y={190} textAnchor="end" fontSize={11} fill="currentColor">
-                T0 {points[points.length - 1].offsetSeconds} s
-              </text>
-            </svg>
+            <MetricChart
+              points={points}
+              max={metadata.max}
+              unit={metadata.unit}
+              label={`${t('Courbe fictive', 'Synthetic chart')} · ${label} · ${periodLabel(period)}`}
+              startLabel={`T0 ${points[0].offsetSeconds} s`}
+              endLabel={`T0 ${points[points.length - 1].offsetSeconds} s`}
+            />
           ) : (
             <p
               role="status"

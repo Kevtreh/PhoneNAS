@@ -1,3 +1,5 @@
+import UsageMeter from '../components/UsageMeter'
+import MetricChart from '../components/MetricChart'
 import type { DemoState } from '../hooks/useDemoState'
 export default function OverviewPage({ model }: { model: DemoState }) {
   const { localize, graph, section, events, t, download, card, button, cpu } = model
@@ -44,18 +46,14 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                 t('Stockage', 'Storage'),
                 t('84 / 128 Go', '84 / 128 GB'),
                 t('44 Go disponibles', '44 GB available'),
-                66,
+                (84 / 128) * 100,
               ],
               [t('Batterie', 'Battery'), '82 %', t('36,4 °C · USB-C', '36.4 °C · USB-C'), 82],
             ].map(([title, value, detail, progress]) => (
               <div className={card} key={title}>
                 <p className="text-sm text-slate-400">{title}</p>
                 <p className="mt-4 text-2xl font-semibold text-white">{value}</p>
-                <div className="my-4 h-1.5 rounded-full bg-slate-800">
-                  <svg viewBox="0 0 100 4" className="h-full w-full" aria-hidden="true">
-                    <rect width={Number(progress)} height="4" rx="2" fill="#2dd4bf" />
-                  </svg>
-                </div>
+                <UsageMeter label={String(title)} value={Number(progress)} />
                 <p className="text-xs text-slate-500">{detail}</p>
               </div>
             ))}
@@ -74,32 +72,14 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                   'CPU · fixed synthetic illustration, not collected history. Monitoring offers a separate exploration.',
                 )}
               </p>
-              <svg
-                viewBox="0 0 600 180"
-                role="img"
-                aria-label={t('Courbe CPU simulée', 'Simulated CPU chart')}
-                className="my-6 w-full"
-              >
-                <defs>
-                  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2dd4bf" stopOpacity=".3" />
-                    <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {[30, 80, 130, 175].map((y) => (
-                  <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#1e293b" />
-                ))}
-                <path
-                  d={`M0,180 ${graph.map((v, i) => `L${(i * 600) / 47},${170 - v * 2.6}`).join(' ')} L600,180Z`}
-                  fill="url(#area)"
-                />
-                <polyline
-                  points={graph.map((v, i) => `${(i * 600) / 47},${170 - v * 2.6}`).join(' ')}
-                  fill="none"
-                  stroke="#2dd4bf"
-                  strokeWidth="2.5"
-                />
-              </svg>
+              <MetricChart
+                points={graph.map((value, index) => ({ index, offsetSeconds: index, value }))}
+                max={100}
+                unit="%"
+                label={t('Courbe CPU simulée', 'Simulated CPU chart')}
+                startLabel={t('Échantillon 1', 'Sample 1')}
+                endLabel={t('Échantillon 48', 'Sample 48')}
+              />
               <details className="mb-4">
                 <summary className="cursor-pointer rounded-lg p-3">
                   {t('Tableau de l’illustration CPU', 'CPU illustration table')}
