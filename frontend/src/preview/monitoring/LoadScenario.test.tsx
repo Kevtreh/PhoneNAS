@@ -19,7 +19,7 @@ describe('Lecture mock et séparation des vues', () => {
     )
     click('Simuler un échec de lecture')
     expect(screen.getByRole('alert')).toHaveTextContent('Aucune donnée')
-    expect(screen.queryByText('Exporter sélection')).not.toBeInTheDocument()
+    expect(screen.getByText('Exporter sélection')).not.toBeVisible()
     click('Réessayer la lecture')
     expect(screen.getByRole('status')).toHaveTextContent('Chargement')
     expect(screen.getByRole('button', { name: 'Recharger les échantillons' })).toBeDisabled()
@@ -29,6 +29,8 @@ describe('Lecture mock et séparation des vues', () => {
   })
   it('annule le timer au changement de scénario et au démontage, traduit les refus', () => {
     vi.useFakeTimers()
+    const scheduled = vi.spyOn(window, 'setTimeout')
+    const cleared = vi.spyOn(window, 'clearTimeout')
     const view = render(
       <LoadScenario english>
         <p>samples</p>
@@ -41,8 +43,10 @@ describe('Lecture mock et séparation des vues', () => {
     click('Cancel and return to samples')
     expect(screen.getByText('samples')).toBeVisible()
     click('Reload samples')
+    const timerIndex = scheduled.mock.calls.map((call) => call[1]).lastIndexOf(600)
+    const pendingRead = scheduled.mock.results[timerIndex].value
     view.unmount()
-    expect(vi.getTimerCount()).toBe(0)
+    expect(cleared).toHaveBeenCalledWith(pendingRead)
   })
   it('oriente le focus sur le titre après navigation, conserve sélection et explique les sources distinctes', () => {
     render(<Demo />)

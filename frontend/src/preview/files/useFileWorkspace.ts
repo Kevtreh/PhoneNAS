@@ -26,14 +26,21 @@ export function useFileWorkspace(english: boolean, onEvent: (message: string) =>
   const [name, setName] = useState('')
   const [target, setTarget] = useState(0)
   const [expires, setExpires] = useState('24 h')
-  const [transfers, setTransfers] = useState<{ id: number; progress: number }[]>([])
+  const [transfers, setTransfers] = useState<
+    { id: number; progress: number; state?: 'running' | 'paused' | 'failed' }[]
+  >([])
   const nextId = useRef(10)
   useEffect(() => {
-    if (!transfers.some((row) => row.progress < 100)) return
+    if (!transfers.some((row) => row.progress < 100 && (!row.state || row.state === 'running')))
+      return
     const timer = window.setInterval(
       () =>
         setTransfers((rows) =>
-          rows.map((row) => ({ ...row, progress: Math.min(100, row.progress + 25) })),
+          rows.map((row) =>
+            row.state === 'paused' || row.state === 'failed'
+              ? row
+              : { ...row, progress: Math.min(100, row.progress + 25) },
+          ),
         ),
       450,
     )

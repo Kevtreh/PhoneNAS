@@ -50,3 +50,9 @@ L'état mock et la langue sont réinitialisés au rechargement. Pas de preuve
 physique Android/iOS revendiquée. Procédure/architecture/recette/rollback PWA :
 [docs/DEMO_MOCK.md](docs/DEMO_MOCK.md). Ne pas utiliser cette démo pour administrer
 un téléphone réel ni déployer son service worker sur une origine NAS sensible.
+
+### Améliorations de la démo mock
+
+État consolidé et limites : [recette des lots restants](docs/RECETTE_LOTS_RESTANTS.md).
+Périmètre complet : [plan des améliorations](docs/PLAN_AMELIORATIONS.md).
+Les preuves et statuts restent dans [SUIVI_PROJET.md](SUIVI_PROJET.md).

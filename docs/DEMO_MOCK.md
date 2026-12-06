@@ -618,3 +618,16 @@ réseau ; analyse/CSV masqués pendant attente/échec. Capteur indisponible rest
 un scénario de lacunes distinct. Focus titre après navigation, retour déclencheur
 pour Échap sans navigation ; tableau alternatif de l'illustration CPU ajouté.
 Contraste texte secondaire sombre renforcé ; pas de revendication WCAG exhaustive.
+
+## Lots2–7 : extensions transversales et métier
+
+Voir [RECETTE_LOTS_RESTANTS.md](RECETTE_LOTS_RESTANTS.md) pour tous les scénarios,
+limites et preuves courantes. Alertesédition/suppression/politiquesT0/actionsfermées,
+servicespannes/réparation3cycles,maintenancepurge/optimisation/profilCPU+timer,
+fichierstransfertreprise/checkpointcatalogue/médiaschématique,14métriquesetdétails,
+cohérencesession+historiquerapports8captures,hotspot6intervalles,capacitésglobales.
+Les états de lecture locaux n'effacent plus les enfants : règles/catalogue/essais
+restent montés masqués pendant erreur/chargement. Aucun fournisseur réel appelé.
+Axe-core est une dépendance de développement uniquement : audit noms/structure
+sur36combinaisonsrubrique/langue/thème, pas de contrôle de contraste rendu jsdom.
+**Programme EN COURS** pour réserves explicites de revue visuelle/accessibilité.

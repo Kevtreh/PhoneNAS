@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 type State = 'ready' | 'loading' | 'error'
 /** Local scenario only: no transport, retry loop or stale result while loading. */
@@ -11,12 +11,26 @@ export default function LoadScenario({
 }) {
   const [state, setState] = useState<State>('ready')
   const [attempt, setAttempt] = useState(0)
+  const reload = useRef<HTMLButtonElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const retry = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
   const t = (fr: string, en: string) => (english ? en : fr)
   useEffect(() => {
     if (state !== 'loading') return
-    const timer = window.setTimeout(() => setState('ready'), 600)
+    const timer = window.setTimeout(() => {
+      restoreFocus.current = document.activeElement === cancel.current
+      setState('ready')
+    }, 600)
     return () => window.clearTimeout(timer)
   }, [state, attempt])
+  useEffect(() => {
+    if (state === 'ready' && restoreFocus.current) {
+      reload.current?.focus()
+      restoreFocus.current = false
+    }
+    if (state === 'loading' && document.activeElement === document.body) cancel.current?.focus()
+  }, [state])
   const button = 'min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm'
   return (
     <>
@@ -35,6 +49,7 @@ export default function LoadScenario({
         </button>
         <button
           className={button}
+          ref={reload}
           disabled={state === 'loading'}
           onClick={() => {
             setAttempt((n) => n + 1)
@@ -45,8 +60,10 @@ export default function LoadScenario({
         </button>
         {state === 'error' && (
           <button
+            ref={retry}
             className={button}
             onClick={() => {
+              if (document.activeElement === retry.current) cancel.current?.focus()
               setAttempt((n) => n + 1)
               setState('loading')
             }}
@@ -55,12 +72,27 @@ export default function LoadScenario({
           </button>
         )}
         {state !== 'ready' && (
-          <button className={button} onClick={() => setState('ready')}>
+          <button
+            ref={cancel}
+            className={button}
+            onClick={() => {
+              restoreFocus.current = true
+              setState('ready')
+            }}
+          >
             {t('Annuler et revenir aux échantillons', 'Cancel and return to samples')}
           </button>
         )}
       </fieldset>
       <div aria-live="polite" aria-atomic="true">
+        {state === 'ready' && attempt > 0 && (
+          <p className="p-3">
+            {t(
+              'Échantillons fictifs disponibles. Aucun connecteur réel utilisé.',
+              'Synthetic samples available. No actual connector used.',
+            )}
+          </p>
+        )}
         {state === 'error' && (
           <p role="alert" className="rounded-xl border border-amber-700 p-4">
             {t(
@@ -75,7 +107,9 @@ export default function LoadScenario({
           </p>
         )}
       </div>
-      <div aria-busy={state === 'loading'}>{state === 'ready' && children}</div>
+      <div aria-busy={state === 'loading'}>
+        <div hidden={state !== 'ready'}>{children}</div>
+      </div>
     </>
   )
 }

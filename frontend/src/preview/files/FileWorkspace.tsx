@@ -1,3 +1,5 @@
+import RecoveryPanel from './RecoveryPanel'
+import MediaPanel from './MediaPanel'
 import PermissionButton from '../access/PermissionButton'
 import { ChevronRight, Folder, Grid2X2, HardDrive, List, Search, Upload, X } from 'lucide-react'
 import FileCard from './FileCard'
@@ -288,6 +290,8 @@ export default function FileWorkspace({
               <FileCard key={item.id} item={item} model={model} />
             ))}
           </div>
+          <RecoveryPanel model={model} />
+          <MediaPanel english={english} />
           {transfers.length > 0 && (
             <section
               aria-label={t('Transferts simulés', 'Simulated transfers')}
@@ -308,8 +312,56 @@ export default function FileWorkspace({
                     {byId(row.id) ? displayName(byId(row.id)!) : t('Exemple', 'Sample')} ·{' '}
                     {row.progress}%
                   </p>
+                  <p aria-live="polite">
+                    {row.state === 'failed'
+                      ? t('Interrompu : échec simulé', 'Interrupted: simulated failure')
+                      : row.state === 'paused'
+                        ? t('En pause', 'Paused')
+                        : row.progress >= 100
+                          ? t('Terminé', 'Completed')
+                          : t('En cours', 'Running')}
+                  </p>
+                  {row.progress < 100 && (
+                    <div className="flex flex-wrap gap-2">
+                      <PermissionButton
+                        action="files.write"
+                        className={btn}
+                        onClick={() =>
+                          setTransfers((rows) =>
+                            rows.map((r) =>
+                              r.id === row.id
+                                ? {
+                                    ...r,
+                                    state:
+                                      r.state === 'paused' || r.state === 'failed'
+                                        ? 'running'
+                                        : 'paused',
+                                  }
+                                : r,
+                            ),
+                          )
+                        }
+                      >
+                        {row.state === 'paused' || row.state === 'failed'
+                          ? t('Reprendre le transfert', 'Resume transfer')
+                          : t('Suspendre le transfert', 'Pause transfer')}
+                      </PermissionButton>
+                      <PermissionButton
+                        action="files.write"
+                        className={btn}
+                        disabled={row.state === 'failed'}
+                        onClick={() =>
+                          setTransfers((rows) =>
+                            rows.map((r) => (r.id === row.id ? { ...r, state: 'failed' } : r)),
+                          )
+                        }
+                      >
+                        {t('Simuler une interruption', 'Simulate interruption')}
+                      </PermissionButton>
+                    </div>
+                  )}
                   <progress
-                    aria-label={`Transfert ${row.id}`}
+                    aria-label={`${t('Transfert', 'Transfer')} ${row.id}`}
                     max="100"
                     value={row.progress}
                     className="mt-1 h-1 w-full accent-teal-400"

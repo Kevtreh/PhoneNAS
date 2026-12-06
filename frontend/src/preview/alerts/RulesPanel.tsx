@@ -2,6 +2,7 @@ import { useAccess } from '../access/context'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
+import { stepRule, initialRuntime, type Runtime, type Outcome } from './engine'
 import Overlay from '../components/Overlay'
 import {
   evaluateRule,
@@ -23,9 +24,11 @@ export default function RulesPanel({
   english,
   onScenario,
   onDisable,
+  sessionValues,
 }: {
   english: boolean
-  onScenario: (rule: Rule, value: number, elapsed: number) => void
+  sessionValues?: Record<Metric, number>
+  onScenario: (rule: Rule, value: number, elapsed: number, outcome?: string) => void
   onDisable: (id: number) => void
 }) {
   const t = (fr: string, en: string) => (english ? en : fr)
@@ -42,6 +45,17 @@ export default function RulesPanel({
     },
   ])
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
+  const [advanced, setAdvanced] = useState({
+    cooldown: '0',
+    hysteresis: '0',
+    silenceStart: '0',
+    silenceEnd: '0',
+    action: 'record' as 'record' | 'backup',
+  })
+  const runtime = useRef<Record<number, Runtime>>({})
+  const [clock, setClock] = useState('0')
   const [metric, setMetric] = useState<Metric>('cpu')
   const [operator, setOperator] = useState<Operator>('ge')
   const [threshold, setThreshold] = useState('85')
@@ -50,7 +64,7 @@ export default function RulesPanel({
   const [testing, setTesting] = useState<Rule | null>(null)
   const [value, setValue] = useState('90')
   const [elapsed, setElapsed] = useState('60')
-  const [result, setResult] = useState('')
+  const [result, setResult] = useState<Outcome | ''>('')
   const nextId = useRef(2)
   const label = (key: Metric) =>
     key === 'cpu'
@@ -70,19 +84,26 @@ export default function RulesPanel({
     threshold: Number(threshold),
     duration: Number(duration),
     severity,
+    cooldown: Number(advanced.cooldown),
+    hysteresis: Number(advanced.hysteresis),
+    silenceStart: Number(advanced.silenceStart),
+    silenceEnd: Number(advanced.silenceEnd),
+    action: advanced.action,
   }
   const valid =
+    Object.values(advanced).every((v) => v.trim() !== '') &&
     threshold.trim() !== '' &&
     duration.trim() !== '' &&
     validRule(draft) &&
     !rules.some(
       (row) =>
+        row.id !== editing &&
         row.metric === metric &&
         row.operator === operator &&
         row.threshold === draft.threshold &&
         row.duration === draft.duration,
     ) &&
-    rules.length < 10
+    (editing !== null || rules.length < 10)
   const testValid =
     !!testing &&
     value.trim() !== '' &&
@@ -99,15 +120,25 @@ export default function RulesPanel({
           action="alerts.configure"
           className={button}
           disabled={rules.length >= 10}
-          onClick={() => setCreating(true)}
+          onClick={() => {
+            setEditing(null)
+            setAdvanced({
+              cooldown: '0',
+              hysteresis: '0',
+              silenceStart: '0',
+              silenceEnd: '0',
+              action: 'record',
+            })
+            setCreating(true)
+          }}
         >
           {t('Ajouter une règle', 'Add rule')}
         </PermissionButton>
       </div>
       <p className="my-4 text-xs text-amber-200">
         {t(
-          '10 règles maximum. Tests manuels uniquement : valeur et durée soutenue déclarées, sans capteur, timer ou notification réelle. Une seule alerte non résolue par règle ; pas de temporisation anti-spam ni hystérésis réelle.',
-          'Maximum 10 rules. Manual tests only: declared value and sustained duration, no sensor, timer or actual notification. One unresolved alert per rule; no actual cooldown or hysteresis.',
+          '10 règles maximum. Horloge T0 et durée soutenue déclarées, aucun capteur ni envoi. Cooldown, hystérésis et silence simulés ; un épisode ouvert par règle. Action fermée : journal ou sauvegarde mock, soumise au rôle et à la maintenance.',
+          'Maximum 10 rules. Declared T0 clock and sustained duration, no sensor or delivery. Simulated cooldown, hysteresis and silence; one open episode per rule. Closed action: record or mock backup, subject to role and maintenance.',
         )}
       </p>
       <div className="space-y-3">
@@ -130,6 +161,37 @@ export default function RulesPanel({
               <PermissionButton
                 action="alerts.configure"
                 className={button}
+                aria-label={`${t('Modifier la règle', 'Edit rule')} ${rule.id}`}
+                onClick={() => {
+                  setEditing(rule.id)
+                  setMetric(rule.metric)
+                  setOperator(rule.operator)
+                  setThreshold(String(rule.threshold))
+                  setDuration(String(rule.duration))
+                  setSeverity(rule.severity)
+                  setAdvanced({
+                    cooldown: String(rule.cooldown ?? 0),
+                    hysteresis: String(rule.hysteresis ?? 0),
+                    silenceStart: String(rule.silenceStart ?? 0),
+                    silenceEnd: String(rule.silenceEnd ?? 0),
+                    action: rule.action ?? 'record',
+                  })
+                  setCreating(true)
+                }}
+              >
+                {t('Modifier', 'Edit')}
+              </PermissionButton>
+              <PermissionButton
+                action="alerts.configure"
+                className={button}
+                aria-label={`${t('Supprimer la règle', 'Delete rule')} ${rule.id}`}
+                onClick={() => setDeleting(rule.id)}
+              >
+                {t('Supprimer', 'Delete')}
+              </PermissionButton>
+              <PermissionButton
+                action="alerts.configure"
+                className={button}
                 aria-label={`${t('Basculer la règle', 'Toggle rule')} ${rule.id}`}
                 aria-pressed={rule.enabled}
                 onClick={() => {
@@ -138,7 +200,13 @@ export default function RulesPanel({
                       row.id === rule.id ? { ...row, enabled: !row.enabled } : row,
                     ),
                   )
-                  if (rule.enabled) onDisable(rule.id)
+                  if (rule.enabled) {
+                    onDisable(rule.id)
+                    runtime.current[rule.id] = {
+                      ...(runtime.current[rule.id] ?? initialRuntime),
+                      active: false,
+                    }
+                  }
                 }}
               >
                 {rule.enabled ? t('Mettre en pause', 'Pause') : t('Activer', 'Enable')}
@@ -163,7 +231,11 @@ export default function RulesPanel({
       </div>
       {creating && (
         <Overlay
-          title={t('Nouvelle règle fictive', 'New synthetic rule')}
+          title={
+            editing === null
+              ? t('Nouvelle règle fictive', 'New synthetic rule')
+              : t('Modifier la règle fictive', 'Edit synthetic rule')
+          }
           titleId="rule-create-title"
           closeLabel={t('Fermer la fenêtre', 'Close dialog')}
           onClose={() => setCreating(false)}
@@ -174,8 +246,18 @@ export default function RulesPanel({
               event.preventDefault()
               if (!access.require('alerts.configure')) return
               if (!valid) return
-              const id = nextId.current++
-              setRules((rows) => [...rows, { ...draft, id, enabled: true }])
+              const id = editing ?? nextId.current++
+              if (editing !== null) {
+                onDisable(id)
+                delete runtime.current[id]
+              }
+              setRules((rows) =>
+                editing === null
+                  ? [...rows, { ...draft, id, enabled: true }]
+                  : rows.map((row) =>
+                      row.id === id ? { ...draft, id, enabled: row.enabled } : row,
+                    ),
+              )
               setCreating(false)
             }}
           >
@@ -249,6 +331,48 @@ export default function RulesPanel({
                 ))}
               </select>
             </label>
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend>{t('Politique fictive avancée', 'Advanced synthetic policy')}</legend>
+              {(['cooldown', 'hysteresis', 'silenceStart', 'silenceEnd'] as const).map((key) => (
+                <label key={key} className="text-sm">
+                  {key === 'cooldown'
+                    ? t('Cooldown (secondes)', 'Cooldown (seconds)')
+                    : key === 'hysteresis'
+                      ? t('Marge d’hystérésis', 'Hysteresis margin')
+                      : key === 'silenceStart'
+                        ? t('Silence début T0 (s)', 'Silence start T0 (s)')
+                        : t('Silence fin T0 (s)', 'Silence end T0 (s)')}
+                  <input
+                    className={input}
+                    required
+                    type="number"
+                    min={0}
+                    step={key === 'hysteresis' ? 'any' : 1}
+                    value={advanced[key]}
+                    onChange={(e) => setAdvanced((v) => ({ ...v, [key]: e.target.value }))}
+                  />
+                </label>
+              ))}
+              <label>
+                {t('Action autorisée', 'Allowed action')}
+                <select
+                  className={input}
+                  value={advanced.action}
+                  onChange={(e) =>
+                    setAdvanced((v) => ({ ...v, action: e.target.value as 'record' | 'backup' }))
+                  }
+                >
+                  <option value="record">{t('Journal uniquement', 'Record only')}</option>
+                  <option value="backup">{t('Sauvegarde mock', 'Mock backup')}</option>
+                </select>
+              </label>
+              <p className="text-xs text-slate-400">
+                {t(
+                  'Cooldown 0–86400 s ; marge ≤ distance au bord de la métrique ; silence [début, fin[ dans 0–604800 s. 0/0 désactive le silence. Modifier résout l’ancien épisode et réinitialise son scénario.',
+                  'Cooldown 0–86400 s; margin within metric bounds; silence [start, end) within 0–604800 s. 0/0 disables silence. Editing resolves the old episode and resets its scenario.',
+                )}
+              </p>
+            </fieldset>
             {!valid && (
               <p className="text-xs text-amber-200">
                 {t(
@@ -262,11 +386,52 @@ export default function RulesPanel({
                 {t('Annuler', 'Cancel')}
               </button>
               <PermissionButton action="alerts.configure" className={button} disabled={!valid}>
-                {t('Créer la règle fictive', 'Create synthetic rule')}
+                {editing === null
+                  ? t('Créer la règle fictive', 'Create synthetic rule')
+                  : t('Enregistrer la règle fictive', 'Save synthetic rule')}
               </PermissionButton>
             </div>
           </form>
         </Overlay>
+      )}
+      {deleting !== null && (
+        <Overlay
+          title={t('Supprimer la règle fictive ?', 'Delete synthetic rule?')}
+          titleId="rule-delete-title"
+          closeLabel={t('Fermer la fenêtre', 'Close dialog')}
+          onClose={() => setDeleting(null)}
+        >
+          <p>
+            {t(
+              'L’épisode associé sera résolu, son historique conservé.',
+              'The associated episode will be resolved, its history retained.',
+            )}
+          </p>
+          <button className={button} onClick={() => setDeleting(null)}>
+            {t('Annuler', 'Cancel')}
+          </button>
+          <PermissionButton
+            action="alerts.configure"
+            className={button}
+            onClick={() => {
+              if (!access.require('alerts.configure')) return
+              onDisable(deleting)
+              setRules((rows) => rows.filter((r) => r.id !== deleting))
+              delete runtime.current[deleting]
+              setDeleting(null)
+            }}
+          >
+            {t('Confirmer la suppression de règle', 'Confirm rule deletion')}
+          </PermissionButton>
+        </Overlay>
+      )}
+      {!rules.length && (
+        <p>
+          {t(
+            'Aucune règle fictive. Ajoutez une règle pour commencer.',
+            'No synthetic rules. Add a rule to begin.',
+          )}
+        </p>
       )}
       {testing && (
         <Overlay
@@ -278,8 +443,8 @@ export default function RulesPanel({
           <p className="mb-4 text-xs text-slate-400">
             {label(testing.metric)} ·{' '}
             {t(
-              'La durée est une donnée de scénario, pas un temps attendu réellement. Une condition redevenue normale résout l’épisode associé.',
-              'Duration is scenario data, not actual elapsed waiting time. A cleared condition resolves its associated episode.',
+              'La durée est une donnée de scénario, pas un temps attendu réellement. Une condition redevenue normale résout l’épisode associé. T0 ne recule pas ; la politique s’applique à l’instant déclaré, pas rétroactivement.',
+              'Duration is scenario data, not actual elapsed waiting time. A cleared condition resolves its associated episode. T0 must not go backwards; policy applies at the declared instant, not retroactively.',
             )}
           </p>
           <form
@@ -287,26 +452,42 @@ export default function RulesPanel({
             onSubmit={(event) => {
               event.preventDefault()
               if (!access.require('alerts.respond') || !testValid) return
-              const evaluation = evaluateRule(testing, Number(value), Number(elapsed))
-              onScenario(testing, Number(value), Number(elapsed))
-              setResult(
-                evaluation === 'trigger'
-                  ? t(
-                      'Seuil et durée atteints : épisode ouvert ou déjà présent.',
-                      'Threshold and duration reached: episode opened or already present.',
-                    )
-                  : evaluation === 'clear'
-                    ? t(
-                        'Condition normale : épisode associé résolu si présent.',
-                        'Normal condition: associated episode resolved if present.',
-                      )
-                    : t(
-                        'Durée insuffisante : aucune nouvelle alerte.',
-                        'Insufficient duration: no new alert.',
-                      ),
+              const current = rules.find((r) => r.id === testing.id)
+              if (!current) return
+              const step = stepRule(
+                current,
+                runtime.current[current.id] ?? initialRuntime,
+                Number(value),
+                Number(elapsed),
+                Number(clock),
               )
+              runtime.current[current.id] = step.runtime
+              onScenario(current, Number(value), Number(elapsed), step.outcome)
+              setResult(step.outcome)
             }}
           >
+            {sessionValues && (
+              <button
+                type="button"
+                className={button}
+                onClick={() => setValue(String(sessionValues[testing.metric]))}
+              >
+                {t('Utiliser la valeur de synthèse', 'Use overview value')}
+              </button>
+            )}
+            <label className="block text-sm">
+              {t('Horloge fictive T0 (secondes)', 'Synthetic T0 clock (seconds)')}
+              <input
+                className={input}
+                type="number"
+                required
+                min={0}
+                max={604800}
+                step={1}
+                value={clock}
+                onChange={(e) => setClock(e.target.value)}
+              />
+            </label>
             <label className="block text-sm">
               {t('Valeur de test', 'Test value')}
               <input
@@ -334,7 +515,32 @@ export default function RulesPanel({
               />
             </label>
             <p role="status" className="text-sm text-teal-300">
-              {result}
+              {result &&
+                {
+                  trigger: t('Épisode ouvert', 'Episode opened'),
+                  clear: t(
+                    'Condition normale : épisode résolu',
+                    'Normal condition: episode resolved',
+                  ),
+                  hold: t(
+                    'Épisode maintenu par hystérésis / dédoublonnage',
+                    'Episode held by hysteresis / deduplication',
+                  ),
+                  pending: t('Durée insuffisante', 'Insufficient duration'),
+                  paused: t('Règle en pause', 'Rule paused'),
+                  invalid: t(
+                    'Scénario invalide : horloge entière croissante 0–604800, valeurs dans les bornes.',
+                    'Invalid scenario: increasing integer clock 0–604800, values within bounds.',
+                  ),
+                  silenced: t(
+                    'Plage de silence : aucun épisode ni action',
+                    'Silence window: no episode or action',
+                  ),
+                  cooldown: t(
+                    'Cooldown : aucun nouvel épisode ni action',
+                    'Cooldown: no new episode or action',
+                  ),
+                }[result]}
             </p>
             <PermissionButton action="alerts.respond" className={button} disabled={!testValid}>
               {t('Évaluer sans envoi', 'Evaluate without sending')}

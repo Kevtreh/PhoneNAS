@@ -1,3 +1,4 @@
+import SystemDetails from '../monitoring/SystemDetails'
 import LoadScenario from '../monitoring/LoadScenario'
 import { useState } from 'react'
 import {
@@ -293,6 +294,7 @@ export default function MonitoringPage({ model }: { model: DemoState }) {
           </p>
         </section>
       </LoadScenario>
+      <SystemDetails model={model} />
     </div>
   )
 }

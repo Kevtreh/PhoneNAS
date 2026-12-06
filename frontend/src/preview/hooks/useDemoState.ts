@@ -62,6 +62,7 @@ export function useDemoState() {
   const [backups, setBackups] = useProtectedState('maintenance.execute', 3)
   const [maintenance, setMaintenance] = useProtectedState('maintenance.execute', false)
   const [profile, setProfile] = useProtectedState('maintenance.configure', 'Équilibré')
+  const [cpuBudget, setCpuBudget] = useProtectedState('maintenance.configure', 100)
   const [online, setOnline] = useState(navigator.onLine)
   const [events, setEvents] = useState([
     'Connexion à la démonstration',
@@ -129,7 +130,7 @@ export function useDemoState() {
   const card = 'min-w-0 rounded-2xl border border-slate-800 bg-slate-900/70 p-5'
   const button =
     'min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm hover:border-teal-400 hover:bg-slate-800 disabled:opacity-40'
-  const cpu = Math.round(graph[tick % graph.length])
+  const cpu = Math.min(cpuBudget, Math.round(graph[tick % graph.length]))
   return {
     access,
     config,
@@ -160,6 +161,8 @@ export function useDemoState() {
     setMaintenance,
     profile,
     setProfile,
+    cpuBudget,
+    setCpuBudget,
     online,
     events,
     t,

@@ -19,25 +19,25 @@ lots issus de la liste demandée, sans remplacer MoSCoW ni effacer l'historique.
 |---|---|---|---|
 | 1 | Rôles lecteur/opérateur/admin simulés | FAIT (mock) | 141 tests ; CI47565111748 SUCCESS ; commit1d6b931 ; Vercel READY/PROMOTED (preuves dans SUIVI) |
 | 2 | Accessibilité clavier/focus/noms/contrastes/annonces | PARTIEL | Audit logiciel dédié deux thèmes/dialogues/tableaux et corrections ; ne pas réclamer conformité exhaustive physique |
-| 2 | États chargement/indisponible/échec/retry | PARTIEL | Inventorier parcours sans état d'erreur ; scénarios déterministes cohérents, retry annulable sans effet dupliqué ; import/PWA/capteur en couvrent déjà certains |
-| 2 | Recette transversale | PARTIEL | Étendre la matrice rôles/langue/thème/maintenance/navigation aux confirmations, erreurs et exports ; tests existants ne sont pas une recette de tous les cas |
-| 3 | Alertes : édition/suppression règles | À FAIRE | Validation et confirmation, épisodes associés traités sans perdre trace |
-| 3 | Alertes : cooldown/hystérésis/plages de silence | À FAIRE | Horloge/scénario fictif explicite, limites et tests ; dédoublonnage seul ne suffit pas |
-| 3 | Alertes : condition → action | À FAIRE | Actions fermées, permissions+maintenance respectées, historique borné, pas de commande réelle |
-| 4 | Maintenance : rétention/purge de logs configurable | À FAIRE | Inventaire synthétique, dry-run/confirmation et rapport ; préférence rétention seule insuffisante |
-| 4 | Maintenance : optimisation détaillée | PARTIEL | Remplacer notification simple par prévisualisation/résultat synthétiques, sans VACUUM réel |
-| 4 | Maintenance : profils personnalisables | À FAIRE | Validation des paramètres et effets mock cohérents ; presets actuels ne suffisent pas |
-| 4 | Services : panne/healthchecks/auto-réparation | À FAIRE | Scénarios bornés, plafond de tentatives anti-boucle, pas de vrai sv/réseau |
-| 5 | Fichiers : transferts interrompus/reprise | PARTIEL | Scénarios pause/échec/retry/reprise déterministes et bornés ; progression actuelle seule insuffisante |
-| 5 | Fichiers : sauvegarde/restauration et audio/vidéo fictifs | PARTIEL | Parcours détaillé de restauration et aperçu borné, sans envoyer/ouvrir de fichier personnel ni nouveau protocole réel |
-| 6 | Monitoring : métriques manquantes/cohérence intermodules | PARTIEL | Reprendre matriceA01–12 et réconcilier les données synthétiques utiles ; six métriques actuelles pas exhaustives |
-| 6 | Rapports : historique d'instantanés et distinctions | PARTIEL | Historique borné sélectionnable/exportable ; compteur de session et tendance fictive déjà distingués |
-| 6 | Hotspot : statistiques temporelles et timeout | À FAIRE | Séries synthétiques et connecteur absent/timeout/retry sans requête au routeur |
+| 2 | États chargement/indisponible/échec/retry | EN COURS livraison mock | Scénario de lecture partagé et recette transverse ; preuves et limites dans RECETTE_LOTS_RESTANTS.md |
+| 2 | Recette transversale | EN COURS livraison mock | Scénario de lecture partagé et recette transverse ; preuves et limites dans RECETTE_LOTS_RESTANTS.md |
+| 3 | Alertes : édition/suppression règles | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 3 | Alertes : cooldown/hystérésis/plages de silence | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 3 | Alertes : condition → action | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 4 | Maintenance : rétention/purge de logs configurable | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 4 | Maintenance : optimisation détaillée | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 4 | Maintenance : profils personnalisables | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 4 | Services : panne/healthchecks/auto-réparation | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 5 | Fichiers : transferts interrompus/reprise | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 5 | Fichiers : sauvegarde/restauration et audio/vidéo fictifs | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 6 | Monitoring : métriques manquantes/cohérence intermodules | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 6 | Rapports : historique d'instantanés et distinctions | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 6 | Hotspot : statistiques temporelles et timeout | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
 | 7 | Revue visuelle thèmes/tableaux/graphes/modales | PARTIEL | Contrôles logiciels + retours visuels, pas de validation physique obligatoire inventée |
-| 7 | Accès aux rapports hors Réseau | À FAIRE | Navigation cohérente sans dupliquer l'état des rapports |
-| 7 | Confirmations/erreurs/états vides uniformes | PARTIEL | Inventaire des exceptions et composants/annonces cohérents, annulation toujours accessible |
-| 7 | Capacités simulées/indisponibles/non implémentées visibles | PARTIEL | Diagnostic/bannières existent, reste un récapitulatif consolidé dans l'interface |
-| 7 | Audit consolidé courant | PARTIEL | Synthèse de l'état courant avec références de preuves et historique conservé |
+| 7 | Accès aux rapports hors Réseau | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 7 | Confirmations/erreurs/états vides uniformes | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 7 | Capacités simulées/indisponibles/non implémentées visibles | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
+| 7 | Audit consolidé courant | EN COURS livraison mock | Implémenté et testé (170tests) ; voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. CI/déploiement à consigner |
 
 Les prochaines réponses poursuivent cet ordre sans redemander l'accord pour chaque
 lot logiciel mock. Les tests logiciels sont maintenus ; pas de raccourci « tout
@@ -61,3 +61,13 @@ Voir [COMPARAISON_VUES.md](COMPARAISON_VUES.md) : focus titre après navigation,
 alternative tableau CPU synthèse, texte secondaire sombre, scénario de lecture
 Monitoring (échec/chargement/retry/annulation). 144 tests ; CI47643559599 SUCCESS,
 Vercel READY. Le lot2 reste PARTIEL (autres parcours et audit transversal ouverts).
+
+### Poursuite de tous les lots — état consolidé
+
+[RECETTE_LOTS_RESTANTS.md](RECETTE_LOTS_RESTANTS.md) décrit les implémentations,
+critères couverts et réserves actuelles. Les anciens critères du tableau sont
+conservés dans l'historique Git ; les descriptions ci-dessus pointent maintenant
+vers les preuves courantes, pas vers une prétendue suppression de leur périmètre.
+**Programme EN COURS**, lots2/7 visuels/accessibilité exhaustive restent PARTIELS.
+Une maquetteaudio muette/checkpointcatalogue/réparation par cycles déclarés est
+nommée comme telle et ne remplace pas le vrai moteur correspondant.

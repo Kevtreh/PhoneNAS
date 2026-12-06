@@ -1,3 +1,4 @@
+import CapabilitiesPanel from './components/CapabilitiesPanel'
 import { useEffect, useRef } from 'react'
 import AccessProvider from './access/AccessProvider'
 import RolePanel from './access/RolePanel'
@@ -28,7 +29,11 @@ function DemoContent() {
   useEffect(() => {
     if (previousSection.current === section) return
     previousSection.current = section
-    document.getElementById('demo-page-title')?.focus()
+    const target =
+      section === 'Réseau' && window.location.hash === '#demo-reports'
+        ? 'demo-reports'
+        : 'demo-page-title'
+    document.getElementById(target)?.focus()
   }, [section])
   return (
     <div className="demo-app min-h-screen bg-[#090e19] text-slate-200">
@@ -80,6 +85,7 @@ function DemoContent() {
             </div>
           </header>
           <RolePanel english={english} />
+          <CapabilitiesPanel english={english} />
           {model.maintenance && (
             <div
               role="status"

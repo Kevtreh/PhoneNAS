@@ -1,5 +1,8 @@
 import { sampleSeries, summarize } from '../monitoring/series'
 export type ReportSource = {
+  cpuCurrent?: number | null
+  temperatureCurrent?: number | null
+  storageCurrent?: number | null
   servicesRunning: number
   servicesTotal: number
   alertsOpen: number
@@ -20,6 +23,10 @@ export type ReportSnapshot = ReportSource & {
   cpuDelta: number | null
   temperatureMean: number | null
 }
+const metricValue = (value: number | null | undefined, max: number) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max
+    ? Math.round(value * 10) / 10
+    : null
 const count = (value: number) =>
   Number.isFinite(value) ? Math.min(1000000, Math.max(0, Math.floor(value))) : 0
 /** Copy only aggregate allowlisted fields. Never retain objects, aliases, paths, events or files. */
@@ -29,6 +36,9 @@ export function captureReport(source: ReportSource, revision: number): Readonly<
     last = cpu[cpu.length - 1]?.value
   return Object.freeze({
     revision: count(revision),
+    cpuCurrent: metricValue(source.cpuCurrent, 100),
+    temperatureCurrent: metricValue(source.temperatureCurrent, 80),
+    storageCurrent: metricValue(source.storageCurrent, 100),
     servicesRunning: count(source.servicesRunning),
     servicesTotal: count(source.servicesTotal),
     alertsOpen: count(source.alertsOpen),
@@ -66,6 +76,7 @@ export function snapshotLines(snapshot: Readonly<ReportSnapshot>, english: boole
       'Tendances : 48 points synthetiques sur 7j relatifs a T0.',
       'Trends: 48 synthetic points over 7d relative to T0.',
     ),
+    `${t('Session courante CPU / batterie / disque', 'Current session CPU / battery / disk')} : ${n(snapshot.cpuCurrent ?? null)} % / ${n(snapshot.temperatureCurrent ?? null)} C / ${n(snapshot.storageCurrent ?? null)} %`,
     `${t('Services actifs', 'Running services')} : ${snapshot.servicesRunning} / ${snapshot.servicesTotal}`,
     `${t('Alertes ouvertes / acquittees / resolues', 'Alerts open / acknowledged / resolved')} : ${snapshot.alertsOpen} / ${snapshot.alertsAcknowledged} / ${snapshot.alertsResolved}`,
     `${t('Critiques non resolues', 'Unresolved critical alerts')} : ${snapshot.criticalOpen}`,

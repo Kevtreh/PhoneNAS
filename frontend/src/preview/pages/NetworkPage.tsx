@@ -1,3 +1,4 @@
+import LoadScenario from '../monitoring/LoadScenario'
 import ReportsPanel from '../components/ReportsPanel'
 import { HotspotWorkspace } from '../network/HotspotPanel'
 import { useHotspot } from '../network/useHotspot'
@@ -5,8 +6,12 @@ import type { ReportSource } from '../reports/snapshot'
 import type { DemoState } from '../hooks/useDemoState'
 export default function NetworkPage({ model }: { model: DemoState }) {
   const { section, english, t, act, card } = model
+
   const hotspot = useHotspot()
   const source: ReportSource = {
+    cpuCurrent: model.cpu,
+    temperatureCurrent: 36.4,
+    storageCurrent: 66,
     servicesRunning: model.services.filter((row) => row.running).length,
     servicesTotal: model.services.length,
     alertsOpen: model.alerts.filter((row) => !row.resolved && !row.acknowledged).length,
@@ -36,8 +41,44 @@ export default function NetworkPage({ model }: { model: DemoState }) {
           <p>{t('12 clients DHCP fictifs', '12 synthetic DHCP clients')}</p>
         </div>
       </section>
-      <HotspotWorkspace english={english} onEvent={act} model={hotspot} />
-      <ReportsPanel english={english} onEvent={act} source={source} />
+      <LoadScenario english={english}>
+        <HotspotWorkspace english={english} onEvent={act} model={hotspot} />
+      </LoadScenario>
+      <section className={card}>
+        <h2>{t('Trafic temporel fictif hotspot', 'Synthetic hotspot traffic over time')}</h2>
+        <p>
+          {t(
+            '6 intervalles fixes de 10 min, indépendants des compteurs de session ; aucun routeur interrogé.',
+            '6 fixed 10-minute intervals, independent of session counters; no router queried.',
+          )}
+        </p>
+        <table className="mt-3 w-full text-left">
+          <caption>{t('Trafic de scénario (Mo)', 'Scenario traffic (MB)')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">T0 (min)</th>
+              <th scope="col">Mo / MB</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[12, 24, 18, 32, 28, 16].map((value, index) => (
+              <tr key={index}>
+                <th scope="row">{(index - 5) * 10}</th>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-amber-200">
+          {t(
+            'Connecteur réel indisponible : aucun fournisseur routeur dans cette démo. Les boutons de lecture ci-dessus simulent un timeout et un retry ; ils ne connectent pas un routeur.',
+            'Actual connector unavailable: no router provider in this demo. Read controls above simulate a timeout and retry; they do not connect a router.',
+          )}
+        </p>
+      </section>
+      <div id="demo-reports" tabIndex={-1}>
+        <ReportsPanel english={english} onEvent={act} source={source} />
+      </div>
     </div>
   )
 }

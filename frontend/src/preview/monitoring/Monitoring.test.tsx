@@ -75,7 +75,9 @@ describe('Monitoring synthétique déterministe', () => {
     fireEvent.change(screen.getByLabelText('Fenêtre de zoom (points)'), { target: { value: '12' } })
     fireEvent.change(screen.getByRole('slider'), { target: { value: '36' } })
     click('Afficher le tableau accessible')
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(13)
+    expect(
+      within(screen.getByRole('region', { name: 'Tableau des échantillons' })).getAllByRole('row'),
+    ).toHaveLength(13)
     expect(
       screen.getByText('Points affichés : 37–48 / 48 · Valeurs disponibles : 11 / 12'),
     ).toBeInTheDocument()
@@ -86,7 +88,9 @@ describe('Monitoring synthétique déterministe', () => {
     expect(screen.getByRole('slider')).toBeDisabled()
     expect(screen.getByRole('slider')).toHaveValue('0')
     fireEvent.change(screen.getByLabelText('Période fictive'), { target: { value: '1h' } })
-    expect(within(screen.getByRole('table')).getByText('-3600')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('region', { name: 'Tableau des échantillons' })).getByText('-3600'),
+    ).toBeInTheDocument()
   })
   it('affiche indisponible plutôt que zéro et traduit les contrôles', () => {
     render(<Demo />)
@@ -96,6 +100,10 @@ describe('Monitoring synthétique déterministe', () => {
     expect(screen.getByRole('status')).toHaveTextContent('pas égales à zéro')
     click('Change language')
     expect(screen.getByLabelText('Metric to explore')).toBeInTheDocument()
-    expect(screen.getAllByText('Unavailable')).toHaveLength(3)
+    expect(
+      within(screen.getByRole('region', { name: 'Selection analysis' })).getAllByText(
+        'Unavailable',
+      ),
+    ).toHaveLength(3)
   })
 })

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Overlay from './Overlay'
 import PdfPreview from './PdfPreview'
 import { createDemoPdf, saveBlob } from '../pdf'
@@ -13,6 +13,8 @@ export default function ReportsPanel({
   source: ReportSource
 }) {
   const [snapshot, setSnapshot] = useState(() => captureReport(source, 1))
+  const [history, setHistory] = useState(() => [captureReport(source, 1)])
+  const nextRevision = useRef(2)
   const [preview, setPreview] = useState(false)
   const [email, setEmail] = useState(false)
   const t = (fr: string, en: string) => (english ? en : fr)
@@ -51,10 +53,31 @@ export default function ReportsPanel({
               'Snapshot matches current counters. Only an explicit refresh replaces it.',
             )}
       </p>
+      <label className="block text-sm">
+        {t('Historique des instantanés (8 maximum)', 'Snapshot history (maximum 8)')}
+        <select
+          className="ml-3 rounded border border-slate-700 bg-slate-950 p-2"
+          value={snapshot.revision}
+          onChange={(e) => {
+            const selected = history.find((row) => row.revision === Number(e.target.value))
+            if (selected) setSnapshot(selected)
+          }}
+        >
+          {history.map((row) => (
+            <option key={row.revision} value={row.revision}>
+              #{row.revision}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className="flex flex-wrap gap-2">
         <button
           className={button}
-          onClick={() => setSnapshot((previous) => captureReport(source, previous.revision + 1))}
+          onClick={() => {
+            const next = captureReport(source, nextRevision.current++)
+            setHistory((rows) => [...rows, next].slice(-8))
+            setSnapshot(next)
+          }}
         >
           {t('Actualiser l’instantané', 'Refresh snapshot')}
         </button>

@@ -1,3 +1,4 @@
+import LoadScenario from '../monitoring/LoadScenario'
 import PermissionButton from '../access/PermissionButton'
 import type { DemoState } from '../hooks/useDemoState'
 export default function SecurityPage({ model }: { model: DemoState }) {
@@ -19,8 +20,8 @@ export default function SecurityPage({ model }: { model: DemoState }) {
     button,
   } = model
   return (
-    <>
-      {section === 'Sécurité' && (
+    <div hidden={section !== 'Sécurité'}>
+      <LoadScenario english={model.english}>
         <div className="grid gap-5 lg:grid-cols-2">
           <section className={card}>
             <h2>{t('Exposition simulée', 'Simulated exposure')}</h2>
@@ -131,7 +132,7 @@ export default function SecurityPage({ model }: { model: DemoState }) {
             ))}
           </section>
         </div>
-      )}
-    </>
+      </LoadScenario>
+    </div>
   )
 }

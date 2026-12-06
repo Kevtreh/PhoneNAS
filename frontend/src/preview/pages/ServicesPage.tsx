@@ -1,3 +1,5 @@
+import HealthPanel from '../services/HealthPanel'
+import LoadScenario from '../monitoring/LoadScenario'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
 import { useRef, useState } from 'react'
@@ -80,63 +82,66 @@ export default function ServicesPage({ model }: { model: DemoState }) {
     running ? (generation[name] ? 0 : serviceDetails[name].minutes) : null
   return (
     <div hidden={section !== 'Services'}>
-      <section className={card}>
-        <h2 className="mb-4">{t('Services simulés', 'Simulated services')}</h2>
-        <p className="mb-4 text-xs text-amber-200">
-          {t(
-            'Liste fermée. PID, durées, journaux et ports fictifs ; aucune lecture du téléphone ni commande exécutée. Les durées ne sont pas des compteurs temps réel.',
-            'Closed list. Synthetic PIDs, durations, logs and ports; no phone reads or commands executed. Durations are not real-time counters.',
-          )}
-        </p>
-        {services.map((service) => {
-          if (!isServiceName(service.name)) return null
-          const name = service.name
-          return (
-            <article
-              aria-label={`${t('Actions du service', 'Service actions')} ${name}`}
-              key={name}
-              className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 py-5"
-            >
-              <div>
-                <h3 className="font-semibold">{name}</h3>
-                <p
-                  className={`mt-1 text-xs ${service.running ? 'text-teal-300' : 'text-slate-500'}`}
-                >
-                  {service.running ? t('En cours', 'Running') : t('Arrêté', 'Stopped')}
-                </p>
-                <p className="mt-2 text-xs text-slate-400">
-                  PID : {pid(name, service.running)} · {t('Durée fictive', 'Synthetic uptime')} :{' '}
-                  {minutes(name, service.running) ?? '—'} {service.running ? 'min' : ''}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <PermissionButton
-                  action="services.control"
-                  className={button}
-                  disabled={model.maintenance}
-                  onClick={() => change(name)}
-                >
-                  {service.running ? t('Arrêter', 'Stop') : t('Démarrer', 'Start')}
-                </PermissionButton>
-                <PermissionButton
-                  action="services.control"
-                  className={button}
-                  disabled={model.maintenance || !service.running}
-                  onClick={() => change(name, true)}
-                >
-                  {t('Redémarrer', 'Restart')}
-                </PermissionButton>
-                <button className={button} onClick={() => open(name, 'details')}>
-                  {t('Détails', 'Details')}
-                </button>
-                <button className={button} onClick={() => open(name, 'logs')}>
-                  Logs
-                </button>
-              </div>
-            </article>
-          )
-        })}
-      </section>
+      <LoadScenario english={model.english}>
+        <section className={card}>
+          <h2 className="mb-4">{t('Services simulés', 'Simulated services')}</h2>
+          <p className="mb-4 text-xs text-amber-200">
+            {t(
+              'Liste fermée. PID, durées, journaux et ports fictifs ; aucune lecture du téléphone ni commande exécutée. Les durées ne sont pas des compteurs temps réel.',
+              'Closed list. Synthetic PIDs, durations, logs and ports; no phone reads or commands executed. Durations are not real-time counters.',
+            )}
+          </p>
+          {services.map((service) => {
+            if (!isServiceName(service.name)) return null
+            const name = service.name
+            return (
+              <article
+                aria-label={`${t('Actions du service', 'Service actions')} ${name}`}
+                key={name}
+                className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 py-5"
+              >
+                <div>
+                  <h3 className="font-semibold">{name}</h3>
+                  <p
+                    className={`mt-1 text-xs ${service.running ? 'text-teal-300' : 'text-slate-500'}`}
+                  >
+                    {service.running ? t('En cours', 'Running') : t('Arrêté', 'Stopped')}
+                  </p>
+                  <p className="mt-2 text-xs text-slate-400">
+                    PID : {pid(name, service.running)} · {t('Durée fictive', 'Synthetic uptime')} :{' '}
+                    {minutes(name, service.running) ?? '—'} {service.running ? 'min' : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <PermissionButton
+                    action="services.control"
+                    className={button}
+                    disabled={model.maintenance}
+                    onClick={() => change(name)}
+                  >
+                    {service.running ? t('Arrêter', 'Stop') : t('Démarrer', 'Start')}
+                  </PermissionButton>
+                  <PermissionButton
+                    action="services.control"
+                    className={button}
+                    disabled={model.maintenance || !service.running}
+                    onClick={() => change(name, true)}
+                  >
+                    {t('Redémarrer', 'Restart')}
+                  </PermissionButton>
+                  <button className={button} onClick={() => open(name, 'details')}>
+                    {t('Détails', 'Details')}
+                  </button>
+                  <button className={button} onClick={() => open(name, 'logs')}>
+                    Logs
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </section>
+        <HealthPanel model={model} />
+      </LoadScenario>
       {selected && current && metadata && (
         <Overlay
           title={`${t('Service fictif', 'Synthetic service')} · ${selected}`}

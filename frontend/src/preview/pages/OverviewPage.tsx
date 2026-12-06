@@ -17,6 +17,15 @@ export default function OverviewPage({ model }: { model: DemoState }) {
               )}
             </p>
           </section>
+          <button
+            className={button}
+            onClick={() => {
+              window.location.hash = 'demo-reports'
+              model.setSection('Réseau')
+            }}
+          >
+            {t('Ouvrir les rapports de session', 'Open session reports')}
+          </button>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               [

@@ -1,3 +1,8 @@
+> **État courant :** voir [RECETTE_LOTS_RESTANTS.md](RECETTE_LOTS_RESTANTS.md)
+> pour la couverture des lots2–7 et leurs réserves. Les listes datées ci-dessous
+> sont un historique : elles ne doivent pas être lues comme l'état actuel entier.
+> Revue visuelle/contrastes rendus toujours PARTIELLE ; cahier réel non terminé.
+
 # Audit des manques — démo PhoneNAS
 
 Date : 2026-11-30. Références : cahier sections7 et8, SUIVI_PROJET.md,

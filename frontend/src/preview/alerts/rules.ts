@@ -8,6 +8,11 @@ export type Rule = {
   threshold: number
   duration: number
   severity: Severity
+  cooldown?: number
+  hysteresis?: number
+  silenceStart?: number
+  silenceEnd?: number
+  action?: 'record' | 'backup'
   enabled: boolean
 }
 export const metrics: Metric[] = ['cpu', 'battery-temperature', 'storage']
@@ -24,7 +29,19 @@ export function validRule(rule: Omit<Rule, 'id' | 'enabled'>): boolean {
     rule.threshold <= limit(rule.metric) &&
     Number.isInteger(rule.duration) &&
     rule.duration >= 0 &&
-    rule.duration <= 3600
+    rule.duration <= 3600 &&
+    Number.isInteger(rule.cooldown ?? 0) &&
+    (rule.cooldown ?? 0) >= 0 &&
+    (rule.cooldown ?? 0) <= 86400 &&
+    Number.isFinite(rule.hysteresis ?? 0) &&
+    (rule.hysteresis ?? 0) >= 0 &&
+    (rule.hysteresis ?? 0) <= Math.min(rule.threshold, limit(rule.metric) - rule.threshold) &&
+    Number.isInteger(rule.silenceStart ?? 0) &&
+    Number.isInteger(rule.silenceEnd ?? 0) &&
+    (rule.silenceStart ?? 0) >= 0 &&
+    (rule.silenceStart ?? 0) <= (rule.silenceEnd ?? 0) &&
+    (rule.silenceEnd ?? 0) <= 604800 &&
+    (rule.action === undefined || rule.action === 'record' || rule.action === 'backup')
   )
 }
 /** Manual scenario only: elapsed is a declared sustained duration, not real sensor history. */

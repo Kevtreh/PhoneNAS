@@ -54,3 +54,13 @@ Livraison : commit `ff0e83b`, CI `47643559599` SUCCESS ; Vercel
 `dpl_9g7F3idp2L5h5aHV8NmHWCaFkc8T` READY/PROMOTED, alias public assigné.
 Extraction publique `?demo=lot2` confirme les nouveaux textes et contrôles ; elle
 inclut des zones hidden et ne remplace pas une recette visuelle/navigation réelle.
+
+## Évolution lots restants
+
+Monitoring possède désormais14métriques et des détails de sessionA01–10.
+Les détailsCPU lisent la même carte animée que la synthèse ; les séries historiques
+restent indépendantes comme annoncé. Une règle peut copier la valeur de synthèse
+CPU/température/disque ; le rapport fige ces trois valeurs courantes en plus des
+compteurs et de ses tendances7jfictives. Il ne lance pas l'évaluation automatique
+d'une règle. Historique8rapports sélectionnables, lien synthèse→mêmeétatrapport.
+Swap/SMART/SD/autrecapteur sont indisponibles, pas des métriques zéro.

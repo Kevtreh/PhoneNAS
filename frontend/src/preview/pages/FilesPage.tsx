@@ -1,3 +1,4 @@
+import LoadScenario from '../monitoring/LoadScenario'
 import type { DemoState } from '../hooks/useDemoState'
 import FileWorkspace from '../files/FileWorkspace'
 export default function FilesPage({ model }: { model: DemoState }) {
@@ -5,7 +6,9 @@ export default function FilesPage({ model }: { model: DemoState }) {
   return (
     <>
       <div hidden={section !== 'Fichiers'}>
-        <FileWorkspace english={english} onEvent={act} />
+        <LoadScenario english={english}>
+          <FileWorkspace english={english} onEvent={act} />
+        </LoadScenario>
       </div>
     </>
   )

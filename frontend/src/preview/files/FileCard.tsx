@@ -27,6 +27,7 @@ export default function FileCard({ item, model }: { item: Item; model: FileModel
   return (
     <article
       key={item.id}
+      aria-label={displayName(item)}
       className={`relative min-w-0 rounded-xl border p-3 ${selected.includes(item.id) ? 'border-teal-500 bg-teal-950/20' : 'border-slate-800 bg-slate-900'} ${grid ? '' : 'flex flex-wrap items-center gap-3'}`}
     >
       <div className={`flex items-center justify-between ${grid ? 'mb-3' : ''}`}>
