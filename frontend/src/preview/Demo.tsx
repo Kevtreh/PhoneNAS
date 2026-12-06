@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import AccessProvider from './access/AccessProvider'
 import RolePanel from './access/RolePanel'
 import MonitoringPage from './pages/MonitoringPage'
@@ -23,6 +24,12 @@ export default function Demo() {
 function DemoContent() {
   const model = useDemoState()
   const { section, english, setEnglish, notice, setNotice, online, t, labels, button } = model
+  const previousSection = useRef(section)
+  useEffect(() => {
+    if (previousSection.current === section) return
+    previousSection.current = section
+    document.getElementById('demo-page-title')?.focus()
+  }, [section])
   return (
     <div className="demo-app min-h-screen bg-[#090e19] text-slate-200">
       <a
@@ -50,7 +57,11 @@ function DemoContent() {
               <p className="mb-1 text-xs text-slate-500">
                 PhoneNAS / {labels[sections.indexOf(section)]}
               </p>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+              <h1
+                id="demo-page-title"
+                tabIndex={-1}
+                className="text-2xl font-semibold tracking-tight md:text-3xl"
+              >
                 {labels[sections.indexOf(section)]}
               </h1>
             </div>

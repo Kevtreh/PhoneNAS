@@ -5,6 +5,18 @@ export default function OverviewPage({ model }: { model: DemoState }) {
     <>
       {section === 'Vue d’ensemble' && (
         <>
+          <section
+            className={card}
+            aria-label={t('Rôle de la synthèse', 'Purpose of the overview')}
+          >
+            <h2>{t('Synthèse de session simulée', 'Simulated session summary')}</h2>
+            <p className="mt-2 text-sm text-slate-400">
+              {t(
+                'Vue rapide : cartes actuelles de démonstration, santé et événements. Seule la carte CPU est animée par le timer ; la courbe ci-dessous est une illustration fixe. Monitoring sert à comparer des périodes fictives, zoomer et exporter une sélection indépendante, pas à consulter un historique réel de cette session.',
+                'Quick view: current demo cards, health and events. Only the CPU card is timer-driven; the chart below is a fixed illustration. Monitoring compares synthetic periods, zooms and exports an independent selection, not actual session history.',
+              )}
+            </p>
+          </section>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               [
@@ -79,6 +91,42 @@ export default function OverviewPage({ model }: { model: DemoState }) {
                   strokeWidth="2.5"
                 />
               </svg>
+              <details className="mb-4">
+                <summary className="cursor-pointer rounded-lg p-3">
+                  {t('Tableau de l’illustration CPU', 'CPU illustration table')}
+                </summary>
+                <div
+                  className="max-h-64 overflow-auto"
+                  role="region"
+                  tabIndex={0}
+                  aria-label={t('Valeurs de l’illustration CPU', 'CPU illustration values')}
+                >
+                  <table className="w-full text-left text-sm">
+                    <caption>
+                      {t(
+                        '48 valeurs fictives fixes, identiques au CSV de cette vue ; indices sans horodatage.',
+                        '48 fixed synthetic values, identical to this view’s CSV; indices without timestamps.',
+                      )}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t('Indice', 'Index')}</th>
+                        <th scope="col">CPU (%)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {graph.map((value, index) => (
+                        <tr key={index}>
+                          <th scope="row" className="p-2 font-normal">
+                            {index}
+                          </th>
+                          <td>{value.toFixed(1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
               <button
                 className={button}
                 onClick={() =>

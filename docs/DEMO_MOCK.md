@@ -608,3 +608,13 @@ métier autorisées mais config/règles/sécurité refusées ; admin rétablit c
 Tests couvrent toutes actionspolicy, rubriques, refusFR/EN, rétrogradationmodale,
 réactivationDOMartificielle bloquée et ancien dispatch refusé/helpers fichiers/
 hotspot. Aucun secret/env/API/backend auth réel utilisé, aucune dépendance ajoutée.
+
+## Lot2 — lecture, focus et distinction des vues
+
+Voir [COMPARAISON_VUES.md](COMPARAISON_VUES.md) : synthèse de session versus
+exploration d'un jeu fixe indépendant, liens aller/retour et sources explicites.
+Monitoring expose un scénario local de lecture : échec, retry600ms annulable sans
+réseau ; analyse/CSV masqués pendant attente/échec. Capteur indisponible reste
+un scénario de lacunes distinct. Focus titre après navigation, retour déclencheur
+pour Échap sans navigation ; tableau alternatif de l'illustration CPU ajouté.
+Contraste texte secondaire sombre renforcé ; pas de revendication WCAG exhaustive.

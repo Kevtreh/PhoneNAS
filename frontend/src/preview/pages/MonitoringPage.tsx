@@ -1,3 +1,4 @@
+import LoadScenario from '../monitoring/LoadScenario'
 import { useState } from 'react'
 import {
   metrics,
@@ -46,6 +47,15 @@ export default function MonitoringPage({ model }: { model: DemoState }) {
             '48 deterministic points per metric and period, no sensor or actual history. Times are relative to a synthetic T0, not the current date. The settings timer animates the overview, not these fixed samples.',
           )}
         </p>
+        <p className="mb-4 text-sm text-slate-400">
+          {t(
+            'À la différence de la Vue d’ensemble (synthèse de session), cette page explore un jeu fixe indépendant. Sa dernière valeur n’est pas la carte CPU actuelle ; changer la période ne change pas la synthèse.',
+            'Unlike Overview (session summary), this page explores an independent fixed dataset. Its last value is not the current CPU card; changing period does not change the overview.',
+          )}
+        </p>
+        <button className={`${button} mb-4`} onClick={() => model.setSection('Vue d’ensemble')}>
+          {t('Revenir à la Vue d’ensemble', 'Back to Overview')}
+        </button>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm">
             {t('Métrique à explorer', 'Metric to explore')}
@@ -124,163 +134,165 @@ export default function MonitoringPage({ model }: { model: DemoState }) {
           )}
         </p>
       </section>
-      <section className={card} aria-label={t('Analyse de la sélection', 'Selection analysis')}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2>
-            {label} · {periodLabel(period)}
-          </h2>
+      <LoadScenario english={english}>
+        <section className={card} aria-label={t('Analyse de la sélection', 'Selection analysis')}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2>
+              {label} · {periodLabel(period)}
+            </h2>
+            <button
+              className={button}
+              onClick={() =>
+                download(
+                  `monitoring-${metric}-${period}-demo.csv`,
+                  seriesCsv(metric, period, points),
+                  'text/csv',
+                )
+              }
+            >
+              {t('Exporter la sélection CSV', 'Export selection CSV')}
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-slate-400">
+            {t('Points affichés', 'Displayed points')} : {start + 1}–{start + points.length} / 48 ·{' '}
+            {t('Valeurs disponibles', 'Available values')} : {stats.available} / {points.length}
+          </p>
+          <dl className="my-5 grid gap-3 sm:grid-cols-3">
+            {[
+              [t('Minimum', 'Minimum'), stats.min],
+              [t('Moyenne', 'Mean'), stats.mean],
+              [t('Maximum', 'Maximum'), stats.max],
+            ].map(([title, value]) => (
+              <div key={String(title)} className="rounded-lg border border-slate-800 p-3">
+                <dt className="text-xs text-slate-400">{title}</dt>
+                <dd className="mt-2 text-lg text-teal-300">{valueLabel(value as number | null)}</dd>
+              </div>
+            ))}
+          </dl>
+          {stats.available ? (
+            <svg
+              viewBox="0 0 640 200"
+              role="img"
+              aria-label={`${t('Courbe fictive', 'Synthetic chart')} · ${label} · ${periodLabel(period)}`}
+              className="my-5 w-full"
+            >
+              <title>
+                {label} · {metadata.unit}
+              </title>
+              <desc>
+                {t(
+                  'Résumé chiffré et tableau alternatif disponibles sous le graphique.',
+                  'Numeric summary and alternative table available below the chart.',
+                )}
+              </desc>
+              {[0, metadata.max / 2, metadata.max].map((value) => (
+                <g key={value}>
+                  <line x1={30} x2={630} y1={y(value)} y2={y(value)} stroke="#64748b" />
+                  <text x={0} y={y(value) + 4} fontSize={10} fill="currentColor">
+                    {value}
+                  </text>
+                </g>
+              ))}
+              {segments(points).map((group, index) => (
+                <g key={index}>
+                  <polyline
+                    points={group
+                      .map((point) => `${30 + x(point.index)},${y(point.value!)}`)
+                      .join(' ')}
+                    stroke="#0d9488"
+                    strokeWidth={2.5}
+                    fill="none"
+                  />
+                  {group.map((point) => (
+                    <circle
+                      key={point.index}
+                      cx={30 + x(point.index)}
+                      cy={y(point.value!)}
+                      r={2.5}
+                      fill="#0d9488"
+                    />
+                  ))}
+                </g>
+              ))}
+              <text x={30} y={190} fontSize={11} fill="currentColor">
+                T0 {points[0].offsetSeconds} s
+              </text>
+              <text x={630} y={190} textAnchor="end" fontSize={11} fill="currentColor">
+                T0 {points[points.length - 1].offsetSeconds} s
+              </text>
+            </svg>
+          ) : (
+            <p
+              role="status"
+              className="my-6 rounded-lg border border-amber-700 p-4 text-sm text-amber-200"
+            >
+              {t(
+                'Aucune valeur disponible dans ce scénario. Les statistiques sont indisponibles, pas égales à zéro.',
+                'No values available in this scenario. Statistics are unavailable, not zero.',
+              )}
+            </p>
+          )}
           <button
             className={button}
-            onClick={() =>
-              download(
-                `monitoring-${metric}-${period}-demo.csv`,
-                seriesCsv(metric, period, points),
-                'text/csv',
-              )
-            }
+            aria-expanded={table}
+            aria-controls="monitoring-sample-table"
+            onClick={() => setTable((value) => !value)}
           >
-            {t('Exporter la sélection CSV', 'Export selection CSV')}
+            {table
+              ? t('Masquer le tableau', 'Hide table')
+              : t('Afficher le tableau accessible', 'Show accessible table')}
           </button>
-        </div>
-        <p className="mt-3 text-xs text-slate-400">
-          {t('Points affichés', 'Displayed points')} : {start + 1}–{start + points.length} / 48 ·{' '}
-          {t('Valeurs disponibles', 'Available values')} : {stats.available} / {points.length}
-        </p>
-        <dl className="my-5 grid gap-3 sm:grid-cols-3">
-          {[
-            [t('Minimum', 'Minimum'), stats.min],
-            [t('Moyenne', 'Mean'), stats.mean],
-            [t('Maximum', 'Maximum'), stats.max],
-          ].map(([title, value]) => (
-            <div key={String(title)} className="rounded-lg border border-slate-800 p-3">
-              <dt className="text-xs text-slate-400">{title}</dt>
-              <dd className="mt-2 text-lg text-teal-300">{valueLabel(value as number | null)}</dd>
+          {table && (
+            <div
+              id="monitoring-sample-table"
+              className="mt-4 max-h-80 overflow-auto"
+              tabIndex={0}
+              role="region"
+              aria-label={t('Tableau des échantillons', 'Sample table')}
+            >
+              <table className="w-full text-left text-sm">
+                <caption className="mb-3 text-left text-xs text-slate-400">
+                  {label} ·{' '}
+                  {t(
+                    'Sélection identique au CSV, temps relatifs en secondes.',
+                    'Same selection as CSV, relative times in seconds.',
+                  )}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="p-2">
+                      #
+                    </th>
+                    <th scope="col" className="p-2">
+                      T0 (s)
+                    </th>
+                    <th scope="col" className="p-2">
+                      {t('Valeur', 'Value')} ({metadata.unit})
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {points.map((point) => (
+                    <tr key={point.index} className="border-t border-slate-800">
+                      <th scope="row" className="p-2 font-normal">
+                        {point.index + 1}
+                      </th>
+                      <td className="p-2">{point.offsetSeconds}</td>
+                      <td className="p-2">{valueLabel(point.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ))}
-        </dl>
-        {stats.available ? (
-          <svg
-            viewBox="0 0 640 200"
-            role="img"
-            aria-label={`${t('Courbe fictive', 'Synthetic chart')} · ${label} · ${periodLabel(period)}`}
-            className="my-5 w-full"
-          >
-            <title>
-              {label} · {metadata.unit}
-            </title>
-            <desc>
-              {t(
-                'Résumé chiffré et tableau alternatif disponibles sous le graphique.',
-                'Numeric summary and alternative table available below the chart.',
-              )}
-            </desc>
-            {[0, metadata.max / 2, metadata.max].map((value) => (
-              <g key={value}>
-                <line x1={30} x2={630} y1={y(value)} y2={y(value)} stroke="#64748b" />
-                <text x={0} y={y(value) + 4} fontSize={10} fill="currentColor">
-                  {value}
-                </text>
-              </g>
-            ))}
-            {segments(points).map((group, index) => (
-              <g key={index}>
-                <polyline
-                  points={group
-                    .map((point) => `${30 + x(point.index)},${y(point.value!)}`)
-                    .join(' ')}
-                  stroke="#0d9488"
-                  strokeWidth={2.5}
-                  fill="none"
-                />
-                {group.map((point) => (
-                  <circle
-                    key={point.index}
-                    cx={30 + x(point.index)}
-                    cy={y(point.value!)}
-                    r={2.5}
-                    fill="#0d9488"
-                  />
-                ))}
-              </g>
-            ))}
-            <text x={30} y={190} fontSize={11} fill="currentColor">
-              T0 {points[0].offsetSeconds} s
-            </text>
-            <text x={630} y={190} textAnchor="end" fontSize={11} fill="currentColor">
-              T0 {points[points.length - 1].offsetSeconds} s
-            </text>
-          </svg>
-        ) : (
-          <p
-            role="status"
-            className="my-6 rounded-lg border border-amber-700 p-4 text-sm text-amber-200"
-          >
+          )}
+          <p className="mt-4 text-xs text-slate-500">
             {t(
-              'Aucune valeur disponible dans ce scénario. Les statistiques sont indisponibles, pas égales à zéro.',
-              'No values available in this scenario. Statistics are unavailable, not zero.',
+              'CSV : uniquement la sélection, unités définies par la métrique, cellules vides et statut unavailable pour les lacunes. Aucun champ saisi ni identifiant personnel exporté.',
+              'CSV: selection only, units defined by metric, empty cells and unavailable status for gaps. No entered field or personal identifier exported.',
             )}
           </p>
-        )}
-        <button
-          className={button}
-          aria-expanded={table}
-          aria-controls="monitoring-sample-table"
-          onClick={() => setTable((value) => !value)}
-        >
-          {table
-            ? t('Masquer le tableau', 'Hide table')
-            : t('Afficher le tableau accessible', 'Show accessible table')}
-        </button>
-        {table && (
-          <div
-            id="monitoring-sample-table"
-            className="mt-4 max-h-80 overflow-auto"
-            tabIndex={0}
-            role="region"
-            aria-label={t('Tableau des échantillons', 'Sample table')}
-          >
-            <table className="w-full text-left text-sm">
-              <caption className="mb-3 text-left text-xs text-slate-400">
-                {label} ·{' '}
-                {t(
-                  'Sélection identique au CSV, temps relatifs en secondes.',
-                  'Same selection as CSV, relative times in seconds.',
-                )}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="p-2">
-                    #
-                  </th>
-                  <th scope="col" className="p-2">
-                    T0 (s)
-                  </th>
-                  <th scope="col" className="p-2">
-                    {t('Valeur', 'Value')} ({metadata.unit})
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {points.map((point) => (
-                  <tr key={point.index} className="border-t border-slate-800">
-                    <th scope="row" className="p-2 font-normal">
-                      {point.index + 1}
-                    </th>
-                    <td className="p-2">{point.offsetSeconds}</td>
-                    <td className="p-2">{valueLabel(point.value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p className="mt-4 text-xs text-slate-500">
-          {t(
-            'CSV : uniquement la sélection, unités définies par la métrique, cellules vides et statut unavailable pour les lacunes. Aucun champ saisi ni identifiant personnel exporté.',
-            'CSV: selection only, units defined by metric, empty cells and unavailable status for gaps. No entered field or personal identifier exported.',
-          )}
-        </p>
-      </section>
+        </section>
+      </LoadScenario>
     </div>
   )
 }

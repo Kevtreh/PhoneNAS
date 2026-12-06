@@ -8,7 +8,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 describe('Navigation et fenêtres adaptatives (contrats DOM)', () => {
-  it('ouvre le menu, navigue puis restaure focus et défilement', () => {
+  it('ouvre le menu, navigue puis cible le titre et restaure le défilement', () => {
     render(<Demo />)
     const trigger = screen.getByRole('button', { name: 'Menu' })
     trigger.focus()
@@ -19,11 +19,12 @@ describe('Navigation et fenêtres adaptatives (contrats DOM)', () => {
     fireEvent.click(within(drawer).getByRole('button', { name: 'Fichiers' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Fichiers', level: 1 })).toBeInTheDocument()
-    expect(trigger).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Fichiers', level: 1 })).toHaveFocus()
     expect(document.body.style.overflow).toBe('')
   })
   it('ferme le tiroir avec Échap et garde Tab dans la fenêtre', () => {
     render(<Demo />)
+    screen.getByRole('button', { name: 'Menu' }).focus()
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
     const drawer = screen.getByRole('dialog')
     const buttons = within(drawer).getAllByRole('button')
@@ -34,6 +35,7 @@ describe('Navigation et fenêtres adaptatives (contrats DOM)', () => {
     expect(buttons[buttons.length - 1]).toHaveFocus()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus()
   })
   it('change les emplacements par sélecteur compact sans requête', () => {
     const fetch = vi.spyOn(globalThis, 'fetch')

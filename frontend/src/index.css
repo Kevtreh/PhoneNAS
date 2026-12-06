@@ -41,6 +41,14 @@
   }
 }
 
+/* Secondary text needs sufficient contrast on dark cards; light overrides below. */
+:is(.demo-app, .demo-overlay) .text-slate-500 {
+  color: #94a3b8;
+}
+:is(.demo-app, .demo-overlay) summary {
+  min-height: 44px;
+}
+
 /* Demo light palette, also scoped to portalled dialogs. Never affects connected app. */
 html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) {
   color: #1e293b;
