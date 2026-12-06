@@ -6,8 +6,8 @@ PLAN_AMELIORATIONS.md, pas la clôture du cahier de production.**
 
 ## Deux états distincts
 
-- Implémentation des parcours mock des lots1–7 : réalisée ; livraison distante à
-  consigner dans SUIVI. Les corrections transverses finales sont décrites ci-dessous.
+- Implémentation des parcours mock des lots1–7 : FAIT (mock) ; livraison distante confirmée
+  dans SUIVI. Les corrections transverses finales sont décrites ci-dessous.
 - Validation visuelle rendue, accessibilité exhaustive et intégrations réelles :
   non acquises. Elles ne sont ni remplacées par jsdom ni reclassées en code réalisé.
   Les statuts PARTIEL/BLOQUÉ/REPORTÉ correspondants sont conservés dans SUIVI.
@@ -83,3 +83,10 @@ pas FAIT parce que le périmètre d’implémentation de la démo est terminé.
 
 Pour les fonctionnalités métier déjà livrées : RECETTE_LOTS_RESTANTS.md.
 Pour les preuves de livraison courantes : SUIVI_PROJET.md.
+
+## Livraison confirmée
+
+Commit applicatif `706e12f` ; CI `47652855343` SUCCESS(frontend/backend/audit).
+Vercel `dpl_2vnG6Ds6kgBumJveLpdHYmfmav12` READY/PROMOTED en23,787s,
+alias https://phonenas-mock-demo.vercel.app assigné. Le déploiement confirme la
+publication du build ; il ne prouve pas une conformité visuelle/WCAG exhaustive.

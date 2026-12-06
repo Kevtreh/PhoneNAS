@@ -56,3 +56,6 @@ un téléphone réel ni déployer son service worker sur une origine NAS sensibl
 État consolidé et limites : [recette des lots restants](docs/RECETTE_LOTS_RESTANTS.md).
 Périmètre complet : [plan des améliorations](docs/PLAN_AMELIORATIONS.md).
 Les preuves et statuts restent dans [SUIVI_PROJET.md](SUIVI_PROJET.md).
+
+Finition du périmètre d’implémentation mock (livré, sans intégration réelle) :
+[clôture et réserves de validation](docs/CLOTURE_IMPLEMENTATION_MOCK.md).
