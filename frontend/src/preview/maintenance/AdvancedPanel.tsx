@@ -8,7 +8,9 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
   const { t, card, button } = model
   const [days, setDays] = useState('30')
   const [logs, setLogs] = useProtectedState('maintenance.execute', initialLogs)
-  const [report, setReport] = useProtectedState('maintenance.execute', '')
+  const [report, setReport] = useProtectedState<
+    { kind: 'purge'; count: number; kb: number } | { kind: 'optimization' } | null
+  >('maintenance.execute', null)
   const [confirm, setConfirm] = useState(false)
   const [optimize, setOptimize] = useState(false)
   const [cpu, setCpu] = useState('70')
@@ -73,7 +75,16 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
       >
         {t('Analyser et optimiser fictivement', 'Analyze and optimize synthetically')}
       </PermissionButton>
-      <p role="status">{model.localize(report)}</p>
+      <p role="status">
+        {report?.kind === 'purge'
+          ? `${t('Purge fictive terminée', 'Synthetic purge completed')} : ${report.count} / ${report.kb} ${t('Ko', 'KB')}`
+          : report?.kind === 'optimization'
+            ? t(
+                'Rapport mock : intégrité OK ; pages avant 1024, après 960 ; gain fictif 256 Ko ; zéro écriture SQLite réelle.',
+                'Mock report: integrity OK; pages before 1024, after 960; synthetic saving 256 KB; zero actual SQLite writes.',
+              )
+            : ''}
+      </p>
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend>{t('Profil personnalisé', 'Custom profile')}</legend>
         <label>
@@ -149,12 +160,7 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
             disabled={model.maintenance}
             onClick={() =>
               model.runHeavy(() => {
-                setReport(
-                  t(
-                    'Rapport mock : intégrité OK ; pages avant 1024, après 960 ; gain fictif 256 Ko ; zéro écriture SQLite réelle.',
-                    'Mock report: integrity OK; pages before 1024, after 960; synthetic saving 256 KB; zero actual SQLite writes.',
-                  ),
-                )
+                setReport({ kind: 'optimization' })
                 setOptimize(false)
               })
             }
@@ -189,9 +195,7 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
                 if (!valid || !candidates.length) return
                 const ids = candidates.map((row) => row.id)
                 setLogs((rows) => rows.filter((row) => !ids.includes(row.id)))
-                setReport(
-                  `${t('Purge fictive terminée', 'Synthetic purge completed')} : ${ids.length} / ${kb} Ko`,
-                )
+                setReport({ kind: 'purge', count: ids.length, kb })
                 setConfirm(false)
               })
             }

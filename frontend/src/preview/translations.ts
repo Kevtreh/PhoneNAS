@@ -418,17 +418,17 @@ const messages: [string, string][] = [
   ],
   ['entrées courantes', 'current entries'],
   ['dans le point mémoire', 'in memory checkpoint'],
-  ['Point mémoire enregistré', 'Memory checkpoint saved'],
   ['Capturer le catalogue mock', 'Capture mock catalogue'],
   ['Prévisualiser la restauration du catalogue', 'Preview catalogue restore'],
+  ['Point mémoire enregistré', 'Memory checkpoint saved'],
+  [
+    'Catalogue mock restauré, transferts abandonnés',
+    'Mock catalogue restored, transfers discarded',
+  ],
   ['Restaurer le catalogue fictif ?', 'Restore synthetic catalogue?'],
   [
     'entrées ; les changements depuis la capture seront perdus dans la démo.',
     'entries; demo changes since capture will be lost.',
-  ],
-  [
-    'Catalogue mock restauré, transferts abandonnés',
-    'Mock catalogue restored, transfers discarded',
   ],
   ['Confirmer la restauration du catalogue', 'Confirm catalogue restore'],
   ['Déplacé dans la corbeille fictive', 'Moved to synthetic trash'],
@@ -457,6 +457,11 @@ const messages: [string, string][] = [
   ['journaux restants ; prévisualisation purge', 'remaining logs; purge preview'],
   ['Préparer la purge des logs', 'Prepare log purge'],
   ['Analyser et optimiser fictivement', 'Analyze and optimize synthetically'],
+  ['Purge fictive terminée', 'Synthetic purge completed'],
+  [
+    'Rapport mock : intégrité OK ; pages avant 1024, après 960 ; gain fictif 256 Ko ; zéro écriture SQLite réelle.',
+    'Mock report: integrity OK; pages before 1024, after 960; synthetic saving 256 KB; zero actual SQLite writes.',
+  ],
   ['Profil personnalisé', 'Custom profile'],
   ['Budget CPU (%)', 'CPU budget (%)'],
   ['Intervalle conseillé (s)', 'Recommended interval (s)'],
@@ -470,17 +475,12 @@ const messages: [string, string][] = [
     'Scénario : intégrité OK, 1024 pages de 4 Ko ; 64 pages récupérables (256 Ko). Aucune opération SQLite exécutée. Confirmez pour créer le rapport fictif.',
     'Scenario: integrity OK, 1024 pages of 4 KB; 64 reclaimable pages (256 KB). No SQLite operation executed. Confirm to create the synthetic report.',
   ],
-  [
-    'Rapport mock : intégrité OK ; pages avant 1024, après 960 ; gain fictif 256 Ko ; zéro écriture SQLite réelle.',
-    'Mock report: integrity OK; pages before 1024, after 960; synthetic saving 256 KB; zero actual SQLite writes.',
-  ],
   ['Confirmer optimisation fictive', 'Confirm synthetic optimization'],
   ['Confirmer la purge fictive ?', 'Confirm synthetic purge?'],
   [
     'logs synthétiques seront retirés ; aucune suppression réelle.',
     'synthetic logs will be removed; no actual deletion.',
   ],
-  ['Purge fictive terminée', 'Synthetic purge completed'],
   ['Confirmer la purge des logs', 'Confirm log purge'],
   ['Scénario de lecture local', 'Local read scenario'],
   [

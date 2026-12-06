@@ -8,7 +8,7 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
   const { t } = model
   const [backup, setBackup] = useProtectedState<Item[] | null>('files.write', null)
   const [confirm, setConfirm] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState<'' | 'saved' | 'restored'>('')
   const button = 'min-h-11 rounded-lg border border-slate-700 px-3 py-2 text-sm'
   return (
     <section className="my-4 space-y-3 rounded-xl border border-slate-700 p-4">
@@ -32,7 +32,7 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
         onClick={() => {
           if (model.items.length > 200) return
           setBackup(model.items.map((row) => ({ ...row })))
-          setStatus(t('Point mémoire enregistré', 'Memory checkpoint saved'))
+          setStatus('saved')
         }}
       >
         {t('Capturer le catalogue mock', 'Capture mock catalogue')}
@@ -45,7 +45,16 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
       >
         {t('Prévisualiser la restauration du catalogue', 'Preview catalogue restore')}
       </PermissionButton>
-      <p role="status">{status}</p>
+      <p role="status">
+        {status === 'saved'
+          ? t('Point mémoire enregistré', 'Memory checkpoint saved')
+          : status === 'restored'
+            ? t(
+                'Catalogue mock restauré, transferts abandonnés',
+                'Mock catalogue restored, transfers discarded',
+              )
+            : ''}
+      </p>
       {confirm && backup && (
         <Overlay
           title={t('Restaurer le catalogue fictif ?', 'Restore synthetic catalogue?')}
@@ -72,12 +81,7 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
               model.setTransfers([])
               model.changePlace('files')
               setConfirm(false)
-              setStatus(
-                t(
-                  'Catalogue mock restauré, transferts abandonnés',
-                  'Mock catalogue restored, transfers discarded',
-                ),
-              )
+              setStatus('restored')
             }}
           >
             {t('Confirmer la restauration du catalogue', 'Confirm catalogue restore')}
