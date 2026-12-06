@@ -113,7 +113,9 @@ Commit téléphone **4be0019b54c2a5244ac5af40f0a381e1cd01d80c**, CI **4767368004
 (frontend/backend/audit/phone-release). B01 fermé pour cette révision ; B02 fermé
 pour le venv PC audité ; R06 fermé pour la chaîne build/package CI avec empreinte.
 Archive de référence : artifact `phonenas-connected-phone` de cette CI, également
-récupéré sous `releases/ci-4be0019/phonenas-phone-4be0019b54c2.tar.gz` et revérifié.
+publié dans GitHub Actions. Son téléchargement local a échoué (EOF stockageAzure) :
+pas de comparaison binaire locale revendiquée. L’archive locale vérifiée du même
+SHA propre est `releases/validated/phonenas-phone-4be0019b54c2.tar.gz`.
 Backend local354PASS2SKIP/couverture86,49%. Ce résultat remplace l’état « en cours »
 de l’addendum, sans effacer l’historique de l’audit.
 
