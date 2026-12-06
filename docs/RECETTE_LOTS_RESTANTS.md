@@ -73,9 +73,14 @@ comme si elles étaient encore toutes actuelles ; leur historique est conservé.
 
 ## Validation de cette livraison
 
-170tests /38fichiers PASS(93,88s), dont26nouveauxtests depuis144. Lint/TS strict,
+171 tests /38 fichiers PASS (96,51s), dont27 nouveaux tests depuis144. Lint/TS strict,
 Prettier, buildsnormal/démo, check:demo et npmaudit :0vulnérabilité.
-JSdémo364,15kB/112,62gzip ; CSS21,27kB/4,97gzip ;9entrées statiquesPWA,
+JSdémo364,34kB/112,68gzip ; CSS21,27kB/4,97gzip ;9entrées statiquesPWA,
 aucunAPI/contenuutilisateur enprécache. Nouvelle dépendance **dev seulement**
 `axe-core` pour audit DOM local ; aucune dépendance runtime/backend ajoutée.
-CI/déploiement seront consignés dans SUIVI après confirmation distante.
+CI `47651261850` SUCCESS sur `e60d35f` ; Vercel
+`dpl_BFPHVPoGbybqywPDQvHtDZa4tQEk` READY/PROMOTED en22,841s.
+Alias public https://phonenas-mock-demo.vercel.app assigné. Extraction publique
+`?demo=remaining-lots` confirme capacités,14métriques,détails et healthchecks,
+mais inclut les zones hidden et n'est pas une preuve de rendu visuel.
+Résultats mémorisés purge/capture/restauration se retraduisent sans rejouer l'action.
