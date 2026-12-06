@@ -106,3 +106,17 @@ Les constats ci-dessus restent l’historique de l’audit, pas l’état défin
 - R06 : build lié à l’empreinte sources/configs ; packaging refuse un build périmé et CI assemble dans le même job. Test négatif dédié PASS.
 - B01 : lot complet en cours d’enregistrement/validation CI ; résultat final à consulter dans SUIVI_PROJET.md, pas d’anticipation de succès ici.
 - B04 : checklist opérationnelle de recette ajoutée ; **BLOQUÉ sur preuve matérielle** tant que téléphone/TLS/permissions/mesures RAM-CPU ne sont pas accessibles. Pas de verdict GO terrain automatique à partir de tests PC.
+
+### Résultat de fermeture logiciel
+
+Commit téléphone **4be0019b54c2a5244ac5af40f0a381e1cd01d80c**, CI **47673680048 SUCCESS**
+(frontend/backend/audit/phone-release). B01 fermé pour cette révision ; B02 fermé
+pour le venv PC audité ; R06 fermé pour la chaîne build/package CI avec empreinte.
+Archive de référence : artifact `phonenas-connected-phone` de cette CI, également
+récupéré sous `releases/ci-4be0019/phonenas-phone-4be0019b54c2.tar.gz` et revérifié.
+Backend local354PASS2SKIP/couverture86,49%. Ce résultat remplace l’état « en cours »
+de l’addendum, sans effacer l’historique de l’audit.
+
+**GO recette contrôlée du paquet ; NO-GO production terrain maintenu** tant que
+B03Android/R05navigateur terrain/B04TLS-permissions-RAM-CPU ne sont pas validés sur
+le téléphone. Aucun accès matériel utilisable établi pendant cette fermeture.
