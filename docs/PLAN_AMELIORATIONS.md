@@ -1,6 +1,6 @@
 # Programme complet d’améliorations — demande « tout »
 
-Date de référence : 2026-11-30. **Statut global : EN COURS.**
+Date de référence : 2026-11-30. **Implémentation mock : réalisée, livraison finale en cours. Validation complète : PARTIEL.**
 SUIVI_PROJET.md reste la référence des statuts/preuves ; ce document organise les
 lots issus de la liste demandée, sans remplacer MoSCoW ni effacer l'historique.
 
@@ -20,7 +20,7 @@ lots issus de la liste demandée, sans remplacer MoSCoW ni effacer l'historique.
 | 1 | Rôles lecteur/opérateur/admin simulés | FAIT (mock) | 141 tests ; CI47565111748 SUCCESS ; commit1d6b931 ; Vercel READY/PROMOTED (preuves dans SUIVI) |
 | 2 | Accessibilité clavier/focus/noms/contrastes/annonces | PARTIEL | Audit logiciel dédié deux thèmes/dialogues/tableaux et corrections ; ne pas réclamer conformité exhaustive physique |
 | 2 | États chargement/indisponible/échec/retry | FAIT (mock) | Scénario de lecture partagé et recette transverse testés, CI47651261850 SUCCESS ; limites dans RECETTE_LOTS_RESTANTS.md |
-| 2 | Recette transversale | PARTIEL | Scénario de lecture partagé et recette transverse testés, CI47651261850 SUCCESS ; limites dans RECETTE_LOTS_RESTANTS.md |
+| 2 | Recette transversale | EN COURS livraison | Scénario de lecture partagé et recette transverse testés, CI47651261850 SUCCESS ; limites dans RECETTE_LOTS_RESTANTS.md |
 | 3 | Alertes : édition/suppression règles | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 | 3 | Alertes : cooldown/hystérésis/plages de silence | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 | 3 | Alertes : condition → action | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
@@ -35,7 +35,7 @@ lots issus de la liste demandée, sans remplacer MoSCoW ni effacer l'historique.
 | 6 | Hotspot : statistiques temporelles et timeout | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 | 7 | Revue visuelle thèmes/tableaux/graphes/modales | PARTIEL | Contrôles logiciels + retours visuels, pas de validation physique obligatoire inventée |
 | 7 | Accès aux rapports hors Réseau | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
-| 7 | Confirmations/erreurs/états vides uniformes | PARTIEL | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
+| 7 | Confirmations/erreurs/états vides uniformes | EN COURS livraison | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 | 7 | Capacités simulées/indisponibles/non implémentées visibles | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 | 7 | Audit consolidé courant | FAIT (mock) | 171 tests ; CI47651261850 SUCCESS ; Vercel READY. Voir RECETTE_LOTS_RESTANTS.md pour contenu et limites. |
 
@@ -79,3 +79,12 @@ Vercel `dpl_BFPHVPoGbybqywPDQvHtDZa4tQEk` READY/PROMOTED.
 Tous les lots ont reçu leurs extensions fonctionnelles mock. Le programme ne
 passe pas globalement FAIT : revue visuelle rendue/accessibilité exhaustive,
 recette de tous les états et homogénéité complète restent PARTIELLES aux lots2/7.
+
+### Demande de finition sans intégration réelle
+
+Voir [CLOTURE_IMPLEMENTATION_MOCK.md](CLOTURE_IMPLEMENTATION_MOCK.md) : confirmations
+et états vides communs, pile modales et focus, isolation des erreurs de rendu,
+règles responsive et matrice84combinaisons. Le code des parcours mock est réalisé.
+Les lignes PARTIEL de revue visuelle/accessibilité ne désignent plus du code métier
+manquant dans ce programme : elles conservent les vérifications non démontrées.
+Elles ne sont pas transformées en FAIT sur la seule base des tests DOM.

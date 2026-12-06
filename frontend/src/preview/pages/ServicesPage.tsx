@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import HealthPanel from '../services/HealthPanel'
 import LoadScenario from '../monitoring/LoadScenario'
 import { useProtectedState } from '../access/useProtectedState'
@@ -281,7 +282,9 @@ export default function ServicesPage({ model }: { model: DemoState }) {
                     </p>
                   ))
                 ) : (
-                  <p>{t('Aucune entrée correspondante.', 'No matching entries.')}</p>
+                  <EmptyState>
+                    {t('Aucune entrée correspondante.', 'No matching entries.')}
+                  </EmptyState>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">

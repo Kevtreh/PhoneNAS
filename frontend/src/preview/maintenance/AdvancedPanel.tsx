@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
-import Overlay from '../components/Overlay'
+import ConfirmDialog from '../components/ConfirmDialog'
 import type { DemoState } from '../hooks/useDemoState'
 const initialLogs = Array.from({ length: 24 }, (_, i) => ({ id: i + 1, age: i * 4, kb: 12 + i }))
 export default function AdvancedPanel({ model }: { model: DemoState }) {
@@ -139,11 +139,20 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
         </p>
       )}
       {optimize && (
-        <Overlay
+        <ConfirmDialog
+          english={model.english}
           title={t('Prévisualisation optimisation mock', 'Mock optimization preview')}
           titleId="optimization-title"
-          closeLabel={t('Fermer la fenêtre', 'Close dialog')}
-          onClose={() => setOptimize(false)}
+          action="maintenance.execute"
+          disabled={model.maintenance}
+          confirmLabel={t('Confirmer optimisation fictive', 'Confirm synthetic optimization')}
+          onCancel={() => setOptimize(false)}
+          onConfirm={() =>
+            model.runHeavy(() => {
+              setReport({ kind: 'optimization' })
+              setOptimize(false)
+            })
+          }
         >
           <p>
             {t(
@@ -151,30 +160,26 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
               'Scenario: integrity OK, 1024 pages of 4 KB; 64 reclaimable pages (256 KB). No SQLite operation executed. Confirm to create the synthetic report.',
             )}
           </p>
-          <button className={button} onClick={() => setOptimize(false)}>
-            {t('Annuler', 'Cancel')}
-          </button>
-          <PermissionButton
-            action="maintenance.execute"
-            className={button}
-            disabled={model.maintenance}
-            onClick={() =>
-              model.runHeavy(() => {
-                setReport({ kind: 'optimization' })
-                setOptimize(false)
-              })
-            }
-          >
-            {t('Confirmer optimisation fictive', 'Confirm synthetic optimization')}
-          </PermissionButton>
-        </Overlay>
+        </ConfirmDialog>
       )}
       {confirm && (
-        <Overlay
+        <ConfirmDialog
+          english={model.english}
           title={t('Confirmer la purge fictive ?', 'Confirm synthetic purge?')}
           titleId="purge-log-title"
-          closeLabel={t('Fermer la fenêtre', 'Close dialog')}
-          onClose={() => setConfirm(false)}
+          action="maintenance.execute"
+          disabled={!valid || model.maintenance || !candidates.length}
+          confirmLabel={t('Confirmer la purge des logs', 'Confirm log purge')}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() =>
+            model.runHeavy(() => {
+              if (!valid || !candidates.length) return
+              const ids = candidates.map((row) => row.id)
+              setLogs((rows) => rows.filter((row) => !ids.includes(row.id)))
+              setReport({ kind: 'purge', count: ids.length, kb })
+              setConfirm(false)
+            })
+          }
         >
           <p>
             {candidates.length}{' '}
@@ -183,26 +188,7 @@ export default function AdvancedPanel({ model }: { model: DemoState }) {
               'synthetic logs will be removed; no actual deletion.',
             )}
           </p>
-          <button className={button} onClick={() => setConfirm(false)}>
-            {t('Annuler', 'Cancel')}
-          </button>
-          <PermissionButton
-            action="maintenance.execute"
-            className={button}
-            disabled={!valid || model.maintenance || !candidates.length}
-            onClick={() =>
-              model.runHeavy(() => {
-                if (!valid || !candidates.length) return
-                const ids = candidates.map((row) => row.id)
-                setLogs((rows) => rows.filter((row) => !ids.includes(row.id)))
-                setReport({ kind: 'purge', count: ids.length, kb })
-                setConfirm(false)
-              })
-            }
-          >
-            {t('Confirmer la purge des logs', 'Confirm log purge')}
-          </PermissionButton>
-        </Overlay>
+        </ConfirmDialog>
       )}
     </section>
   )

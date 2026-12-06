@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
-import Overlay from '../components/Overlay'
+import ConfirmDialog from '../components/ConfirmDialog'
 import type { Item } from './data'
 import type { FileModel } from './useFileWorkspace'
 export default function RecoveryPanel({ model }: { model: FileModel }) {
@@ -56,11 +56,21 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
             : ''}
       </p>
       {confirm && backup && (
-        <Overlay
+        <ConfirmDialog
+          english={model.english}
           title={t('Restaurer le catalogue fictif ?', 'Restore synthetic catalogue?')}
           titleId="restore-catalogue-title"
-          closeLabel={t('Fermer la fenêtre', 'Close dialog')}
-          onClose={() => setConfirm(false)}
+          action="files.write"
+          confirmLabel={t('Confirmer la restauration du catalogue', 'Confirm catalogue restore')}
+          onCancel={() => setConfirm(false)}
+          onConfirm={() => {
+            if (!model.access.require('files.write')) return
+            model.setItems(backup.map((row) => ({ ...row })))
+            model.setTransfers([])
+            model.changePlace('files')
+            setConfirm(false)
+            setStatus('restored')
+          }}
         >
           <p>
             {model.items.length} → {backup.length}{' '}
@@ -69,24 +79,7 @@ export default function RecoveryPanel({ model }: { model: FileModel }) {
               'entries; demo changes since capture will be lost.',
             )}
           </p>
-          <button className={button} onClick={() => setConfirm(false)}>
-            {t('Annuler', 'Cancel')}
-          </button>
-          <PermissionButton
-            action="files.write"
-            className={button}
-            onClick={() => {
-              if (!model.access.require('files.write')) return
-              model.setItems(backup.map((row) => ({ ...row })))
-              model.setTransfers([])
-              model.changePlace('files')
-              setConfirm(false)
-              setStatus('restored')
-            }}
-          >
-            {t('Confirmer la restauration du catalogue', 'Confirm catalogue restore')}
-          </PermissionButton>
-        </Overlay>
+        </ConfirmDialog>
       )}
     </section>
   )

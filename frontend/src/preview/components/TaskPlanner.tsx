@@ -1,3 +1,4 @@
+import EmptyState from './EmptyState'
 import { useAccess } from '../access/context'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
@@ -115,9 +116,9 @@ export default function TaskPlanner({
         ))}
       </ul>
       {!tasks.length && (
-        <p className="py-5 text-sm text-slate-400">
+        <EmptyState>
           {t('Aucune tâche fictive. Ajoutez un exemple.', 'No synthetic tasks. Add a sample.')}
-        </p>
+        </EmptyState>
       )}
       <p className="mt-4 text-xs text-slate-500">
         {t(
@@ -142,7 +143,7 @@ export default function TaskPlanner({
             </p>
           ))
         ) : (
-          <p>{t('Aucune simulation exécutée.', 'No simulations executed.')}</p>
+          <EmptyState>{t('Aucune simulation exécutée.', 'No simulations executed.')}</EmptyState>
         )}
       </div>
       {creating && (

@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import RecoveryPanel from './RecoveryPanel'
 import MediaPanel from './MediaPanel'
 import PermissionButton from '../access/PermissionButton'
@@ -272,7 +273,7 @@ export default function FileWorkspace({
               ))}
           </div>
           {!visible.length && (
-            <div className="rounded-xl border border-dashed border-slate-700 py-16 text-center">
+            <EmptyState>
               <Folder className="mx-auto mb-4 text-slate-500" size={36} />
               <h3>{t('Aucun fichier ici', 'No files here')}</h3>
               <p className="mt-2 text-xs text-slate-500">
@@ -281,7 +282,7 @@ export default function FileWorkspace({
                   'Change filters or add a synthetic sample.',
                 )}
               </p>
-            </div>
+            </EmptyState>
           )}
           <div
             className={grid ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}

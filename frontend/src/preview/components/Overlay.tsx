@@ -2,6 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
+// A stack supports nested dialogs without competing traps or premature scroll unlock.
+const stack: HTMLDivElement[] = []
+let original: { overflow: string; app: HTMLElement | null; inert: boolean } | null = null
+
 type Props = {
   title: string
   closeLabel: string
@@ -26,18 +30,42 @@ export default function Overlay({
   }, [onClose])
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
+    const current = panel.current!
     const app = document.querySelector<HTMLElement>('.demo-app')
-    const wasInert = app?.inert ?? false
+    if (!stack.length)
+      original = { overflow: document.body.style.overflow, app, inert: app?.inert ?? false }
+    stack.push(current)
     if (app) app.inert = true
     document.body.style.overflow = 'hidden'
+    const top = () => stack[stack.length - 1] === current
     const nodes = () =>
-      panel.current?.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]',
-      )
+      Array.from(
+        current.querySelectorAll<HTMLElement>(
+          'button, input, select, textarea, a[href], summary, [tabindex]',
+        ),
+      ).filter((element) => {
+        if (
+          element.matches(':disabled, input[type="hidden"]') ||
+          element.tabIndex < 0 ||
+          element.closest('[hidden], [inert]')
+        )
+          return false
+        for (
+          let ancestor: HTMLElement | null = element;
+          ancestor;
+          ancestor = ancestor.parentElement
+        ) {
+          const style = window.getComputedStyle(ancestor)
+          if (style.display === 'none' || style.visibility === 'hidden') return false
+          if (ancestor === current) break
+        }
+        const details = element.closest('details:not([open])')
+        return !details || element === details.querySelector('summary')
+      })
     const first = () => nodes()?.[0] ?? panel.current
     first()?.focus()
     const trap = (event: KeyboardEvent) => {
+      if (!top()) return
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
@@ -56,16 +84,25 @@ export default function Overlay({
       }
     }
     const contain = (event: FocusEvent) => {
-      if (!panel.current?.contains(event.target as Node)) first()?.focus()
+      if (top() && !current.contains(event.target as Node)) first()?.focus()
     }
     document.addEventListener('keydown', trap)
     document.addEventListener('focusin', contain)
     return () => {
-      document.body.style.overflow = previousOverflow
-      if (app) app.inert = wasInert
+      const wasTop = top()
+      const index = stack.indexOf(current)
+      if (index !== -1) stack.splice(index, 1)
       document.removeEventListener('keydown', trap)
       document.removeEventListener('focusin', contain)
-      if (trigger?.isConnected) trigger.focus()
+      if (!stack.length && original) {
+        document.body.style.overflow = original.overflow
+        if (original.app) original.app.inert = original.inert
+        original = null
+      }
+      if (wasTop) {
+        if (trigger?.isConnected && !trigger.closest('[hidden], [inert]')) trigger.focus()
+        else (stack[stack.length - 1] ?? document.getElementById('demo-page-title'))?.focus()
+      }
     }
   }, [])
   return createPortal(

@@ -95,11 +95,11 @@ const messages: [string, string][] = [
   ['Créer la règle fictive', 'Create synthetic rule'],
   ['Enregistrer la règle fictive', 'Save synthetic rule'],
   ['Supprimer la règle fictive ?', 'Delete synthetic rule?'],
+  ['Confirmer la suppression de règle', 'Confirm rule deletion'],
   [
     'L’épisode associé sera résolu, son historique conservé.',
     'The associated episode will be resolved, its history retained.',
   ],
-  ['Confirmer la suppression de règle', 'Confirm rule deletion'],
   [
     'Aucune règle fictive. Ajoutez une règle pour commencer.',
     'No synthetic rules. Add a rule to begin.',
@@ -426,11 +426,11 @@ const messages: [string, string][] = [
     'Mock catalogue restored, transfers discarded',
   ],
   ['Restaurer le catalogue fictif ?', 'Restore synthetic catalogue?'],
+  ['Confirmer la restauration du catalogue', 'Confirm catalogue restore'],
   [
     'entrées ; les changements depuis la capture seront perdus dans la démo.',
     'entries; demo changes since capture will be lost.',
   ],
-  ['Confirmer la restauration du catalogue', 'Confirm catalogue restore'],
   ['Déplacé dans la corbeille fictive', 'Moved to synthetic trash'],
   ['Restauration fictive terminée', 'Synthetic restore completed'],
   ['Document synthétique, aucune donnée privée.', 'Synthetic document, no private data.'],
@@ -471,17 +471,17 @@ const messages: [string, string][] = [
     'Saved profile (affects overview and local timer)',
   ],
   ['Prévisualisation optimisation mock', 'Mock optimization preview'],
+  ['Confirmer optimisation fictive', 'Confirm synthetic optimization'],
   [
     'Scénario : intégrité OK, 1024 pages de 4 Ko ; 64 pages récupérables (256 Ko). Aucune opération SQLite exécutée. Confirmez pour créer le rapport fictif.',
     'Scenario: integrity OK, 1024 pages of 4 KB; 64 reclaimable pages (256 KB). No SQLite operation executed. Confirm to create the synthetic report.',
   ],
-  ['Confirmer optimisation fictive', 'Confirm synthetic optimization'],
   ['Confirmer la purge fictive ?', 'Confirm synthetic purge?'],
+  ['Confirmer la purge des logs', 'Confirm log purge'],
   [
     'logs synthétiques seront retirés ; aucune suppression réelle.',
     'synthetic logs will be removed; no actual deletion.',
   ],
-  ['Confirmer la purge des logs', 'Confirm log purge'],
   ['Scénario de lecture local', 'Local read scenario'],
   [
     'Simulation sans requête : résultat masqué pendant le chargement ou l’échec. Réessayer réussit après 0,6 s ; aucune relance automatique.',

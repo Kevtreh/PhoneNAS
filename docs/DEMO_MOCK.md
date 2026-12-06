@@ -631,3 +631,12 @@ restent montés masqués pendant erreur/chargement. Aucun fournisseur réel appe
 Axe-core est une dépendance de développement uniquement : audit noms/structure
 sur36combinaisonsrubrique/langue/thème, pas de contrôle de contraste rendu jsdom.
 **Programme EN COURS** pour réserves explicites de revue visuelle/accessibilité.
+
+## Finition d’implémentation sans intégration réelle
+
+[CLOTURE_IMPLEMENTATION_MOCK.md](CLOTURE_IMPLEMENTATION_MOCK.md) décrit confirmations
+et états vides communs, pile des modales, récupération locale par rubrique et règles
+responsive/mouvement réduit. Matrice84combinaisonslecture/retry et188testsverts.
+Les règles/capacités métier restent des mocks explicites ; aucune connexion réelle.
+Clôture de code du programme de démo distincte de la validation de rendu exhaustive
+et du cahier de production, qui gardent leurs réserves dans SUIVI.

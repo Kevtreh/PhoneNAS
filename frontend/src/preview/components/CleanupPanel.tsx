@@ -1,3 +1,4 @@
+import EmptyState from './EmptyState'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
 import { useState } from 'react'
@@ -88,12 +89,12 @@ export default function CleanupPanel({
             ))}
           </fieldset>
           {!candidates.length && (
-            <p className="text-sm text-slate-400">
+            <EmptyState>
               {t(
                 'Inventaire fictif vide. Aucun autre élément à nettoyer.',
                 'Synthetic inventory empty. Nothing else to clean.',
               )}
-            </p>
+            </EmptyState>
           )}
           <p className="text-sm text-teal-300" aria-live="polite">
             {t('Sélection', 'Selection')} : {files} {t('fichiers', 'files')} · {mb} {t('Mo', 'MB')}

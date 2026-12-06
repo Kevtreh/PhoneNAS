@@ -1,3 +1,7 @@
+> Finition courante : [CLOTURE_IMPLEMENTATION_MOCK.md](CLOTURE_IMPLEMENTATION_MOCK.md).
+> Les implémentations mock transverses sont réalisées ; les réserves de rendu et
+> de réel restent distinctes. Ce document conserve les preuves de l’étape antérieure.
+
 > **État courant :** voir [RECETTE_LOTS_RESTANTS.md](RECETTE_LOTS_RESTANTS.md)
 > pour la couverture des lots2–7 et leurs réserves. Les listes datées ci-dessous
 > sont un historique : elles ne doivent pas être lues comme l'état actuel entier.

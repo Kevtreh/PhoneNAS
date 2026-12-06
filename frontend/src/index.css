@@ -93,3 +93,32 @@ html[data-demo-theme='light'] :is(.demo-app, .demo-overlay) :focus-visible {
 html[data-demo-theme='light'] .demo-overlay [role='dialog'] {
   color: #1e293b;
 }
+
+/* Mock-only responsive finishing: long values and native controls cannot widen cards. */
+:is(.demo-app, .demo-overlay) :is(input, select, textarea, fieldset) {
+  max-width: 100%;
+  min-width: 0;
+}
+:is(.demo-app, .demo-overlay) :is(p, dd, th, td) {
+  overflow-wrap: anywhere;
+}
+:is(.demo-app, .demo-overlay) textarea {
+  resize: vertical;
+}
+:is(.demo-app, .demo-overlay) button:disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.demo-app, .demo-overlay) *,
+  :is(.demo-app, .demo-overlay) *::before,
+  :is(.demo-app, .demo-overlay) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  :is(.demo-app, .demo-overlay) :focus-visible {
+    outline-color: Highlight;
+  }
+}

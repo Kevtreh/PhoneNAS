@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import LoadScenario from '../monitoring/LoadScenario'
 import { useAccess } from '../access/context'
 import PermissionButton from '../access/PermissionButton'
@@ -177,12 +178,12 @@ export default function AlertsPage({ model }: { model: DemoState }) {
             {filtered.length} / {alerts.length} {t('alertes fictives', 'synthetic alerts')}
           </p>
           {!filtered.length && (
-            <p className="py-6 text-sm text-slate-400">
+            <EmptyState>
               {t(
                 'Aucune alerte correspondante. Modifiez les filtres.',
                 'No matching alerts. Change the filters.',
               )}
-            </p>
+            </EmptyState>
           )}
           {filtered.map((alert) => (
             <article

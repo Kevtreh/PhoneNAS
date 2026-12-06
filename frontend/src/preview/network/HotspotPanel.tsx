@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import PermissionButton from '../access/PermissionButton'
 import Overlay from '../components/Overlay'
 import { saveBlob } from '../pdf'
@@ -188,12 +189,12 @@ export function HotspotWorkspace({
           className="space-y-3"
         >
           {empty && (
-            <p className="rounded-lg border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-500">
+            <EmptyState>
               {t(
                 'Aucun exemple correspondant. Modifiez les filtres.',
                 'No matching samples. Change the filters.',
               )}
-            </p>
+            </EmptyState>
           )}
           {tab === 'sessions' &&
             filteredSessions.map((row) => (

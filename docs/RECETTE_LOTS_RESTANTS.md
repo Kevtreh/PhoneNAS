@@ -1,3 +1,7 @@
+> Finition courante : [CLOTURE_IMPLEMENTATION_MOCK.md](CLOTURE_IMPLEMENTATION_MOCK.md).
+> Les implémentations mock transverses sont réalisées ; les réserves de rendu et
+> de réel restent distinctes. Ce document conserve les preuves de l’étape antérieure.
+
 # Lots restants — état consolidé et recette mock
 
 Date de référence : 2026-11-30. SUIVI_PROJET.md conserve statuts et preuves.

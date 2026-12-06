@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState'
 import { useState } from 'react'
 import type { DemoState } from '../hooks/useDemoState'
 const processes = [
@@ -159,7 +160,9 @@ export default function SystemDetails({ model }: { model: DemoState }) {
           ))}
         </tbody>
       </table>
-      {!rows.length && <p>{t('Aucun processus correspondant.', 'No matching process.')}</p>}
+      {!rows.length && (
+        <EmptyState>{t('Aucun processus correspondant.', 'No matching process.')}</EmptyState>
+      )}
     </section>
   )
 }

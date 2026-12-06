@@ -1,3 +1,5 @@
+import ConfirmDialog from '../components/ConfirmDialog'
+import EmptyState from '../components/EmptyState'
 import { useAccess } from '../access/context'
 import { useProtectedState } from '../access/useProtectedState'
 import PermissionButton from '../access/PermissionButton'
@@ -395,11 +397,20 @@ export default function RulesPanel({
         </Overlay>
       )}
       {deleting !== null && (
-        <Overlay
+        <ConfirmDialog
+          english={english}
           title={t('Supprimer la règle fictive ?', 'Delete synthetic rule?')}
           titleId="rule-delete-title"
-          closeLabel={t('Fermer la fenêtre', 'Close dialog')}
-          onClose={() => setDeleting(null)}
+          action="alerts.configure"
+          confirmLabel={t('Confirmer la suppression de règle', 'Confirm rule deletion')}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            if (!access.require('alerts.configure')) return
+            onDisable(deleting)
+            setRules((rows) => rows.filter((r) => r.id !== deleting))
+            delete runtime.current[deleting]
+            setDeleting(null)
+          }}
         >
           <p>
             {t(
@@ -407,31 +418,15 @@ export default function RulesPanel({
               'The associated episode will be resolved, its history retained.',
             )}
           </p>
-          <button className={button} onClick={() => setDeleting(null)}>
-            {t('Annuler', 'Cancel')}
-          </button>
-          <PermissionButton
-            action="alerts.configure"
-            className={button}
-            onClick={() => {
-              if (!access.require('alerts.configure')) return
-              onDisable(deleting)
-              setRules((rows) => rows.filter((r) => r.id !== deleting))
-              delete runtime.current[deleting]
-              setDeleting(null)
-            }}
-          >
-            {t('Confirmer la suppression de règle', 'Confirm rule deletion')}
-          </PermissionButton>
-        </Overlay>
+        </ConfirmDialog>
       )}
       {!rules.length && (
-        <p>
+        <EmptyState>
           {t(
             'Aucune règle fictive. Ajoutez une règle pour commencer.',
             'No synthetic rules. Add a rule to begin.',
           )}
-        </p>
+        </EmptyState>
       )}
       {testing && (
         <Overlay

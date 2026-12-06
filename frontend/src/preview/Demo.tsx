@@ -1,3 +1,4 @@
+import SectionBoundary from './components/SectionBoundary'
 import CapabilitiesPanel from './components/CapabilitiesPanel'
 import { useEffect, useRef } from 'react'
 import AccessProvider from './access/AccessProvider'
@@ -118,15 +119,33 @@ function DemoContent() {
               </button>
             </div>
           )}
-          <OverviewPage model={model} />
-          <MonitoringPage model={model} />
-          <ServicesPage model={model} />
-          <FilesPage model={model} />
-          <AlertsPage model={model} />
-          <SecurityPage model={model} />
-          <NetworkPage model={model} />
-          <MaintenancePage model={model} />
-          <SettingsPage model={model} />
+          <SectionBoundary english={english} active={section === 'Vue d’ensemble'}>
+            <OverviewPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Monitoring'}>
+            <MonitoringPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Services'}>
+            <ServicesPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Fichiers'}>
+            <FilesPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Alertes'}>
+            <AlertsPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Sécurité'}>
+            <SecurityPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Réseau'}>
+            <NetworkPage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Maintenance'}>
+            <MaintenancePage model={model} />
+          </SectionBoundary>
+          <SectionBoundary english={english} active={section === 'Paramètres'}>
+            <SettingsPage model={model} />
+          </SectionBoundary>
           <PwaPanel english={english} />
           <footer className="border-t border-slate-800 pt-5 text-xs text-slate-500">
             PhoneNAS ·{' '}
