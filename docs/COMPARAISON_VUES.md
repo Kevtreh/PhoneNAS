@@ -49,3 +49,8 @@ Bundle démo JS321,40kB (99,14gzip), CSS21,19kB (4,95gzip).
 
 Lot2 global **PARTIEL** : audit transversal des autres rubriques, confirmations,
 contrastes complets, états d'erreur et recette navigateur encore à poursuivre.
+
+Livraison : commit `ff0e83b`, CI `47643559599` SUCCESS ; Vercel
+`dpl_9g7F3idp2L5h5aHV8NmHWCaFkc8T` READY/PROMOTED, alias public assigné.
+Extraction publique `?demo=lot2` confirme les nouveaux textes et contrôles ; elle
+inclut des zones hidden et ne remplace pas une recette visuelle/navigation réelle.

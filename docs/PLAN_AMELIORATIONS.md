@@ -54,3 +54,10 @@ fait » ni de reclassification d'une fonction absente en report matériel.
 
 Backend existant conserve son propre RBAC ; les nouveaux rôles frontend ne
 l'exercent pas, ne le remplacent pas et n'en sont pas une preuve de sécurité.
+
+### Avancement lot2 — première tranche livrée
+
+Voir [COMPARAISON_VUES.md](COMPARAISON_VUES.md) : focus titre après navigation,
+alternative tableau CPU synthèse, texte secondaire sombre, scénario de lecture
+Monitoring (échec/chargement/retry/annulation). 144 tests ; CI47643559599 SUCCESS,
+Vercel READY. Le lot2 reste PARTIEL (autres parcours et audit transversal ouverts).
