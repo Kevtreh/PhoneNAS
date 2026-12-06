@@ -71,3 +71,28 @@ async def nas_space(client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pyte
     )
     headers = {"Authorization": "Bearer " + response.json()["access_token"]}
     yield client, headers, root
+
+
+async def legacy_user_fixture(*, headers: dict[str, str], json: dict[str, str]) -> httpx.Response:
+    """Historical-role fixtures only: API no longer provisions reader/operator accounts.
+
+    Keep defensive authorization/ownership regression tests for pre-migration databases,
+    without reopening those roles in the production API.
+    """
+    import asyncio
+
+    from app.core.database import User
+
+    assert headers.get("Authorization")
+    async with auth.Session() as db:
+        user = User(
+            username=json["username"],
+            password_hash=await asyncio.to_thread(auth.hasher.hash, json["password"]),
+            role=json["role"],
+            is_active=True,
+        )
+        db.add(user)
+        await db.commit()
+        return httpx.Response(
+            201, json={"id": user.id, "username": user.username, "role": user.role}
+        )

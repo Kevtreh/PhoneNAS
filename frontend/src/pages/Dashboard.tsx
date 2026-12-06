@@ -1,3 +1,6 @@
+import { refreshSession } from '../lib/session'
+import LoginPage from './LoginPage'
+import { useLocation, useNavigate } from 'react-router-dom'
 import SessionsPanel from '../components/SessionsPanel'
 import NasBackupsPanel from '../components/NasBackupsPanel'
 import NasSharesPanel from '../components/NasSharesPanel'
@@ -25,9 +28,44 @@ const base = '/api/v1'
 
 export default function Dashboard() {
   const [token, setToken] = useState('')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [otp, setOtp] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [restoring, setRestoring] = useState(true)
+  useEffect(() => {
+    let active = true
+    void refreshSession().then((value) => {
+      if (active) {
+        if (value) setToken(value)
+        setRestoring(false)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  useEffect(() => {
+    if (!restoring && !token && location.pathname !== '/login')
+      navigate('/login', { replace: true })
+    if (token && location.pathname === '/login') navigate('/dashboard', { replace: true })
+  }, [token, restoring, location.pathname, navigate])
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    const timer = setInterval(() => {
+      void refreshSession().then((value) => {
+        if (!active) return
+        if (value) setToken(value)
+        else {
+          setToken('')
+          setError('Session expirée. Reconnectez-vous.')
+        }
+      })
+    }, 30000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [token])
   const [error, setError] = useState('')
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [history, setHistory] = useState<Snapshot[]>([])
@@ -44,14 +82,10 @@ export default function Dashboard() {
           signal: controller.signal,
         })
         if (response.status === 401) {
-          const renewed = await fetch(`${base}/auth/refresh`, {
-            method: 'POST',
-            signal: controller.signal,
-          })
-          if (renewed.ok) {
-            const data = (await renewed.json()) as { access_token: string }
-            setToken(data.access_token)
-          } else {
+          const renewed = await refreshSession()
+          if (controller.signal.aborted) return
+          if (renewed) setToken(renewed)
+          else {
             setToken('')
             setError('Session expirée. Reconnectez-vous.')
           }
@@ -113,34 +147,6 @@ export default function Dashboard() {
     return () => controller.abort()
   }, [token, hours])
 
-  async function login(event: React.FormEvent) {
-    event.preventDefault()
-    setError('')
-    try {
-      const response = await fetch(`${base}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, otp }),
-      })
-      setPassword('')
-      setOtp('')
-      if (!response.ok) {
-        setError(
-          response.status === 429
-            ? 'Trop de tentatives. Réessayez dans 15 minutes.'
-            : 'Connexion refusée',
-        )
-        return
-      }
-      const data = (await response.json()) as { access_token: string }
-      setToken(data.access_token)
-    } catch {
-      setPassword('')
-      setOtp('')
-      setError('Serveur inaccessible')
-    }
-  }
-
   async function logout() {
     try {
       const response = await fetch(`${base}/auth/logout`, {
@@ -193,64 +199,15 @@ export default function Dashboard() {
           </button>
         )}
       </header>
-      {error && (
+      {error && token && (
         <p role="alert" className="rounded bg-red-950 p-4 text-red-200">
           {error}
         </p>
       )}
-      {!token ? (
-        <form
-          onSubmit={(e) => {
-            void login(e)
-          }}
-          className="mx-auto max-w-sm space-y-5 rounded-xl border border-neutral-800 bg-neutral-900 p-6"
-        >
-          <h2 className="text-xl font-semibold">Connexion sécurisée</h2>
-          <label className="block">
-            Utilisateur
-            <input
-              className="mt-2 w-full rounded bg-neutral-800 p-3"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              maxLength={64}
-            />
-          </label>
-          <label className="block">
-            Mot de passe
-            <input
-              className="mt-2 w-full rounded bg-neutral-800 p-3"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              maxLength={256}
-            />
-          </label>
-          <label className="block">
-            Code TOTP (si configuré)
-            <input
-              className="mt-2 w-full rounded bg-neutral-800 p-3"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              minLength={6}
-              maxLength={6}
-              value={otp}
-              onChange={(event) => setOtp(event.target.value)}
-            />
-          </label>
-          <button className="w-full rounded bg-teal-400 p-3 font-semibold text-neutral-950">
-            Se connecter
-          </button>
-          <p className="text-sm text-neutral-400">
-            Compte initial créé localement avec la commande d’initialisation. Aucun compte par
-            défaut.
-          </p>
-        </form>
+      {restoring ? (
+        <p role="status">Vérification de la session…</p>
+      ) : !token ? (
+        <LoginPage onLogin={setToken} error={error} />
       ) : (
         <>
           <section>

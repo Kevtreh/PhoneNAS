@@ -38,3 +38,7 @@ frontend/dist-preview/
 
 # Outils de recette locaux non livrés
 .cache/
+
+# Paquet connecté téléphone, jamais la démo ni des données privées
+frontend/dist-phone/
+releases/

@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import Dashboard from '../pages/Dashboard'
@@ -40,8 +41,12 @@ test('recette fonctionnelle mock : login → SSE/historique/services arrêtés �
     if (url.endsWith('/auth/logout')) return new Response(null, { status: 204 })
     return new Response(null, { status: 404 })
   })
-  render(<Dashboard />)
-  fireEvent.change(screen.getByLabelText('Utilisateur'), { target: { value: 'reader' } })
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  )
+  fireEvent.change(await screen.findByLabelText('Utilisateur'), { target: { value: 'reader' } })
   fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'test-password' } })
   fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
   expect(await screen.findByText('Un service supervisé est arrêté.')).toBeInTheDocument()

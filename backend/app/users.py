@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/v1/users", tags=["users"])
 Admin = Annotated[User, Depends(require_admin)]
 # Processus unique imposé pour ce MVP ; revalidation des droits à l'intérieur du verrou.
 write_lock = asyncio.Lock()
-Role = Literal["admin", "operator", "reader"]
+Role = Literal["admin"]
 
 
 class UserView(BaseModel):
@@ -28,7 +28,7 @@ class UserView(BaseModel):
 
 class UserCreate(Credentials):
     password: str = Field(min_length=12, max_length=256, repr=False)
-    role: Role = "reader"
+    role: Role = "admin"
 
 
 class UserUpdate(BaseModel):

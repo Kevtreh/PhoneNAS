@@ -59,3 +59,10 @@ Les preuves et statuts restent dans [SUIVI_PROJET.md](SUIVI_PROJET.md).
 
 Finition du périmètre d’implémentation mock (livré, sans intégration réelle) :
 [clôture et réserves de validation](docs/CLOTURE_IMPLEMENTATION_MOCK.md).
+
+## Paquet téléphone connecté (sans démo)
+
+La procédure dédiée est [Installation téléphone connecté](docs/INSTALLATION_TELEPHONE_CONNECTE.md).
+`npm run build:phone` isole l’interface API réelle ; `scripts/phone_release.py` assemble
+une archive allowlistée et vérifiable, sans mocks, service worker, base ni secrets.
+Démo enrichie et fixtures restent dans Git seulement. Préparé n’est pas validé sur Android.

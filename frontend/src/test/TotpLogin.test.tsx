@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import Dashboard from '../pages/Dashboard'
@@ -8,8 +9,12 @@ test('login transmet le facteur seulement dans le corps POST explicite', async (
   const fetch = vi
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(new Response('{"detail":"Identifiants invalides"}', { status: 401 }))
-  render(<Dashboard />)
-  fireEvent.change(screen.getByLabelText('Utilisateur'), { target: { value: 'admin' } })
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  )
+  fireEvent.change(await screen.findByLabelText('Utilisateur'), { target: { value: 'admin' } })
   fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'test-password' } })
   fireEvent.change(screen.getByLabelText('Code TOTP (si configuré)'), {
     target: { value: '123456' },
@@ -20,8 +25,13 @@ test('login transmet le facteur seulement dans le corps POST explicite', async (
     '/api/v1/auth/login',
     expect.objectContaining({
       method: 'POST',
-      body: JSON.stringify({ username: 'admin', password: 'test-password', otp: '123456' }),
+      body: JSON.stringify({
+        username: 'admin',
+        password: 'test-password',
+        otp: '123456',
+        remember_me: false,
+      }),
     }),
   )
-  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenCalledTimes(2)
 })

@@ -19,7 +19,8 @@ test('admin : liste sans secret et création de compte', async () => {
   })
   render(<UsersPanel token="mock-access" />)
   expect(await screen.findByRole('heading', { name: 'Gestion des comptes' })).toBeInTheDocument()
-  expect(screen.getByLabelText('Rôle de admin')).toBeDisabled()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Désactiver' })).toBeDisabled()
   fireEvent.change(screen.getByLabelText('Nouveau compte'), { target: { value: 'lecteur' } })
   fireEvent.change(screen.getByLabelText('Mot de passe initial'), {
     target: { value: 'long-test-password' },

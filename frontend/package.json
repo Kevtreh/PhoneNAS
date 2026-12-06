@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts",
     "i18n:demo": "node scripts/update-demo-translations.mjs && prettier --write src/preview/translations.ts",
-    "check:demo": "node scripts/check-demo-build.mjs"
+    "check:demo": "node scripts/check-demo-build.mjs",
+    "build:phone": "node scripts/build-phone.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.51.0",

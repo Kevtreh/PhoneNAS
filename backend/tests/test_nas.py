@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app import nas, nas_fs
 from app.core.config import Settings, settings
+from tests.conftest import legacy_user_fixture
 
 
 @pytest.mark.parametrize(
@@ -119,8 +120,7 @@ async def test_limits_isolation_move_and_off(nas_space, monkeypatch: pytest.Monk
     )
     assert response.status_code == 200
     assert not (root / "user-1" / "secret").exists()
-    response = await client.post(
-        "/api/v1/users",
+    response = await legacy_user_fixture(
         headers=headers,
         json={"username": "reader", "password": "a-long-reader-password", "role": "reader"},
     )

@@ -10,7 +10,6 @@ export default function UsersPanel({ token }: { token: string }) {
   const [busy, setBusy] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState('reader')
   const load = useCallback(
     async (signal?: AbortSignal) => {
       const response = await fetch('/api/v1/users', {
@@ -52,7 +51,7 @@ export default function UsersPanel({ token }: { token: string }) {
       const response = await fetch('/api/v1/users', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, role }),
+        body: JSON.stringify({ username, password, role: 'admin' }),
       })
       setPassword('')
       if (!response.ok) throw new Error('Création refusée : vérifier le nom et les droits')
@@ -117,21 +116,7 @@ export default function UsersPanel({ token }: { token: string }) {
             {users.map((user) => (
               <tr key={user.id} className="border-t border-neutral-800">
                 <td className="py-3">{user.username}</td>
-                <td>
-                  <select
-                    aria-label={`Rôle de ${user.username}`}
-                    className="rounded bg-neutral-800 p-2"
-                    value={user.role}
-                    disabled={busy || user.id === admin}
-                    onChange={(event) => {
-                      void change(user, { role: event.target.value })
-                    }}
-                  >
-                    <option value="reader">Lecteur</option>
-                    <option value="operator">Opérateur</option>
-                    <option value="admin">Administrateur</option>
-                  </select>
-                </td>
+                <td>Administrateur</td>
                 <td>{user.is_active ? 'Actif' : 'Désactivé'}</td>
                 <td>
                   <button
@@ -179,18 +164,9 @@ export default function UsersPanel({ token }: { token: string }) {
             autoComplete="new-password"
           />
         </label>
-        <label>
-          Rôle initial
-          <select
-            className="block rounded bg-neutral-800 p-2"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          >
-            <option value="reader">Lecteur</option>
-            <option value="operator">Opérateur</option>
-            <option value="admin">Administrateur</option>
-          </select>
-        </label>
+        <p className="text-sm text-neutral-400">
+          Rôle unique : administrateur. Chaque compte peut gérer les autres utilisateurs.
+        </p>
         <button disabled={busy} className="rounded bg-teal-400 p-2 font-semibold text-neutral-950">
           Créer le compte
         </button>

@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from app.advisory import battery_advice, forecast
 from app.core.config import Settings
 from app.process_advice import rank, scan
+from tests.conftest import legacy_user_fixture
 
 
 def test_linear_forecast_and_refusals() -> None:
@@ -105,8 +106,7 @@ async def test_process_route_reader_denied_and_operator_cache(
     )
     admin = {"Authorization": "Bearer " + response.json()["access_token"]}
     for role, expected in (("reader", 403), ("operator", 200)):
-        await client.post(
-            "/api/v1/users",
+        await legacy_user_fixture(
             headers=admin,
             json={"username": role, "password": "test-process-password", "role": role},
         )

@@ -8,6 +8,7 @@ from app import nas_shares
 from app.core import auth
 from app.core.config import settings
 from app.core.database import NasShare, User
+from tests.conftest import legacy_user_fixture
 
 
 @pytest.fixture(autouse=True)
@@ -137,8 +138,7 @@ async def test_create_off_confirmation_and_reader_rbac(
     monkeypatch.setattr(settings, "nas_shares_enabled", True)
     body["confirm"] = False
     assert (await client.post("/api/v1/nas/shares", headers=headers, json=body)).status_code == 422
-    await client.post(
-        "/api/v1/users",
+    await legacy_user_fixture(
         headers=headers,
         json={"username": "reader", "password": "a-long-reader-password", "role": "reader"},
     )
@@ -189,8 +189,7 @@ async def test_last_download_concurrent_and_foreign_revoke(
         )
     )
     assert sorted(response.status_code for response in responses) == [200, 404]
-    await client.post(
-        "/api/v1/users",
+    await legacy_user_fixture(
         headers=headers,
         json={"username": "other", "password": "other-operator-password", "role": "operator"},
     )

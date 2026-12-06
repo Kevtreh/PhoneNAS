@@ -3,6 +3,7 @@ from xml.etree.ElementTree import fromstring
 import pytest
 
 from app.core.config import settings
+from tests.conftest import legacy_user_fixture
 
 
 async def test_dav_private_listing_range_and_readonly(
@@ -72,8 +73,7 @@ async def test_dav_off_symlink_and_user_boundary(
             "PROPFIND", "/api/v1/dav/private/link/", headers={**headers, "Depth": "1"}
         )
     ).status_code == 409
-    await client.post(
-        "/api/v1/users",
+    await legacy_user_fixture(
         headers=headers,
         json={"username": "davreader", "password": "dav-reader-password", "role": "reader"},
     )

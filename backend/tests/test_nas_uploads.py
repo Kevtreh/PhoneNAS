@@ -15,6 +15,7 @@ from app import nas, nas_uploads
 from app.core import auth
 from app.core.config import settings
 from app.core.database import NasUpload
+from tests.conftest import legacy_user_fixture
 
 
 async def start(client: httpx.AsyncClient, headers: dict[str, str], size: int = 6) -> str:
@@ -225,8 +226,7 @@ async def test_durable_upload_rbac_and_owner_revalidation(
     token = await start(client, headers)
     url = "/api/v1/nas/uploads/" + token
     assert (await client.get("/api/v1/nas/uploads")).status_code == 401
-    response = await client.post(
-        "/api/v1/users",
+    response = await legacy_user_fixture(
         headers=headers,
         json={"username": "other", "password": "other-operator-password", "role": "operator"},
     )

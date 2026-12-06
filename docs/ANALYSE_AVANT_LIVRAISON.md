@@ -96,3 +96,13 @@ L’audit Python porte sur le venv local de développement, pas un environnement
 5. Recette navigateur/mobile/Android et budgets, puis décision GO documentée. Retour arrière fondé sur sauvegarde cohérente, pas downgrade destructif improvisé.
 
 **Analyse terminée ; livraison production non validée.** Aucun correctif automatique ni mise à jour d’outillage appliqué pendant cette analyse. La démo publiée reste disponible ; cette revue n’a ni redéployé Vercel ni exposé l’API réelle.
+
+## Addendum — corrections appliquées, 2026-11-30
+
+Les constats ci-dessus restent l’historique de l’audit, pas l’état définitif.
+- B02 : outillage de la venv PC mis à niveau ; audit installé sans vulnérabilité connue. Aucun pip système Android modifié.
+- B03 : lock Python versions+hashes incluant hatchling, installation sans résolution supplémentaire du projet, testé en venv Linux neuve avec pip check/import runtime PASS ; lock audité sans signalement. **PARTIEL cible Android** : compilation/outillage système et builds de sdist transitifs restent à contrôler sur la cible.
+- R05 : single-flight partagé, timeout10s, Web Locks inter-onglets compatibles et renouvellement30s implémentés ; tests chevauchement/timeout/retry/réponse invalide/verrou PASS. **PARTIEL navigateur terrain** : veille Android et navigateurs sans Web Locks non certifiés.
+- R06 : build lié à l’empreinte sources/configs ; packaging refuse un build périmé et CI assemble dans le même job. Test négatif dédié PASS.
+- B01 : lot complet en cours d’enregistrement/validation CI ; résultat final à consulter dans SUIVI_PROJET.md, pas d’anticipation de succès ici.
+- B04 : checklist opérationnelle de recette ajoutée ; **BLOQUÉ sur preuve matérielle** tant que téléphone/TLS/permissions/mesures RAM-CPU ne sont pas accessibles. Pas de verdict GO terrain automatique à partir de tests PC.

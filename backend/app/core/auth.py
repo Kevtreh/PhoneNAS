@@ -40,6 +40,10 @@ class Credentials(BaseModel):
     otp: str = Field(default="", max_length=6, pattern=r"^(|[0-9]{6})$", repr=False)
 
 
+class LoginCredentials(Credentials):
+    remember_me: bool = False
+
+
 class Identity(BaseModel):
     id: int
     username: str
@@ -72,7 +76,7 @@ def access(user: User, session_id: str) -> str:
     )
 
 
-def set_refresh(response: Response, token: str) -> None:
+def set_refresh(response: Response, token: str, remember_me: bool = False) -> None:
     response.set_cookie(
         "refresh",
         token,
@@ -80,7 +84,7 @@ def set_refresh(response: Response, token: str) -> None:
         secure=settings.env == "production",
         samesite="strict",
         path="/api/v1/auth",
-        max_age=settings.refresh_token_ttl_days * 86400,
+        max_age=settings.refresh_token_ttl_days * 86400 if remember_me else None,
     )
     response.headers["Cache-Control"] = "no-store"
 
@@ -154,7 +158,7 @@ async def login_admission(keys: list[str]) -> AsyncIterator[None]:
 
 
 @router.post("/login")
-async def login(body: Credentials, request: Request, response: Response) -> dict[str, str]:
+async def login(body: LoginCredentials, request: Request, response: Response) -> dict[str, str]:
     ip = request.client.host if request.client else "unknown"
     keys = [digest("ip:" + ip), digest("user:" + body.username)]
     now = time.monotonic()
@@ -210,6 +214,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
                 user_id=user.id,
                 token_hash=digest(token),
                 mfa_policy=mfa_policy(user.id),
+                remember_me=body.remember_me,
                 expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_ttl_days),
             )
         )
@@ -217,7 +222,7 @@ async def login(body: Credentials, request: Request, response: Response) -> dict
         await db.commit()
         # Un login réussi sur un compte ne blanchit pas les échecs IP des autres comptes.
         failures.pop(keys[1], None)
-        set_refresh(response, token)
+        set_refresh(response, token, body.remember_me)
         return {"access_token": access(user, sid), "token_type": "bearer"}
 
 
@@ -250,7 +255,7 @@ async def refresh(request: Request, response: Response) -> dict[str, str]:
         if result.rowcount != 1:  # type: ignore[attr-defined]
             raise HTTPException(401, "Session expirée")
         await db.commit()
-        set_refresh(response, new_token)
+        set_refresh(response, new_token, session.remember_me)
         return {"access_token": access(user, session.id), "token_type": "bearer"}
 
 

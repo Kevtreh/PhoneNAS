@@ -11,6 +11,7 @@ from app.backup_config import BackupProfile
 from app.core import auth
 from app.core.config import Settings, settings
 from app.core.database import NasBackupRun, User
+from tests.conftest import legacy_user_fixture
 
 REAL_RSYNC = shutil.which("rsync")
 
@@ -196,8 +197,7 @@ async def test_confirmation_profile_ownership_traversal_and_extraneous_options(
             "/api/v1/nas/backups/unknown/run", headers=headers, json={"confirm": True}
         )
     ).status_code == 404
-    await client.post(
-        "/api/v1/users",
+    await legacy_user_fixture(
         headers=headers,
         json={
             "username": "backupoperator",

@@ -1,5 +1,7 @@
 import httpx
 
+from tests.conftest import legacy_user_fixture
+
 
 async def login(client: httpx.AsyncClient) -> tuple[dict[str, str], str]:
     response = await client.post(
@@ -39,8 +41,7 @@ async def test_owner_lists_and_revokes_individual_access_and_refresh(
 
 async def test_cross_owner_even_admin_cannot_list_or_revoke(client: httpx.AsyncClient) -> None:
     admin, _ = await login(client)
-    await client.post(
-        "/api/v1/users",
+    await legacy_user_fixture(
         headers=admin,
         json={"username": "reader", "password": "a-long-reader-password", "role": "reader"},
     )

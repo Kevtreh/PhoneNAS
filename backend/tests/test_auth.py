@@ -110,50 +110,39 @@ async def test_sse_mock_and_services(client: httpx.AsyncClient, monkeypatch) -> 
 
 
 async def test_user_administration_and_rbac(client: httpx.AsyncClient) -> None:
-    async def login_as(username: str, password: str) -> dict[str, str]:
-        result = await client.post(
-            "/api/v1/auth/login", json={"username": username, "password": password}
-        )
-        assert result.status_code == 200
-        return {"Authorization": "Bearer " + result.json()["access_token"]}
-
-    admin = await login_as("admin", "a-long-test-password")
+    login = await client.post(
+        "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
+    )
+    headers = {"Authorization": "Bearer " + login.json()["access_token"]}
     assert (await client.get("/api/v1/users")).status_code == 401
-    result = await client.post(
+    created = await client.post(
         "/api/v1/users",
-        headers=admin,
-        json={"username": "viewer", "password": "viewer-test-password", "role": "reader"},
+        headers=headers,
+        json={"username": "second", "password": "second-long-password"},
     )
-    assert result.status_code == 201
-    user_id = result.json()["id"]
-    assert "password_hash" not in result.text
-    assert "password" not in result.text
-    assert (await client.get("/api/v1/users", headers=admin)).status_code == 200
-    reader = await login_as("viewer", "viewer-test-password")
-    assert (await client.get("/api/v1/users", headers=reader)).status_code == 403
+    assert created.status_code == 201
+    assert created.json()["role"] == "admin"
+    assert "password" not in created.text
+    second = await client.post(
+        "/api/v1/auth/login", json={"username": "second", "password": "second-long-password"}
+    )
+    second_headers = {"Authorization": "Bearer " + second.json()["access_token"]}
+    assert (await client.get("/api/v1/users", headers=second_headers)).status_code == 200
     assert (
-        await client.patch(f"/api/v1/users/{user_id}", headers=reader, json={"role": "admin"})
-    ).status_code == 403
-    assert (
-        await client.patch("/api/v1/users/1", headers=admin, json={"is_active": False})
+        await client.patch("/api/v1/users/1", headers=headers, json={"is_active": False})
     ).status_code == 409
     assert (
-        await client.patch("/api/v1/users/1", headers=admin, json={"role": "reader"})
-    ).status_code == 409
-    changed = await client.patch(
-        f"/api/v1/users/{user_id}", headers=admin, json={"role": "operator"}
-    )
-    assert changed.status_code == 200
-    assert (await client.get("/api/v1/auth/me", headers=reader)).status_code == 401
-    operator = await login_as("viewer", "viewer-test-password")
-    assert (await client.get("/api/v1/users", headers=operator)).status_code == 403
+        await client.patch("/api/v1/users/1", headers=headers, json={"role": "reader"})
+    ).status_code == 422
     assert (
-        await client.patch(f"/api/v1/users/{user_id}", headers=admin, json={"is_active": False})
+        await client.patch(
+            f"/api/v1/users/{created.json()['id']}", headers=headers, json={"is_active": False}
+        )
     ).status_code == 200
-    assert (await client.get("/api/v1/auth/me", headers=operator)).status_code == 401
+    assert (await client.get("/api/v1/auth/me", headers=second_headers)).status_code == 401
     assert (
         await client.post(
-            "/api/v1/auth/login", json={"username": "viewer", "password": "viewer-test-password"}
+            "/api/v1/auth/login", json={"username": "second", "password": "second-long-password"}
         )
     ).status_code == 401
 
@@ -163,13 +152,13 @@ async def test_user_input_validation(client: httpx.AsyncClient) -> None:
         "/api/v1/auth/login", json={"username": "admin", "password": "a-long-test-password"}
     )
     headers = {"Authorization": "Bearer " + response.json()["access_token"]}
-    body = {"username": "admin", "password": "a-long-test-password", "role": "reader"}
+    body = {"username": "admin", "password": "a-long-test-password", "role": "admin"}
     assert (await client.post("/api/v1/users", headers=headers, json=body)).status_code == 409
     body["username"] = "new"
     body["role"] = "superuser"
     assert (await client.post("/api/v1/users", headers=headers, json=body)).status_code == 422
     assert (
-        await client.patch("/api/v1/users/999", headers=headers, json={"role": "reader"})
+        await client.patch("/api/v1/users/999", headers=headers, json={"role": "admin"})
     ).status_code == 404
     assert (
         await client.patch("/api/v1/users/1", headers=headers, json={"password": "short"})

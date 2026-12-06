@@ -75,7 +75,37 @@ jobs:
           npm run build
           npm run build:preview
           npm run check:demo
+          npm run build:phone
           du -k dist/assets/*.js | awk '{print $1" Ko JS (non compressé)"}'
+
+  phone-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m venv /tmp/phone-runtime
+          /tmp/phone-runtime/bin/python -m pip install --upgrade 'pip>=26.2,<27' 'setuptools>=84.1,<85'
+          /tmp/phone-runtime/bin/python -m pip install --require-hashes -r backend/requirements.lock
+          /tmp/phone-runtime/bin/python -m pip install --no-deps --no-build-isolation ./backend
+          /tmp/phone-runtime/bin/python -m pip check
+          /tmp/phone-runtime/bin/python -c 'import app.main'
+      - run: npm ci && npm run build:phone
+        working-directory: frontend
+      - run: |
+          python -m unittest discover -s scripts/tests -v
+          bash -n deploy/termux/install.sh deploy/termux/start-api.sh
+          python scripts/phone_release.py
+          python scripts/verify_phone_release.py releases/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phonenas-connected-phone
+          path: releases/*
 
   audit:
     # Phase4 : audit bloquant, aucun succès masqué avec || true.

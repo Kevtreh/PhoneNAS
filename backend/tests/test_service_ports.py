@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from app.service_ports import inventory
+from tests.conftest import legacy_user_fixture
 
 
 def fixture_proc(root: Path) -> None:
@@ -95,8 +96,7 @@ async def test_ports_reader_denied_operator_allowed(client: httpx.AsyncClient) -
     )
     admin = {"Authorization": "Bearer " + response.json()["access_token"]}
     for role, expected in (("reader", 403), ("operator", 200)):
-        response = await client.post(
-            "/api/v1/users",
+        response = await legacy_user_fixture(
             headers=admin,
             json={"username": role, "password": "test-ports-password", "role": role},
         )

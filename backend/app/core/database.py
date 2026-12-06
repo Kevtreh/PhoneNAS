@@ -18,7 +18,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True)
     password_hash: Mapped[str] = mapped_column(String(512))
-    role: Mapped[str] = mapped_column(String(16), default="reader")
+    role: Mapped[str] = mapped_column(String(16), default="admin")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     totp_counter: Mapped[int] = mapped_column(Integer, default=-1, server_default="-1")
 
@@ -30,6 +30,7 @@ class LoginSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     mfa_policy: Mapped[str] = mapped_column(String(64), default="", server_default="")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    remember_me: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -301,6 +302,7 @@ class NasShare(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     max_downloads: Mapped[int] = mapped_column(Integer)
     downloads: Mapped[int] = mapped_column(Integer)
+    remember_me: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     revoked: Mapped[bool] = mapped_column(Boolean)
 
 
